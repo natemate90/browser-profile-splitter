@@ -3,6 +3,8 @@ import AppKit
 let braveBundleID = "com.brave.Browser"
 let plainBravePath = "/Applications/Brave Browser.app"
 let lsappinfoPath = "/usr/bin/lsappinfo"
+let coffeeAddress = "https://buymeacoffee.com/natemate90"
+let defaultSwitcherSeconds = 5.0
 
 enum Folders {
     static let base = FileManager.default.homeDirectoryForCurrentUser
@@ -58,10 +60,10 @@ func isValidProfileName(_ name: String) -> Bool {
 }
 
 func switcherSeconds() -> Double {
-    guard let text = readFirstLine(Folders.switcherSeconds) else { return 2.0 }
+    guard let text = readFirstLine(Folders.switcherSeconds) else { return defaultSwitcherSeconds }
     guard text.range(of: "^[0-9]([.,][0-9]{1,3})?$", options: .regularExpression) != nil,
           let value = Double(text.replacingOccurrences(of: ",", with: ".")),
-          value <= 5 else { return 2.0 }
+          value <= 5 else { return defaultSwitcherSeconds }
     return value
 }
 
@@ -415,6 +417,7 @@ final class SwitcherView: NSView {
     private let gap: CGFloat = 4
     private let tileHeight: CGFloat = 134
     var onClick: ((Int) -> Void)?
+    var onCoffee: (() -> Void)?
     var isPaused = false {
         didSet { if isPaused != oldValue { needsDisplay = true } }
     }
@@ -430,7 +433,7 @@ final class SwitcherView: NSView {
         tileWidth = max(64, min(108, room.rounded(.down)))
         iconSide = min(60, tileWidth - 28)
         let width = 2 * edge + count * tileWidth + (count - 1) * gap
-        let height = edge + tileHeight + 10 + 16 + 10 + 4 + edge
+        let height = edge + tileHeight + 10 + 16 + 6 + 14 + 10 + 4 + edge
         super.init(frame: NSRect(x: 0, y: 0, width: max(width, 300), height: height))
     }
 
@@ -456,8 +459,25 @@ final class SwitcherView: NSView {
         NSRect(x: edge + 4, y: bounds.height - edge - 4, width: bounds.width - 2 * edge - 8, height: 4)
     }
 
+    private var coffeeText: NSAttributedString {
+        NSAttributedString(string: "\u{2615} Buy me a coffee", attributes: [
+            .font: NSFont.systemFont(ofSize: 11),
+            .foregroundColor: NSColor.linkColor
+        ])
+    }
+
+    private var coffeeRect: NSRect {
+        let size = coffeeText.size()
+        return NSRect(x: ((bounds.width - size.width) / 2).rounded(), y: edge + tileHeight + 10 + 16 + 6,
+                      width: size.width.rounded(.up), height: 14)
+    }
+
     override func mouseUp(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
+        if coffeeRect.insetBy(dx: -6, dy: -3).contains(point) {
+            onCoffee?()
+            return
+        }
         for index in items.indices where tileRect(index).contains(point) {
             onClick?(index)
             return
@@ -473,6 +493,7 @@ final class SwitcherView: NSView {
         body.stroke()
         for (index, item) in items.enumerated() { drawTile(item, in: tileRect(index)) }
         drawHint()
+        coffeeText.draw(in: coffeeRect)
         drawBar()
     }
 
@@ -602,6 +623,7 @@ final class SwitcherPanel: NSPanel {
         animationBehavior = .none
         contentView = view
         view.onClick = { [weak self] index in self?.clicked(index) }
+        view.onCoffee = { [weak self] in self?.clicked(nil) }
     }
 
     override var canBecomeKey: Bool { true }
@@ -620,10 +642,10 @@ final class SwitcherPanel: NSPanel {
         ticker = timer
     }
 
-    private func clicked(_ index: Int) {
+    private func clicked(_ index: Int?) {
         let shown = ProcessInfo.processInfo.systemUptime - began
         guard began > 0, shown >= NSEvent.doubleClickInterval else { return }
-        finish(index, "click")
+        finish(index, index == nil ? "coffee" : "click")
     }
 
     private var pointerPauses: Bool {
@@ -788,7 +810,8 @@ final class Router: @unchecked Sendable {
     @MainActor private func closeSwitcher(_ chosen: SwitcherChoice?, _ fallback: SwitcherChoice,
                                           _ found: String, _ picked: String) {
         panel = nil
-        let links = takeWaiting()
+        var links = takeWaiting()
+        if picked == "coffee", let coffee = Link(coffeeAddress) { links.append(coffee) }
         if picked == "cancel" {
             for link in links {
                 log.record(link: link.summary, copy: "-", found: "-", way: "none",
