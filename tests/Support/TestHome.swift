@@ -193,8 +193,10 @@ final class RecordingApps: Apps {
     var running: [URL] = []
     var refusesToStart = false
     var refusesToOpen = false
+    var refusesToQuit = false
     private(set) var starts: [Start] = []
     private(set) var broughtToFront: [URL] = []
+    private(set) var askedToQuit: [URL] = []
 
     func isRunning(_ app: URL) -> Bool {
         running.contains(app)
@@ -208,6 +210,12 @@ final class RecordingApps: Apps {
     func startNewInstance(of app: URL, arguments: [String]) throws {
         if refusesToStart { throw CocoaError(.fileNoSuchFile) }
         starts.append(Start(app: app, arguments: arguments))
+    }
+
+    func quit(_ app: URL, waitingWith pause: (TimeInterval) -> Void) -> Bool {
+        askedToQuit.append(app)
+        if !refusesToQuit { running.removeAll { $0 == app } }
+        return !running.contains(app)
     }
 }
 

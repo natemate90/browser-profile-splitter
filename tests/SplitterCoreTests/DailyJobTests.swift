@@ -244,7 +244,8 @@ import Testing
         defer { scene.remove() }
         #expect(try updates.state() == UpdatesState(
             jobIsLoaded: false, installedUpdater: nil, lastCheck: nil, lastResult: nil, lastMessage: "",
-            lastSuccess: nil, latestVersion: nil, masterVersion: nil, installedPartsThatDiffer: []))
+            lastSuccess: nil, latestVersion: nil, masterVersion: nil, installedProgramsThatDiffer: [],
+            launchersThatDiffer: []))
         try scene.makeDailyJobAsTheBashInstallerDid()
         system.jobIsLoaded = true
         #expect(try updates.state().installedUpdater == .bashScript)
@@ -256,7 +257,7 @@ import Testing
         #expect(try updates.state(comparedWith: scene.shipped) == UpdatesState(
             jobIsLoaded: true, installedUpdater: .psplit, lastCheck: scene.now, lastResult: .couldNotReachBrave,
             lastMessage: "could not reach Brave: no answer", lastSuccess: nil, latestVersion: "1.101.6",
-            masterVersion: "159.1.101.5", installedPartsThatDiffer: []))
+            masterVersion: "159.1.101.5", installedProgramsThatDiffer: [], launchersThatDiffer: []))
     }
 
     @Test func theStateNamesEveryInstalledPartThatDiffersFromWhatTheCallerShips() throws {

@@ -22,7 +22,8 @@ public struct Updates {
                             lastMessage: status.message, lastSuccess: date(status.lastSuccess),
                             latestVersion: status.latestVersion.isEmpty ? nil : status.latestVersion,
                             masterVersion: BraveVersion.ofApp(at: locations.masterApp)?.description,
-                            installedPartsThatDiffer: shipped.map(partsThatDiffer) ?? [])
+                            installedProgramsThatDiffer: shipped.map(programsThatDiffer) ?? [],
+                            launchersThatDiffer: shipped.map(launchersThatDiffer) ?? [])
     }
 
     public func turnOn(installing shipped: ShippedPrograms) throws -> UpdatesTurnedOn {
@@ -45,9 +46,12 @@ public struct Updates {
 
     private var locations: Locations { mac.locations }
 
-    private func partsThatDiffer(from shipped: ShippedPrograms) -> [URL] {
+    private func programsThatDiffer(from shipped: ShippedPrograms) -> [URL] {
         InstalledPrograms(locations: locations).places(differingFrom: shipped)
-            + LauncherRenewal(locations: locations).launchers(differingFrom: shipped.launcher)
+    }
+
+    private func launchersThatDiffer(from shipped: ShippedPrograms) -> [URL] {
+        LauncherRenewal(locations: locations).launchers(differingFrom: shipped.launcher)
     }
 
     private func date(_ seconds: Int) -> Date? {

@@ -45,6 +45,21 @@ public struct RouterSetup {
                            defaultBrowser: mac.defaultBrowser.state, differsFromShipped: isInstalled && !isCurrent)
     }
 
+    public func askToBeTheDefaultBrowser() throws -> DefaultBrowserState {
+        try mac.ordinaryUser.require()
+        guard RouterApp.isRouter(locations.routerApp) else {
+            throw Problem("the link router is not installed. Install it first.")
+        }
+        do {
+            try mac.webLinkOpeners.askToOpenWebLinks(with: locations.routerApp)
+        } catch {
+            guard mac.defaultBrowser.state == .router else {
+                throw Problem("macOS did not make \(RouterApp.name) the default browser: \(error.localizedDescription)")
+            }
+        }
+        return mac.defaultBrowser.state
+    }
+
     public func turnOn(installing linkRouter: URL) throws -> RouterTurnedOn {
         try requireOrdinaryUserAndOwnFolders()
         return try mac.operationLog.logged("Installing the link router") {

@@ -6,7 +6,7 @@ Start with the [install steps](../README.md#install) in the main README. Each pa
 > Read the [disclaimer](disclaimer.md#disclaimer) and the [project status](project-status.md) before you use it.
 
 - [Install: extras](install.md): requirements, options, profile names and daily use.
-- [The app](app.md): a small window with buttons for the scripts.
+- [The app](app.md): set up profiles, links and updates in a window, without Terminal.
 - [Icons and logos](icons.md): change a colour, a label or a logo.
 - [Updates](updates.md): how Brave is fetched and what is checked.
 - [Link router and switcher](link-router.md): open links in the right profile.

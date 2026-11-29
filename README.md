@@ -55,7 +55,7 @@ For Macs with Apple Silicon. Run each step in Terminal.
    ./router/install.sh
    ```
 
-There is also a small app with buttons for these steps. See [The app](docs/app.md).
+There is also an app that does these steps in a window, without Terminal. See [The app](docs/app.md).
 
 Everything else is in the [docs](docs/README.md): icons, updates, the link router, uninstall and security.
 

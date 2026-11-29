@@ -7,7 +7,9 @@
   <key>CFBundleDisplayName</key>
   <string>Browser Profile Splitter</string>
   <key>CFBundleExecutable</key>
-  <string>browser-profile-splitter</string>
+  <string>Browser Profile Splitter</string>
+  <key>CFBundleIconFile</key>
+  <string>AppIcon</string>
   <key>CFBundleIdentifier</key>
   <string>local.browser-profile-splitter.app</string>
   <key>CFBundleInfoDictionaryVersion</key>
@@ -17,9 +19,9 @@
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleShortVersionString</key>
-  <string>1.0</string>
+  <string>0.0.0</string>
   <key>CFBundleVersion</key>
-  <string>1</string>
+  <string>0.0.0</string>
   <key>LSMinimumSystemVersion</key>
   <string>14.0</string>
   <key>LSApplicationCategoryType</key>

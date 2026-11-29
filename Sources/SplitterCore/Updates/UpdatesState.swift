@@ -20,8 +20,10 @@ public struct UpdatesState: Equatable {
     public let lastSuccess: Date?
     public let latestVersion: String?
     public let masterVersion: String?
-    public let installedPartsThatDiffer: [URL]
+    public let installedProgramsThatDiffer: [URL]
+    public let launchersThatDiffer: [URL]
 
+    public var installedPartsThatDiffer: [URL] { installedProgramsThatDiffer + launchersThatDiffer }
     public var installedPartsAreCurrent: Bool { installedPartsThatDiffer.isEmpty }
 }
 

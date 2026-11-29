@@ -39,11 +39,13 @@ They cover the updater, the launch script, `brave-profile-new.sh` and both remov
 
 The tests use fake folders and fake tools, with no network. They prove the logic of the scripts. They do not prove real downloads, real signature checks or real removals.
 
-The installer, the icon script, the daily-run scripts, the router scripts and the app have no tests.
+The installer, the icon script, the daily-run scripts and the router scripts have no tests.
 
-The Swift code has its own tests in `tests/SplitterCoreTests`, `tests/psplitTests` and `tests/LinkRouterTests`. With Xcode installed, run them with `swift test`.
+The Swift code has its own tests in `tests/SplitterCoreTests`, `tests/psplitTests`, `tests/LinkRouterTests` and `tests/SplitterAppTests`. With Xcode installed, run them with `swift test`.
 
-With only Apple's command line tools installed, plain `swift test` cannot find the test framework. Use this command.
+The app's tests cover its logic without a window. They do not prove how a screen looks or what a click does.
+
+With only Apple's command line tools installed, plain `swift test` cannot find the test framework. `make test` runs this command.
 
 ```
 F=/Library/Developer/CommandLineTools/Library/Developer/Frameworks; L=/Library/Developer/CommandLineTools/Library/Developer/usr/lib; swift test -Xswiftc -F -Xswiftc $F -Xlinker -F -Xlinker $F -Xlinker -rpath -Xlinker $F -Xlinker -rpath -Xlinker $L
@@ -72,6 +74,8 @@ A rewrite in Swift is in progress on this branch. It will give one `psplit` comm
 The other newer commands have only passed their tests. They have not been seen in real use.
 
 The link router is now built from `Sources/LinkRouter`. `router/main.swift` is the older copy that `router/install.sh` still builds.
+
+[The app](app.md) is now built from `Sources/SplitterApp` with `make dmg`. It runs no scripts. It has only passed its tests.
 
 ## Support the author
 

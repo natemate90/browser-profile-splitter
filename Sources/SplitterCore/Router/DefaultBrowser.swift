@@ -8,11 +8,29 @@ public enum DefaultBrowserState: Equatable {
 
 protocol WebLinkOpeners {
     func app(opening address: URL) -> URL?
+    func askToOpenWebLinks(with app: URL) throws
 }
 
 struct WorkspaceWebLinkOpeners: WebLinkOpeners {
+    static let scheme = "http"
+
     func app(opening address: URL) -> URL? {
         NSWorkspace.shared.urlForApplication(toOpen: address)
+    }
+
+    func askToOpenWebLinks(with app: URL) throws {
+        let finished = DispatchSemaphore(value: 0)
+        let answer = Answer()
+        NSWorkspace.shared.setDefaultApplication(at: app, toOpenURLsWithScheme: WorkspaceWebLinkOpeners.scheme) { error in
+            answer.failure = error
+            finished.signal()
+        }
+        finished.wait()
+        if let failure = answer.failure { throw failure }
+    }
+
+    private final class Answer {
+        var failure: Error?
     }
 }
 

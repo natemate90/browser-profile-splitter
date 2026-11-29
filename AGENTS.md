@@ -11,7 +11,7 @@
 
 ## Hard rules
 
-- Swift where possible. No new shell scripts.
+- Swift where possible. No shell scripts in the product. The `Makefile` is the only build entry.
 - Never run anything through a shell. Call system tools by fixed absolute path with an argument list.
 - No `sudo`, no `eval`, no new network hosts.
 - Nothing unverified is ever installed or swapped in. Every failure is logged and shown to the user.

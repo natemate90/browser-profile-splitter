@@ -4,6 +4,7 @@ protocol Apps {
     func isRunning(_ app: URL) -> Bool
     func bringToFront(_ app: URL) throws
     func startNewInstance(of app: URL, arguments: [String]) throws
+    func quit(_ app: URL, waitingWith pause: (TimeInterval) -> Void) -> Bool
 }
 
 public struct AppGaveNoAnswer: LocalizedError {
@@ -25,11 +26,34 @@ public struct NewAppInstance {
 }
 
 struct WorkspaceApps: Apps {
+    static let checksUntilQuit = 20
+    static let secondsBetweenChecks: TimeInterval = 0.5
+
     func isRunning(_ app: URL) -> Bool {
+        !instances(of: app).isEmpty
+    }
+
+    func quit(_ app: URL, waitingWith pause: (TimeInterval) -> Void) -> Bool {
+        let instances = instances(of: app)
+        let processes = instances.map(\.processIdentifier)
+        instances.forEach { $0.terminate() }
+        var checks = 0
+        while processes.contains(where: isAlive), checks < WorkspaceApps.checksUntilQuit {
+            pause(WorkspaceApps.secondsBetweenChecks)
+            checks += 1
+        }
+        return !processes.contains(where: isAlive)
+    }
+
+    private func instances(of app: URL) -> [NSRunningApplication] {
         let place = app.resolvingSymlinksInPath().path
-        return NSRunningApplication.runningApplications(withBundleIdentifier: Brave.bundleIdentifier).contains {
+        return NSRunningApplication.runningApplications(withBundleIdentifier: Brave.bundleIdentifier).filter {
             !$0.isTerminated && $0.bundleURL?.resolvingSymlinksInPath().path == place
         }
+    }
+
+    private func isAlive(_ process: pid_t) -> Bool {
+        kill(process, 0) == 0
     }
 
     func bringToFront(_ app: URL) throws {

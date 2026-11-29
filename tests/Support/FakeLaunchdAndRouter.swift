@@ -12,6 +12,8 @@ final class FakeLaunchdAndRouter: ToolRunner, RouterProcesses, WebLinkOpeners {
     var refusesToRegister = false
     var routerIsRunning = false
     var routerRefusesToQuit = false
+    var userKeepsTheOtherBrowser = false
+    private(set) var askedToOpenWebLinks: [URL] = []
     var appsOpeningWebLinks: [String: URL] = [:]
     var afterRunning: (RecordingTools.Call) -> Void = { _ in }
     private(set) var calls: [RecordingTools.Call] = []
@@ -51,6 +53,12 @@ final class FakeLaunchdAndRouter: ToolRunner, RouterProcesses, WebLinkOpeners {
 
     func app(opening address: URL) -> URL? {
         appsOpeningWebLinks[address.scheme ?? ""]
+    }
+
+    func askToOpenWebLinks(with app: URL) throws {
+        askedToOpenWebLinks.append(app)
+        if userKeepsTheOtherBrowser { throw CocoaError(.userCancelled) }
+        appsOpeningWebLinks = ["http": app, "https": app]
     }
 
     private func status(_ exitStatus: Int32) -> ToolResult {

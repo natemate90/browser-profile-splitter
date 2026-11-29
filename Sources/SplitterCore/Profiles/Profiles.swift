@@ -21,6 +21,18 @@ public struct Profiles {
         locations.data(of: name)
     }
 
+    public func open(_ name: ProfileName) throws {
+        try mac.ordinaryUser.require()
+        try mac.apps.bringToFront(locations.launcher(of: name))
+    }
+
+    public func quit(_ name: ProfileName) throws {
+        try mac.ordinaryUser.require()
+        guard mac.apps.quit(locations.appCopy(of: name), waitingWith: mac.pause) else {
+            throw Problem("Brave \(name.text) did not quit. Quit it yourself, then try again.")
+        }
+    }
+
     public func list() throws -> [ProfileSummary] {
         try mac.ordinaryUser.require()
         return ProfileLister(locations: locations, apps: mac.apps).summaries

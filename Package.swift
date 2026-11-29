@@ -9,12 +9,14 @@ let package = Package(
         .executable(name: "Launcher", targets: ["Launcher"]),
         .executable(name: "LinkRouter", targets: ["LinkRouter"]),
         .executable(name: "psplit", targets: ["psplit"]),
+        .executable(name: "SplitterApp", targets: ["SplitterApp"]),
     ],
     targets: [
         .target(name: "SplitterCore"),
         .executableTarget(name: "Launcher", dependencies: ["SplitterCore"]),
         .executableTarget(name: "LinkRouter", dependencies: ["SplitterCore"]),
         .executableTarget(name: "psplit", dependencies: ["SplitterCore"]),
+        .executableTarget(name: "SplitterApp", dependencies: ["SplitterCore"]),
         .target(name: "SplitterTestSupport", dependencies: ["SplitterCore"], path: "tests/Support"),
         .testTarget(name: "SplitterCoreTests", dependencies: ["SplitterCore", "SplitterTestSupport"],
                     path: "tests/SplitterCoreTests"),
@@ -22,5 +24,7 @@ let package = Package(
                     path: "tests/LinkRouterTests"),
         .testTarget(name: "psplitTests", dependencies: ["psplit", "SplitterCore", "SplitterTestSupport"],
                     path: "tests/psplitTests"),
+        .testTarget(name: "SplitterAppTests", dependencies: ["SplitterApp", "SplitterCore", "SplitterTestSupport"],
+                    path: "tests/SplitterAppTests"),
     ]
 )

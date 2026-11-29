@@ -1,3 +1,5 @@
+import SplitterCore
+
 enum Command: Equatable {
     case update(checkOnly: Bool)
     case autoupdate(AutoupdateCommand)
@@ -7,7 +9,7 @@ enum Command: Equatable {
     case help
     case version
 
-    static let versionText = "psplit 0.1"
+    static let versionText = "psplit \(ProductVersion.text)"
 
     static let usage = """
         usage: psplit update [--check]

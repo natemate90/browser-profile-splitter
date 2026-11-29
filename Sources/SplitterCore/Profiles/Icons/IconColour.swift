@@ -10,9 +10,14 @@ public struct IconColour: Equatable {
         self.text = text
     }
 
-    var red: Double { part(at: 1) }
-    var green: Double { part(at: 3) }
-    var blue: Double { part(at: 5) }
+    public init(red: Double, green: Double, blue: Double) {
+        let parts = [red, green, blue].map { Int((min(max($0, 0), 1) * 255).rounded()) }
+        text = "#" + parts.map { String(format: "%02X", $0) }.joined()
+    }
+
+    public var red: Double { part(at: 1) }
+    public var green: Double { part(at: 3) }
+    public var blue: Double { part(at: 5) }
 
     static func stored(in file: URL) -> IconColour? {
         guard Files.isFileNotLink(file), let bytes = FileManager.default.contents(atPath: file.path) else { return nil }
