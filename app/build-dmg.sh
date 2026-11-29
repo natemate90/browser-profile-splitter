@@ -111,5 +111,5 @@ cat <<STEPS
 Done. The disk image is at: $IMAGE
 
 The app is not signed by a known developer and not notarized.
-macOS asks before it opens the app the first time. See "The app" in docs/MANUAL.md.
+macOS asks before it opens the app the first time. See docs/app.md.
 STEPS
