@@ -6,7 +6,7 @@ public final class UpdateCommand {
 
     public init(checkOnly: Bool, showLine: @escaping (String) -> Void, showWarning: @escaping (String) -> Void,
                 showDownloadProgress: @escaping (Int, Int) -> Void) {
-        let output = UpdaterOutput(line: showLine, warning: showWarning, downloadProgress: showDownloadProgress)
+        let output = Output(line: showLine, warning: showWarning, downloadProgress: showDownloadProgress)
         update = MasterUpdate.onThisMac(mode: checkOnly ? .checkOnly : .update, locations: .ofCurrentUser,
                                         output: output, stop: stop)
     }

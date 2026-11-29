@@ -7,20 +7,32 @@ struct HTTPSFetcher: Fetcher {
 
         static let forSmallAnswers = TimeLimits(withoutData: 20, inTotal: 60)
         static let forDownloads = TimeLimits(withoutData: 120, inTotal: 3_600)
+        static let forWebsites = TimeLimits(withoutData: 20, inTotal: 45)
+    }
+
+    struct Answer {
+        let bytes: Data
+        let address: URL
     }
 
     private let stop: StopRequest
+    private let redirects: RedirectPolicy
     private let configuration: URLSessionConfiguration
 
-    init(stop: StopRequest, configuration: URLSessionConfiguration = .ephemeral) {
+    init(stop: StopRequest, redirects: RedirectPolicy = .refuseAll, configuration: URLSessionConfiguration = .ephemeral) {
         self.stop = stop
+        self.redirects = redirects
         self.configuration = configuration
     }
 
     func smallAnswer(from address: URL, atMost limit: Int) throws -> Data {
-        var answer = Data()
-        try transfer(from: address, atMost: limit, within: .forSmallAnswers) { answer.append($0) }
-        return answer
+        try answer(from: address, atMost: limit, within: .forSmallAnswers).bytes
+    }
+
+    func answer(from address: URL, atMost limit: Int, within limits: TimeLimits) throws -> Answer {
+        var bytes = Data()
+        let answeredFrom = try transfer(from: address, atMost: limit, within: limits) { bytes.append($0) }
+        return Answer(bytes: bytes, address: answeredFrom)
     }
 
     func download(_ address: URL, to file: URL, atMost limit: Int, progress: @escaping (Int) -> Void) throws {
@@ -50,13 +62,14 @@ struct HTTPSFetcher: Fetcher {
         return URLSession(configuration: configuration, delegate: delegate, delegateQueue: nil)
     }
 
+    @discardableResult
     private func transfer(from address: URL, atMost limit: Int, within limits: TimeLimits,
-                          receive: @escaping (Data) throws -> Void) throws {
+                          receive: @escaping (Data) throws -> Void) throws -> URL {
         guard address.scheme == "https" else {
             throw FetchFailure.noAnswer(reason: FetchReason.notHTTPS)
         }
         try stop.check()
-        let transfer = Transfer(limit: limit, receive: receive)
+        let transfer = Transfer(limit: limit, redirects: redirects, receive: receive)
         let session = privateSession(within: limits, reportingTo: transfer)
         defer { session.finishTasksAndInvalidate() }
         let task = session.dataTask(with: address)
@@ -65,6 +78,7 @@ struct HTTPSFetcher: Fetcher {
             transfer.waitUntilItEnds()
         }
         try transfer.requireSuccess()
+        return transfer.answeredFrom ?? address
     }
 
     private func newFile(at file: URL) throws -> FileHandle {
@@ -76,13 +90,17 @@ struct HTTPSFetcher: Fetcher {
 
 final class Transfer: NSObject, URLSessionDataDelegate {
     private let limit: Int
+    private let redirects: RedirectPolicy
     private let receive: (Data) throws -> Void
     private let ended = DispatchSemaphore(value: 0)
     private var received = 0
+    private var redirectsFollowed = 0
     private var firstFailure: FetchFailure?
+    private(set) var answeredFrom: URL?
 
-    init(limit: Int, receive: @escaping (Data) throws -> Void) {
+    init(limit: Int, redirects: RedirectPolicy = .refuseAll, receive: @escaping (Data) throws -> Void) {
         self.limit = limit
+        self.redirects = redirects
         self.receive = receive
     }
 
@@ -96,12 +114,17 @@ final class Transfer: NSObject, URLSessionDataDelegate {
 
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
                     newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
-        end(task, because: .noAnswer(reason: FetchReason.sentElsewhere))
-        completionHandler(nil)
+        guard redirects.allows(response, to: request.url, afterFollowing: redirectsFollowed) else {
+            end(task, because: .noAnswer(reason: FetchReason.sentElsewhere))
+            return completionHandler(nil)
+        }
+        redirectsFollowed += 1
+        completionHandler(request)
     }
 
     func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
                     completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
+        answeredFrom = response.url
         guard let failure = reasonToRefuse(response) else { return completionHandler(.allow) }
         end(dataTask, because: failure)
         completionHandler(.cancel)

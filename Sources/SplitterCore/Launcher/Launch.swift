@@ -52,7 +52,8 @@ struct Launch {
         }
         switch mode {
         case .refreshCopyOnly:
-            try refreshCopy(from: sources, replacing: current)
+            try CopyRefresh(locations: locations, copyUpdater: copyUpdater)
+                .replaceCopy(of: profile, withNewestOf: sources, at: now)
             return []
         case .startProfile:
             return try startProfile(updatingFrom: sources, replacing: current)
@@ -82,24 +83,6 @@ struct Launch {
             throw Problem("Brave \(profile.text) could not be brought to the front: \(error.localizedDescription)")
         }
         return [restartNotice(running: running, newest: newest)].compactMap { $0 } + watchUpdates()
-    }
-
-    private func refreshCopy(from sources: [CopySource], replacing current: Version?) throws {
-        guard !sources.isEmpty else {
-            throw Problem("there is no Brave app to copy from. Run brave-profile-update.sh first.")
-        }
-        let notOlder = sources.filter { !Version.isNewer(current, than: $0.version) }
-        guard !notOlder.isEmpty else {
-            throw Problem("every Brave app to copy from is older than the app copy of \(quotedName).")
-        }
-        switch copyUpdater.replaceCopy(of: profile, withFirstUsableOf: notOlder, at: now) {
-        case .replaced:
-            return
-        case .anotherUpdateRuns:
-            throw Problem("another update is running. Try again in a moment.")
-        case .failed:
-            throw Problem("the app copy of \(quotedName) could not be replaced. See \(locations.launcherLog.path).")
-        }
     }
 
     private func startProfile(updatingFrom sources: [CopySource], replacing current: Version?) throws -> [Notice] {

@@ -6,18 +6,35 @@ final class Console {
     private let showsProgress: Bool
     private let write: (String) -> Void
     private let writeWarning: (String) -> Void
+    private let readTypedLine: (() -> String?)?
     private var percentOnScreen: Int?
 
-    init(showsProgress: Bool, write: @escaping (String) -> Void, writeWarning: @escaping (String) -> Void) {
+    init(showsProgress: Bool, write: @escaping (String) -> Void, writeWarning: @escaping (String) -> Void,
+         readTypedLine: (() -> String?)? = nil) {
         self.showsProgress = showsProgress
         self.write = write
         self.writeWarning = writeWarning
+        self.readTypedLine = readTypedLine
     }
 
     static var ofThisProcess: Console {
         Console(showsProgress: isatty(STDOUT_FILENO) == 1,
                 write: { FileHandle.standardOutput.write(Data($0.utf8)) },
-                writeWarning: { FileHandle.standardError.write(Data($0.utf8)) })
+                writeWarning: { FileHandle.standardError.write(Data($0.utf8)) },
+                readTypedLine: isatty(STDIN_FILENO) == 1 ? { readLine(strippingNewline: true) } : nil)
+    }
+
+    var isAtTerminal: Bool { readTypedLine != nil }
+
+    func answer(to question: String) -> String? {
+        guard let readTypedLine else { return nil }
+        endProgressLine()
+        writeWarning(question)
+        return readTypedLine()?.trimmingCharacters(in: .whitespaces)
+    }
+
+    func hears(_ word: String, after question: String) -> Bool {
+        answer(to: question) == word
     }
 
     func line(_ text: String) {

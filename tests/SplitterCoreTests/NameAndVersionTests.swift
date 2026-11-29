@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import SplitterCore
+@testable import SplitterTestSupport
 
 @Suite struct ProfileNameTests {
     @Test(arguments: ["Work", "Personal", "Client A", "a", "9 to 5", "Client-A", String(repeating: "a", count: 31)])

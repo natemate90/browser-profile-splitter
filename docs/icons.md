@@ -41,3 +41,30 @@ A file must be a PNG of 20 MB at most. A website address is handled like this.
 - If none is found, the profile gets the label instead.
 
 `--logo` is refused when a logo is already at the path above. That logo is used.
+
+## The same with `psplit`
+
+`psplit` is the Swift program that will replace the scripts. Both exist for now. `psplit profile` has only passed its tests.
+
+```
+psplit profile icon <Name> [--colour <#hex>] [--label <text>] [--logo <path or address>]
+```
+
+- The profile must exist and must not be running.
+- Without `--colour`, the colour stored for the profile is used again. No colour window opens.
+- Without `--label`, the first 12 characters of the name are used.
+- `--logo` takes a PNG file or a website address, as `psplit profile add` does. It stores the logo at the path above.
+- `--logo` is refused when a logo is already there. Delete that file first.
+- A logo that cannot be used stops the command. Nothing is changed then.
+
+It also replaces the program inside the launcher with the Swift `Launcher`. A profile made by the scripts has the bash launch script there until then. The launcher keeps its name, its app id and its place in the Dock.
+
+The rules for a logo are the same as in the script. These limits hold in both.
+
+- A redirect is followed at most 3 times, and only inside the site you name.
+- The page may be 5 MB, the web manifest 256 KB and each icon 3 MB at most.
+- Every picture is written again as a PNG before it is stored.
+
+`psplit` refuses a logo with a side over 4096 pixels at once. The script only fails on it when it draws the icon.
+
+`psplit` draws the icon and builds the icon file itself. It needs no built icon tool.

@@ -1,16 +1,20 @@
 import Foundation
 
-struct ProfileName: Equatable {
-    static let longestLength = 31
+public struct ProfileName: Equatable {
+    public static let longestLength = 31
+    public static let rule = "name may only hold letters, digits, spaces and dashes, 31 characters at most."
 
-    let text: String
+    public let text: String
 
-    init?(_ text: String) {
-        let characters = Array(text.unicodeScalars)
-        guard let first = characters.first, characters.count <= ProfileName.longestLength,
-              ProfileName.isLetterOrDigit(first),
-              characters.dropFirst().allSatisfy(ProfileName.isAllowedAfterFirst) else { return nil }
+    public init?(_ text: String) {
+        guard ProfileName.isPlainWording(text, atMost: ProfileName.longestLength) else { return nil }
         self.text = text
+    }
+
+    static func isPlainWording(_ text: String, atMost longestLength: Int) -> Bool {
+        let characters = Array(text.unicodeScalars)
+        guard let first = characters.first, characters.count <= longestLength else { return false }
+        return isLetterOrDigit(first) && characters.dropFirst().allSatisfy(isAllowedAfterFirst)
     }
 
     var appFileName: String { "\(Brave.profileAppNameStart)\(text).app" }
@@ -20,15 +24,21 @@ struct ProfileName: Equatable {
         self.init(String(appFileName.dropFirst(Brave.profileAppNameStart.count).dropLast(".app".count)))
     }
 
+    static func written(in nameFile: URL) -> ProfileName? {
+        guard let bytes = FileManager.default.contents(atPath: nameFile.path),
+              let text = String(data: bytes.prefix(64), encoding: .utf8) else { return nil }
+        return ProfileName(text)
+    }
+
     static func ofLauncher(executable: URL) throws -> ProfileName {
         let nameFile = executable
             .deletingLastPathComponent()
             .deletingLastPathComponent()
             .appendingPathComponent("Resources/profile-name")
-        guard Files.isFile(nameFile), let bytes = FileManager.default.contents(atPath: nameFile.path) else {
+        guard Files.isFile(nameFile) else {
             throw Problem("the launcher has no profile name.")
         }
-        guard let text = String(data: bytes.prefix(64), encoding: .utf8), let name = ProfileName(text) else {
+        guard let name = written(in: nameFile) else {
             throw Problem("the profile name is not valid.")
         }
         return name

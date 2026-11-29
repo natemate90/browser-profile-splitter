@@ -57,6 +57,8 @@ A rewrite in Swift is in progress on this branch. It will give one `psplit` comm
 
 `psplit update` has only passed its tests. It has not been seen in real use.
 
+`psplit profile add`, `icon`, `remove` and `list` exist next to the scripts. They have only passed their tests too.
+
 ## Support the author
 
 Browser Profile Splitter is made by `natemate90` in spare time. You can say thanks at https://buymeacoffee.com/natemate90.

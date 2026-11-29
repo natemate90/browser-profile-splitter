@@ -16,6 +16,23 @@ This removes the launcher, the app copies, the icon, the stored colour and the l
 
 The data folder is kept. It holds the logins, history and bookmarks. Add `--delete-data` to remove it too. The script then asks you to type `delete`.
 
+### The same with `psplit`
+
+`psplit` is the Swift program that will replace the scripts. Both exist for now. `psplit profile remove` has only passed its tests.
+
+```
+psplit profile remove Work
+```
+
+- It removes the same things as the script, in the same way.
+- `--dry-run` shows the list only.
+- `--yes` skips the question that needs a typed `yes`. The data folder is still kept.
+- `--delete-data` also removes the data folder. You must type `delete` at a terminal for that.
+- `--yes` never answers the `delete` question. Without a terminal, `--delete-data` changes nothing.
+- It checks again that the profile is not running at the moment it removes. A profile opened while the question waits is left alone.
+
+`psplit` gives a launcher the same app id as the scripts do. So the scripts can remove a profile that `psplit` made, and `psplit` one that the scripts made.
+
 ## Remove everything
 
 1. Quit every profile.

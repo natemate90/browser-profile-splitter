@@ -77,19 +77,3 @@ struct UpdateStatus {
         values[key] ?? ""
     }
 }
-
-enum PrintableText {
-    static let longestLength = 300
-
-    static func cleaned(_ value: String) -> String {
-        let printable = value.unicodeScalars.filter { (0x20...0x7E).contains($0.value) }
-        return String(String.UnicodeScalarView(printable.prefix(longestLength)))
-    }
-}
-
-enum SecondsText {
-    static func value(_ text: String) -> Int {
-        let isShortNumber = (1...12).contains(text.count) && text.unicodeScalars.allSatisfy { ("0"..."9").contains($0) }
-        return isShortNumber ? Int(text) ?? 0 : 0
-    }
-}

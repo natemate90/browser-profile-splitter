@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import SplitterCore
+@testable import SplitterTestSupport
 
 @Suite struct UpdateStopTests {
     let scene: UpdateScene
@@ -30,7 +31,7 @@ import Testing
     }
 
     private var silentMessages: UpdaterMessages {
-        UpdaterMessages(output: UpdaterOutput(line: { _ in }, warning: { _ in }, downloadProgress: { _, _ in }),
+        UpdaterMessages(output: Output(line: { _ in }, warning: { _ in }, downloadProgress: { _, _ in }),
                         log: nil, now: Date.init)
     }
 
@@ -121,7 +122,7 @@ import Testing
             mode: .update, locations: scene.locations, fetcher: scene.brave, verifier: TeamFileVerifier(),
             tools: FakeMacTools(images: home.root.appendingPathComponent("images", isDirectory: true)), apps: RecordingApps(),
             system: UpdaterSystem(userID: getuid(), now: Date.init, pause: { _ in }, freeBytes: { _ in 800_000_000_000 }),
-            output: UpdaterOutput(line: { _ in }, warning: { _ in }, downloadProgress: { _, _ in }), stop: StopRequest())
+            output: Output(line: { _ in }, warning: { _ in }, downloadProgress: { _, _ in }), stop: StopRequest())
         #expect(next.run() == 0)
         #expect(scene.masterVersion == UpdateScene.announcedApp)
         #expect(scene.statusValue("last_result") == "ok")

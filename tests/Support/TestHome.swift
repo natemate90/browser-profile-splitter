@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 @testable import SplitterCore
 
@@ -165,6 +166,7 @@ final class RecordingApps: Apps {
 
     var running: [URL] = []
     var refusesToStart = false
+    var refusesToOpen = false
     private(set) var starts: [Start] = []
     private(set) var broughtToFront: [URL] = []
 
@@ -173,6 +175,7 @@ final class RecordingApps: Apps {
     }
 
     func bringToFront(_ app: URL) throws {
+        if refusesToOpen { throw CocoaError(.fileNoSuchFile) }
         broughtToFront.append(app)
     }
 
@@ -196,3 +199,4 @@ final class RecordingTools: ToolRunner {
         return result
     }
 }
+#endif

@@ -13,7 +13,10 @@ let package = Package(
         .target(name: "SplitterCore"),
         .executableTarget(name: "Launcher", dependencies: ["SplitterCore"]),
         .executableTarget(name: "psplit", dependencies: ["SplitterCore"]),
-        .testTarget(name: "SplitterCoreTests", dependencies: ["SplitterCore"], path: "tests/SplitterCoreTests"),
-        .testTarget(name: "psplitTests", dependencies: ["psplit"], path: "tests/psplitTests"),
+        .target(name: "SplitterTestSupport", dependencies: ["SplitterCore"], path: "tests/Support"),
+        .testTarget(name: "SplitterCoreTests", dependencies: ["SplitterCore", "SplitterTestSupport"],
+                    path: "tests/SplitterCoreTests"),
+        .testTarget(name: "psplitTests", dependencies: ["psplit", "SplitterCore", "SplitterTestSupport"],
+                    path: "tests/psplitTests"),
     ]
 )

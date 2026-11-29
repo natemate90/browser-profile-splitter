@@ -1,0 +1,44 @@
+import Foundation
+
+struct ProfileAddition {
+    let locations: Locations
+    let installer: ProfileInstaller
+    let storedLogo: StoredLogo
+    let iconChange: IconChange
+    let apps: Apps
+    let log: LogFile
+
+    func add(_ request: NewProfile) throws -> AddedProfile {
+        let profile = request.name
+        let label = request.label ?? IconLabel(startOf: profile)
+        try storedLogo.requireFolderThatIsNoLink()
+        try installer.requireNoTrace(of: profile)
+        if request.newLogo != nil { try storedLogo.requireNone(for: profile) }
+        _ = try storedLogo.file(of: profile)
+        try installer.install(profile)
+        let icon = IconRequest(name: profile, colour: request.colour, label: label, newLogo: request.newLogo)
+        return AddedProfile(name: profile, launcher: locations.launcher(of: profile),
+                            dataFolder: locations.data(of: profile), label: label,
+                            reasonTheIconWasNotMade: reasonTheIconWasNotMade(for: icon), wasOpened: open(profile))
+    }
+
+    private func reasonTheIconWasNotMade(for request: IconRequest) -> String? {
+        do {
+            try iconChange.apply(request)
+            return nil
+        } catch {
+            log.record("The icon of \"\(request.name.text)\" could not be made: \(error.localizedDescription)")
+            return error.localizedDescription
+        }
+    }
+
+    private func open(_ profile: ProfileName) -> Bool {
+        do {
+            try apps.bringToFront(locations.launcher(of: profile))
+            return true
+        } catch {
+            log.record("The launcher of \"\(profile.text)\" could not be opened: \(error.localizedDescription)")
+            return false
+        }
+    }
+}

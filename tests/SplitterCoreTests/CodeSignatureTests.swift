@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import SplitterCore
+@testable import SplitterTestSupport
 
 @Suite struct CodeSignatureVerifierTests {
     let home: TestHome

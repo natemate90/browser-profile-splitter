@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import SplitterCore
+@testable import SplitterTestSupport
 
 @Suite struct UpdaterRunLockTests {
     let home: TestHome
@@ -94,8 +95,8 @@ import Testing
     }
 
     private func messages(logging: Bool) -> UpdaterMessages {
-        let output = UpdaterOutput(line: { [shown] in shown.lines.append($0) },
-                                   warning: { [shown] in shown.warnings.append($0) }, downloadProgress: { _, _ in })
+        let output = Output(line: { [shown] in shown.lines.append($0) },
+                            warning: { [shown] in shown.warnings.append($0) }, downloadProgress: { _, _ in })
         return UpdaterMessages(output: output, log: logging ? LogFile(home.locations.updateLog) : nil, now: { [home] in home.now })
     }
 

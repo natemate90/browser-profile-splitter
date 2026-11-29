@@ -29,7 +29,7 @@ final class MasterUpdate {
     private var master: BraveVersion?
 
     init(mode: Mode, locations: Locations, fetcher: Fetcher, verifier: SignatureVerifier, tools: ToolRunner,
-         apps: Apps, system: UpdaterSystem, output: UpdaterOutput, stop: StopRequest) {
+         apps: Apps, system: UpdaterSystem, output: Output, stop: StopRequest) {
         let log = LogFile(locations.updateLog, startingAfreshAbove: UpdaterMessages.largestLogSize)
         let messages = UpdaterMessages(output: output, log: mode == .update ? log : nil, now: system.now)
         let servers = BraveServers(fetcher: fetcher, retries: Retries(pause: system.pause), messages: messages)
@@ -51,7 +51,7 @@ final class MasterUpdate {
         self.stop = stop
     }
 
-    static func onThisMac(mode: Mode, locations: Locations, output: UpdaterOutput, stop: StopRequest) -> MasterUpdate {
+    static func onThisMac(mode: Mode, locations: Locations, output: Output, stop: StopRequest) -> MasterUpdate {
         MasterUpdate(mode: mode, locations: locations, fetcher: HTTPSFetcher(stop: stop),
                      verifier: CodeSignatureVerifier(), tools: ProcessToolRunner(), apps: WorkspaceApps(),
                      system: .onThisMac(stoppingOn: stop), output: output, stop: stop)

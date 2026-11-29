@@ -43,6 +43,41 @@ A name may hold letters, digits, spaces and dashes, 31 characters at most. Quote
 open "$HOME/Applications/Brave Work.app"
 ```
 
+## The same with `psplit`
+
+`psplit` is the Swift program that will replace the scripts. Both exist for now. `psplit profile` has only passed its tests.
+
+```
+psplit profile add Work --colour "#3366CC" --yes
+psplit profile list
+```
+
+| Part | What it does |
+| --- | --- |
+| `<Name>` | The profile name. Leave it out and `psplit` asks for it. |
+| `--colour <#hex>` | The icon colour. `--color` works too. |
+| `--logo <path or address>` | A PNG file or a website address. See [Icons and logos](icons.md#the-same-with-psplit). |
+| `--label <text>` | The label on the icon. The default is the first 12 characters of the name. |
+| `--yes` | Asks no question about the logo or the label, and skips the final `yes`. |
+
+- It asks for what you leave out, lists what it will set up and waits for `yes`.
+- Without a terminal it needs the name, `--colour` and `--yes`.
+- It always makes an empty data folder. It cannot copy an existing profile. See the next section for why.
+- It stops if any part of the profile already exists. It never overwrites one.
+- If a step fails, it removes what it had made. No half profile is left behind.
+- It opens no colour window. Type the colour, or give it with `--colour`.
+- The `Launcher` program must sit next to `psplit`. It becomes the program inside each launcher.
+
+`psplit profile list` shows every profile with its Brave version. It says which one is running.
+
+A launcher gets the same app id from `psplit` as from the scripts. A space is written as a dash in it, as in `local.brave-profile.Client-A`. So "Client A" and "Client-A" would get one id. `psplit` refuses the second of two such names and says why.
+
+- A wrong option, name, colour or label stops `psplit` with exit status 2. It names the wrong word first.
+- A logo that cannot be used stops it with exit status 1. Only a site that has no fitting icon lets it go on with the label.
+- Questions are written to the error output. So they stay visible when the normal output is sent to a file.
+- An option may be written as `--colour=#3366CC`. Put `--` before a name that starts with a dash.
+- What `psplit` adds, changes and removes is written to `launcher.log` in the `BraveProfiles` folder.
+
 ## Copy an existing profile
 
 **This has been seen to fail.** The copied profile could not read Brave's sync key. Use an empty profile and join your sync chain inside it.
@@ -54,6 +89,8 @@ The installer can still copy a profile of your regular Brave. Quit Brave first. 
 ```
 
 The second argument is the profile's folder name: `Default`, or a name like `Profile 1`.
+
+`psplit` does not offer this copy.
 
 ## Daily use
 

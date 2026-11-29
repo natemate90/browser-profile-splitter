@@ -15,10 +15,13 @@ struct Locations {
 
     var base: URL { folder("Library/Application Support/BraveProfiles", in: home) }
     var installedBrave: URL { folder(Brave.appFileName, in: systemApplications) }
+    var launchers: URL { folder("Applications", in: home) }
+    var trash: URL { folder(".Trash", in: home) }
 
     var appCopies: URL { folder("apps.noindex", in: base) }
     var profileData: URL { folder("data", in: base) }
     var icons: URL { folder("icons", in: base) }
+    var logos: URL { folder("logos", in: base) }
     var master: URL { folder("master.noindex", in: base) }
     var masterApp: URL { folder(Brave.appFileName, in: master) }
     var retiredCopies: URL { folder("previous.noindex", in: base) }
@@ -72,6 +75,18 @@ struct Locations {
 
     func icon(of profile: ProfileName) -> URL {
         icons.appendingPathComponent(profile.text + ".png")
+    }
+
+    func colour(of profile: ProfileName) -> URL {
+        icons.appendingPathComponent(profile.text + ".colour")
+    }
+
+    func logo(of profile: ProfileName) -> URL {
+        logos.appendingPathComponent(profile.text + ".png")
+    }
+
+    func launcher(of profile: ProfileName) -> URL {
+        folder(profile.appFileName, in: launchers)
     }
 
     func notice(_ stampName: String) -> URL {

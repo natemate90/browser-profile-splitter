@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import SplitterCore
+@testable import SplitterTestSupport
 
 @Suite struct MasterUpdateTests {
     let scene: UpdateScene
@@ -292,7 +293,7 @@ import Testing
             mode: .update, locations: locations, fetcher: secondBrave, verifier: TeamFileVerifier(), tools: secondTools,
             apps: RecordingApps(),
             system: UpdaterSystem(userID: getuid(), now: Date.init, pause: { _ in }, freeBytes: { _ in 800_000_000_000 }),
-            output: UpdaterOutput(line: { _ in }, warning: { _ in }, downloadProgress: { _, _ in }), stop: StopRequest())
+            output: Output(line: { _ in }, warning: { _ in }, downloadProgress: { _, _ in }), stop: StopRequest())
         let firstRun = scene.makeUpdate()
         DispatchQueue.concurrentPerform(iterations: 2) { index in
             _ = index == 0 ? firstRun.run() : secondRun.run()

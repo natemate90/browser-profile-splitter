@@ -1,15 +1,9 @@
 import Foundation
 
-struct UpdaterOutput {
-    let line: (String) -> Void
-    let warning: (String) -> Void
-    let downloadProgress: (Int, Int) -> Void
-}
-
 struct UpdaterMessages {
     static let largestLogSize = 524_288
 
-    let output: UpdaterOutput
+    let output: Output
     let log: LogFile?
     let now: () -> Date
 

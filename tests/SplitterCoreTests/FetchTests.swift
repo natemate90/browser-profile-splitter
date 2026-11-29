@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import SplitterCore
+@testable import SplitterTestSupport
 
 final class StubServer: URLProtocol {
     private static let lock = NSLock()

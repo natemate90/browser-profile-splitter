@@ -1,5 +1,6 @@
 import Foundation
 @testable import SplitterCore
+@testable import SplitterTestSupport
 
 final class FakeBrave: Fetcher {
     var version = ""
@@ -247,8 +248,8 @@ final class UpdateScene {
     func makeUpdate(_ mode: MasterUpdate.Mode = .update, in locations: Locations? = nil) -> MasterUpdate {
         let system = UpdaterSystem(userID: userID, now: { self.now }, pause: { self.pauses.append($0) },
                                    freeBytes: { _ in self.freeBytes })
-        let output = UpdaterOutput(line: { self.printed.append($0) }, warning: { self.warnings.append($0) },
-                                   downloadProgress: { self.progress.append([$0, $1]) })
+        let output = Output(line: { self.printed.append($0) }, warning: { self.warnings.append($0) },
+                            downloadProgress: { self.progress.append([$0, $1]) })
         return MasterUpdate(mode: mode, locations: locations ?? self.locations, fetcher: brave, verifier: verifier,
                             tools: tools, apps: apps, system: system, output: output, stop: stop)
     }
