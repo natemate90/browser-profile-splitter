@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show the Swift version
+        run: swift --version
+      - name: Run the tests
+        run: make test
+      - name: Build the disk image
+        run: make dmg
+      - name: Keep the disk image
+        uses: actions/upload-artifact@v4
+        with:
+          name: disk-image
+          path: |
+            dist/*.dmg
+            dist/*.dmg.sha256
+          if-no-files-found: error

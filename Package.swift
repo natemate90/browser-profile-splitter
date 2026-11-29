@@ -17,10 +17,12 @@ let package = Package(
         .executableTarget(name: "LinkRouter", dependencies: ["SplitterCore"]),
         .executableTarget(name: "psplit", dependencies: ["SplitterCore"]),
         .executableTarget(name: "SplitterApp", dependencies: ["SplitterCore"]),
+        .executableTarget(name: "AppWalkthrough"),
         .target(name: "SplitterTestSupport", dependencies: ["SplitterCore"], path: "Tests/Support"),
         .testTarget(name: "SplitterCoreTests", dependencies: ["SplitterCore", "SplitterTestSupport"]),
         .testTarget(name: "LinkRouterTests", dependencies: ["LinkRouter", "SplitterCore", "SplitterTestSupport"]),
         .testTarget(name: "psplitTests", dependencies: ["psplit", "SplitterCore", "SplitterTestSupport"]),
+        .testTarget(name: "RepositoryRulesTests"),
         .testTarget(name: "SplitterAppTests", dependencies: ["SplitterApp", "SplitterCore", "SplitterTestSupport"]),
     ]
 )

@@ -34,8 +34,10 @@ You need Apple's command line tools. The `Makefile` is the only build entry.
 | --- | --- |
 | `make build` | Builds `psplit`, `Launcher`, `LinkRouter` and the app's program in `.build/release/`. |
 | `make test` | Runs the tests. |
+| `make lint` | Runs only the repository rules. |
 | `make app` | Builds `dist/Browser Profile Splitter.app`. |
 | `make dmg` | Builds the app and its disk image in `dist/`. |
+| `make walkthrough` | Installs the app in `/Applications` and clicks through it. Test Mac only. |
 
 ## Tests
 
@@ -43,14 +45,26 @@ You need Apple's command line tools. The `Makefile` is the only build entry.
 make test
 ```
 
-The 761 tests are in `Tests/`. They passed four times in a row on that Mac.
+The 787 tests are in `Tests/`. They passed on a Mac with only the command line tools installed.
 
 - They use fake folders and fake tools, with no network.
 - They prove the logic. They do not prove real downloads or real removals.
 - The app's tests cover its logic without a window. They do not prove how a screen looks or what a click does.
 - Some tests build an install as the older shell scripts made it. They prove that such a setup is taken over.
 
-`make test` passes extra options, so the test framework of Apple's command line tools is found. With Xcode installed, plain `swift test` works too.
+`make test` asks `xcode-select -p` which tools are active. With only Apple's command line tools it passes extra options, so their test framework is found. With full Xcode it passes none.
+
+## Checks that run without a person
+
+| Check | Where it runs | What it proves |
+| --- | --- | --- |
+| CI, `.github/workflows/ci.yml` | GitHub, on every push and pull request | `make test` passes and `make dmg` builds on a clean Apple Silicon Mac. The disk image and its checksum are kept as a workflow artifact. |
+| `make lint` | Anywhere the tests run | The rules in [AGENTS.md](../AGENTS.md) hold: no comments, no shell, no environment switches, nothing private, no `.sh` files, and every link and anchor in the README and `docs/` leads somewhere. |
+| `make walkthrough` | A throwaway test Mac only | The installed app can be driven through its window: new profile, remove, reuse kept data, delete data, Updates and Links. It checks the files on disk after each step. |
+
+`make walkthrough` adds and removes a profile named "Walkthrough Test" and turns the daily check off and on. It refuses to run unless the file `~/.walkthrough-allowed` exists. Create that file by hand on the test Mac, never on a Mac you use. The process that runs it needs the Accessibility permission. It prints PASS or FAIL for each step and exits with an error if one failed.
+
+The walkthrough does not choose a colour in the colour window of macOS. The profile gets the usual colour. It does not prove how a screen looks.
 
 ## Contributing
 

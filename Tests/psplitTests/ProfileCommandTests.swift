@@ -246,17 +246,6 @@ import Testing
         return files.filter { $0.pathExtension == "swift" }
     }
 
-    @Test func readsNoEnvironmentVariableAndRunsNoShell() throws {
-        let files = try sources()
-        #expect(files.count > 60)
-        for file in files {
-            let text = try String(contentsOf: file, encoding: .utf8)
-            for forbidden in ["environment", "getenv", "/bin/sh", "/bin/bash", "/bin/zsh", "osascript", "sudo "] {
-                #expect(!text.contains(forbidden), "\(file.lastPathComponent) holds \(forbidden)")
-            }
-        }
-    }
-
     @Test func theCoreNamesNoCommandLineOptionAndAsksNoQuestion() throws {
         let core = try sources().filter { $0.path.contains("/SplitterCore/Profiles/") }
         #expect(core.count > 30)

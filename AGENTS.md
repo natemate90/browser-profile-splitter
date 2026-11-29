@@ -25,11 +25,13 @@
 
 - `make build` builds the programs in `.build/release/`.
 - `make test` runs the tests in `Tests/`.
+- `make lint` runs only the repository rules in `Tests/RepositoryRulesTests`.
 - `make app` builds the app in `dist/`.
 - `make dmg` builds the app and its disk image in `dist/`.
+- `make walkthrough` installs the app in `/Applications` and clicks through it. Only on a throwaway test Mac that has the file `~/.walkthrough-allowed`. See `docs/project-status.md`.
 
 ## Before you finish
 
-- Run `make test` and say what you ran and what passed.
+- Run `make lint` and `make test` and say what you ran and what passed.
 - Say plainly what you could not verify.
 - Update the page in `docs/` that covers what you changed.

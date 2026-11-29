@@ -3,6 +3,7 @@
 **Every Brave profile as its own Mac app. Switch between them with Command-Tab.**
 
 [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/natemate90)
+[![CI](https://github.com/natemate90/browser-profile-splitter/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/natemate90/browser-profile-splitter/actions/workflows/ci.yml)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
 ![Command-Tab showing three profiles as separate apps: Work, Personal and Client A](docs/screenshots/command-tab.png)

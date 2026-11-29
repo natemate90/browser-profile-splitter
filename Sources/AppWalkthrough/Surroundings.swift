@@ -1,0 +1,78 @@
+import AppKit
+import Foundation
+
+enum Place {
+    static let profile = "Walkthrough Test"
+    static let appIdentifier = "io.github.natemate90.browser-profile-splitter"
+    static let dailyCheckLabel = "local.brave-profiles.update"
+    static let installedApp = URL(fileURLWithPath: "/Applications/Browser Profile Splitter.app")
+
+    static let home = FileManager.default.homeDirectoryForCurrentUser
+    static let permission = home.appendingPathComponent(".walkthrough-allowed")
+    static let base = home.appendingPathComponent("Library/Application Support/BraveProfiles")
+    static let launcher = home.appendingPathComponent("Applications/Brave \(profile).app")
+    static let appCopy = base.appendingPathComponent("apps.noindex/Brave \(profile).app")
+    static let data = base.appendingPathComponent("data/\(profile)")
+    static let marker = data.appendingPathComponent("walkthrough-marker")
+    static let iconFiles = ["png", "colour"].map { base.appendingPathComponent("icons/\(profile).\($0)") }
+    static let trash = home.appendingPathComponent(".Trash")
+
+    static let router = base.appendingPathComponent("router")
+    static let switcherSeconds = router.appendingPathComponent("switcher-seconds")
+    static let order = router.appendingPathComponent("order")
+    static let routerFiles = [switcherSeconds, order, router.appendingPathComponent("default-copy")]
+
+    static func exists(_ url: URL) -> Bool {
+        FileManager.default.fileExists(atPath: url.path)
+    }
+
+    static func contents(of url: URL) -> String? {
+        try? String(contentsOf: url, encoding: .utf8)
+    }
+}
+
+enum Machine {
+    static func dailyCheckIsLoaded() -> Bool {
+        run("/bin/launchctl", ["list"]).contains(Place.dailyCheckLabel)
+    }
+
+    static func run(_ tool: String, _ arguments: [String]) -> String {
+        let process = Process()
+        let output = Pipe()
+        process.executableURL = URL(fileURLWithPath: tool)
+        process.arguments = arguments
+        process.standardOutput = output
+        process.standardError = FileHandle.nullDevice
+        guard (try? process.run()) != nil else { return "" }
+        let data = output.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        return String(decoding: data, as: UTF8.self)
+    }
+
+    static func profileBraveCopies() -> [NSRunningApplication] {
+        NSWorkspace.shared.runningApplications.filter {
+            guard let path = $0.bundleURL?.path else { return false }
+            return path.hasPrefix(Place.appCopy.path) || path.hasPrefix(Place.launcher.path)
+        }
+    }
+
+    static func quitProfileBraveCopies() {
+        let copies = profileBraveCopies()
+        copies.forEach { $0.terminate() }
+        if !waitUntil(15, { copies.allSatisfy(\.isTerminated) }) {
+            copies.forEach { $0.forceTerminate() }
+            _ = waitUntil(10) { copies.allSatisfy(\.isTerminated) }
+        }
+    }
+
+    static func running(_ identifier: String) -> NSRunningApplication? {
+        NSRunningApplication.runningApplications(withBundleIdentifier: identifier).first
+    }
+
+    static func removeWhatTheTestMade() {
+        let folders = [Place.launcher, Place.appCopy, Place.data] + Place.iconFiles
+        folders.forEach { try? FileManager.default.removeItem(at: $0) }
+        let trashed = (try? FileManager.default.contentsOfDirectory(at: Place.trash, includingPropertiesForKeys: nil)) ?? []
+        trashed.filter { $0.lastPathComponent.contains(Place.profile) }.forEach { try? FileManager.default.removeItem(at: $0) }
+    }
+}
