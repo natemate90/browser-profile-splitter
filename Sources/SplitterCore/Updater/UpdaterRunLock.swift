@@ -1,7 +1,7 @@
 import Foundation
 
 final class UpdaterRunLock {
-    private let descriptor: Int32
+    let descriptor: Int32
 
     private init(descriptor: Int32) {
         self.descriptor = descriptor
@@ -20,6 +20,7 @@ final class UpdaterRunLock {
     }
 
     func release() {
+        flock(descriptor, LOCK_UN)
         close(descriptor)
     }
 }

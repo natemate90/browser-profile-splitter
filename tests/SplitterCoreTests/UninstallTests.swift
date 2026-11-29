@@ -1,0 +1,278 @@
+import Foundation
+import Testing
+@testable import SplitterCore
+@testable import SplitterTestSupport
+
+@Suite struct UninstallTests {
+    let scene: ProfileScene
+    let mac = FakeMac()
+    let before: [String]
+
+    init() throws {
+        scene = try ProfileScene()
+        try scene.makeEverythingAsTheBashScriptsDid()
+        try scene.makeTheSwiftMadePieces()
+        mac.appsOpeningWebLinks = ["http": scene.otherBrowser, "https": scene.otherBrowser]
+        mac.jobIsLoaded = true
+        before = scene.everyPathButTheLog()
+    }
+
+    private var locations: Locations { scene.locations }
+    private var uninstall: Uninstall { Uninstall(tools: scene.systemTools(on: mac)) }
+
+    private func refusal(_ work: () throws -> Void) -> String? {
+        do {
+            try work()
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
+    }
+
+    private func perform(_ plan: UninstallPlan, _ confirmation: DataDeletionConfirmation? = nil) throws -> Uninstalled {
+        try uninstall.perform(plan, confirmation: confirmation, userSaysAnotherBrowserIsTheDefault: false)
+    }
+
+    @Test func thePlanListsBashMadeAndSwiftMadePiecesAndChangesNothing() throws {
+        defer { scene.remove() }
+        let plan = try uninstall.plan(deletingData: false)
+        let names = plan.placesToRemove.map(\.lastPathComponent)
+        #expect(names == ["router", "Brave Client A.app", "Brave Personal 2.app", "Brave Work.app", "apps.noindex",
+                          "master.noindex", "icons", "logos", "previous.noindex", "icon-tool", "update.log",
+                          "update.log.1"])
+        #expect(plan.agentFile == locations.updateAgent && plan.routerApp == locations.routerApp)
+        #expect(plan.routerFolderLink == nil && plan.defaultBrowser == .anotherBrowser)
+        #expect(plan.keptData.map(\.profile.text) == ["Client A", "Personal 2", "Work"] && !plan.deletesData)
+        #expect(plan.leftAlone == [
+            LeftAloneItem(place: scene.oldShortcut, reason: "not a launcher made by the installer"),
+            LeftAloneItem(place: scene.appWithAnotherIdentifier, reason: "not a launcher made by the installer"),
+            LeftAloneItem(place: scene.unknownFile, reason: "not made by this tool"),
+        ])
+        #expect(plan.reasonsThatStopIt.isEmpty && !plan.needsWordThatAnotherBrowserIsTheDefault)
+        #expect(scene.everyPathButTheLog() == before && mac.calls.isEmpty)
+    }
+
+    @Test func removesEverythingOfBothKindsAndKeepsEveryDataFolder() throws {
+        defer { scene.remove() }
+        let done = try perform(try uninstall.plan(deletingData: false))
+        #expect(done.problemCount == 0 && done.routerWasRemoved && done.updateJobPiecesNotRemoved.isEmpty)
+        #expect(scene.everythingOfOursIsGone && scene.strangersAreKept)
+        #expect(scene.bookmarksAreKept(of: "Work") && scene.bookmarksAreKept(of: "Client A"))
+        #expect(scene.bookmarksAreKept(of: "Personal 2"))
+        #expect(!mac.jobIsLoaded && mac.launchctlActions.first == "bootout")
+        #expect(scene.namesInTrash(startingWith: "BraveProfiles launcher Brave Work ").count == 1)
+        #expect(scene.namesInTrash(startingWith: "BraveProfiles launcher Brave Personal 2 ").count == 1)
+        #expect(scene.namesInTrash(startingWith: "BraveProfiles master.noindex ").count == 1)
+        #expect(scene.namesInTrash(startingWith: "BraveProfiles router ").count == 1)
+        #expect(scene.namesInTrash(startingWith: "BraveProfiles bin").isEmpty)
+        #expect(done.removed.allSatisfy { if case .movedToTrash = $0.outcome { return true } else { return false } })
+    }
+
+    @Test func dataIsOnlyRemovedWithTheConfirmationMadeForThisPlan() throws {
+        defer { scene.remove() }
+        let plan = try uninstall.plan(deletingData: true)
+        let otherPlan = try uninstall.plan(deletingData: true)
+        let keepingPlan = try uninstall.plan(deletingData: false)
+        #expect(plan.deletesData && plan.keptData.isEmpty && plan.profileData.allSatisfy { $0.bytes != nil })
+        #expect(DataDeletionConfirmation(userConfirmedDeletingTheDataListedIn: keepingPlan) == nil)
+        let notConfirmed = "profile data is only removed after that was confirmed. Nothing was changed."
+        #expect(refusal { _ = try perform(plan) } == notConfirmed)
+        let forOtherPlan = try #require(DataDeletionConfirmation(userConfirmedDeletingTheDataListedIn: otherPlan))
+        #expect(refusal { _ = try perform(plan, forOtherPlan) } == notConfirmed)
+        #expect(scene.everyPathButTheLog() == before && mac.calls.isEmpty)
+        let confirmation = try #require(DataDeletionConfirmation(userConfirmedDeletingTheDataListedIn: plan))
+        let done = try perform(plan, confirmation)
+        #expect(done.problemCount == 0 && !scene.exists(locations.profileData))
+        #expect(scene.namesInTrash(startingWith: "BraveProfiles data Work ").count == 1)
+        #expect(scene.names(in: locations.base) == ["my-notes.txt"])
+    }
+
+    @Test func withNothingUnknownLeftTheWholeFolderGoes() throws {
+        defer { scene.remove() }
+        try FileManager.default.removeItem(at: scene.unknownFile)
+        let plan = try uninstall.plan(deletingData: true)
+        let confirmation = try #require(DataDeletionConfirmation(userConfirmedDeletingTheDataListedIn: plan))
+        #expect(try perform(plan, confirmation).problemCount == 0)
+        #expect(!scene.exists(locations.base))
+    }
+
+    @Test func whatStopsItIsCheckedAgainAtTheMomentOfRemoving() throws {
+        defer { scene.remove() }
+        let plan = try uninstall.plan(deletingData: false)
+        scene.apps.running = [locations.appCopy(of: try scene.name("Client A"))]
+        #expect(refusal { _ = try perform(plan) } == "Brave Client A is running. Quit it first. Nothing was changed.")
+        scene.apps.running = []
+        mac.routerIsRunning = true
+        #expect(refusal { _ = try perform(plan) }?.hasPrefix("Brave Link Router is running.") == true)
+        mac.routerIsRunning = false
+        mac.appsOpeningWebLinks = ["http": locations.routerApp, "https": locations.routerApp]
+        #expect(refusal { _ = try perform(plan) }?.hasPrefix("Brave Link Router is still the default browser.") == true)
+        mac.appsOpeningWebLinks = [:]
+        #expect(refusal { _ = try perform(plan) } == "the default browser was not confirmed. Nothing was changed.")
+        #expect(scene.everyPathButTheLog() == before && mac.calls.isEmpty)
+    }
+
+    @Test func anUpdateRunInProgressStopsItAndTheCheckCreatesNoLockFile() throws {
+        defer { scene.remove() }
+        let held = try #require(try UpdaterRunLock.take(at: locations.updateRunLock))
+        #expect(try uninstall.plan(deletingData: false).reasonsThatStopIt
+            == ["An update run is in progress. Wait until it has finished."])
+        held.release()
+        #expect(try uninstall.plan(deletingData: false).reasonsThatStopIt.isEmpty)
+        try scene.setPermissions(0o000, of: locations.updateRunLock)
+        #expect(try uninstall.plan(deletingData: false).reasonsThatStopIt.isEmpty)
+        try FileManager.default.removeItem(at: locations.updateRunLock)
+        #expect(try uninstall.plan(deletingData: false).reasonsThatStopIt.isEmpty)
+        #expect(!scene.exists(locations.updateRunLock))
+    }
+
+    @Test func aRouterThatCannotBeRemovedIsCountedAndTheRestStillGoes() throws {
+        defer { scene.remove() }
+        let plan = try uninstall.plan(deletingData: false)
+        mac.afterRunning = { [mac] call in
+            if call.arguments.first == "bootout" { mac.routerIsRunning = true; mac.routerRefusesToQuit = true }
+        }
+        let done = try perform(plan)
+        #expect(done.problemCount == 1 && !done.routerWasRemoved)
+        #expect(done.reasonTheRouterStays == "the router is still running. Quit it in Activity Monitor and run this again.")
+        #expect(scene.exists(locations.routerApp) && !scene.exists(locations.appCopies))
+    }
+
+    @Test func aLinkWhereTheRouterFolderBelongsLosesOnlyTheLink() throws {
+        defer { scene.remove() }
+        let target = scene.outside.appendingPathComponent("router-settings", isDirectory: true)
+        try FileManager.default.moveItem(at: locations.router, to: target)
+        try FileManager.default.createSymbolicLink(at: locations.router, withDestinationURL: target)
+        let plan = try uninstall.plan(deletingData: false)
+        #expect(plan.routerFolderLink == locations.router && !plan.placesToRemove.contains(locations.router))
+        #expect(try perform(plan).problemCount == 0)
+        #expect(!scene.exists(locations.router) && scene.text(of: target.appendingPathComponent("order")) == "Work\n")
+    }
+
+    @Test func refusesToRunAsRoot() throws {
+        defer { scene.remove() }
+        let plan = try uninstall.plan(deletingData: false)
+        scene.userID = 0
+        #expect(refusal { _ = try uninstall.plan(deletingData: false) } == "this must not run as root.")
+        #expect(refusal { _ = try perform(plan) } == "this must not run as root.")
+        #expect(scene.everyPathButTheLog() == before)
+    }
+}
+
+@Suite struct ExistingDataTests {
+    let scene: ProfileScene
+    let work: ProfileName
+    let blue: IconColour
+
+    init() throws {
+        scene = try ProfileScene()
+        work = try scene.name("Work")
+        blue = try scene.colour("#3366CC")
+        try scene.makeMaster()
+    }
+
+    private var locations: Locations { scene.locations }
+    private var data: URL { locations.data(of: work) }
+
+    private func refusal(_ work: () throws -> Void) -> String? {
+        do {
+            try work()
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
+    }
+
+    private func keepData() throws -> [String] {
+        try scene.write("bookmarks of Work\n", to: scene.bookmarks(of: work))
+        try scene.write("key", to: data.appendingPathComponent("Local State"))
+        try scene.setPermissions(0o750, of: data)
+        return fingerprint()
+    }
+
+    private func fingerprint() -> [String] {
+        let paths = (FileManager.default.subpaths(atPath: data.path) ?? []).sorted()
+        let facts = ([""] + paths).map { path -> String in
+            let place = path.isEmpty ? data : data.appendingPathComponent(path)
+            let attributes = try? FileManager.default.attributesOfItem(atPath: place.path)
+            let changed = (attributes?[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0
+            return "\(path) \(scene.permissions(of: place) ?? 0) \(changed) \(scene.text(of: place) ?? "-")"
+        }
+        return facts
+    }
+
+    @Test func aProfileRemovedWithItsDataKeptCanBeAddedAgainAroundThatData() throws {
+        defer { scene.remove() }
+        _ = try scene.profiles.add(NewProfile(name: work, colour: blue))
+        try scene.write("bookmarks of Work\n", to: scene.bookmarks(of: work))
+        let plan = try scene.profiles.removalPlan(for: work, deletingData: false)
+        _ = try scene.profiles.remove(plan, confirmation: nil)
+        let kept = fingerprint()
+        #expect(try scene.profiles.dataKeptWithoutProfile(named: work) == data)
+        let added = try scene.profiles.add(NewProfile(name: work, colour: blue, usesExistingData: true))
+        #expect(added.dataFolder == data && fingerprint() == kept)
+        #expect(try scene.profiles.list() == [ProfileSummary(name: work, braveVersion: ProfileScene.masterVersion,
+                                                             isRunning: false, missingParts: [])])
+        #expect(try scene.profiles.dataKeptWithoutProfile(named: work) == nil)
+    }
+
+    @Test func withoutTheFieldAnExistingDataFolderStillStopsTheAdd() throws {
+        defer { scene.remove() }
+        let kept = try keepData()
+        #expect(refusal { _ = try scene.profiles.add(NewProfile(name: work, colour: blue)) }
+            == "a data folder for \"Work\" already exists: \(data.path). "
+            + "A new profile only uses existing data when that is asked for. Choose another name, or ask for it.")
+        #expect(fingerprint() == kept && scene.names(in: locations.launchers).isEmpty)
+    }
+
+    @Test func aFailedAddNeverRemovesOrAltersTheExistingData() throws {
+        defer { scene.remove() }
+        let kept = try keepData()
+        try FileManager.default.createDirectory(at: locations.launchers, withIntermediateDirectories: true)
+        try scene.setPermissions(0o500, of: locations.launchers)
+        defer { try? scene.setPermissions(0o700, of: locations.launchers) }
+        let reason = refusal { _ = try scene.profiles.add(NewProfile(name: work, colour: blue, usesExistingData: true)) }
+        #expect(reason?.hasSuffix("Nothing was set up.") == true)
+        #expect(fingerprint() == kept)
+        #expect(scene.names(in: locations.appCopies).isEmpty && scene.names(in: locations.launchers).isEmpty)
+        #expect(scene.names(in: locations.profileData) == ["Work"])
+    }
+
+    @Test func aCopyThatFailsItsSignatureCheckLeavesTheExistingDataAsItWas() throws {
+        defer { scene.remove() }
+        let kept = try keepData()
+        scene.verifier.rejectsFreshCopies = true
+        #expect(refusal { _ = try scene.profiles.add(NewProfile(name: work, colour: blue, usesExistingData: true)) }
+            == "the copy of Brave failed its signature check. Nothing was set up.")
+        #expect(fingerprint() == kept && scene.names(in: locations.appCopies).isEmpty)
+    }
+
+    @Test(arguments: ["missing", "link", "file", "other spelling"])
+    func refusesDataThatIsNotARealFolderOfTheUserUnderThatName(_ kind: String) throws {
+        defer { scene.remove() }
+        try FileManager.default.createDirectory(at: locations.profileData, withIntermediateDirectories: true)
+        try scene.write("outside\n", to: scene.outside.appendingPathComponent("Default/Bookmarks"))
+        switch kind {
+        case "link": try FileManager.default.createSymbolicLink(at: data, withDestinationURL: scene.outside)
+        case "file": try scene.write("not a folder", to: data)
+        case "other spelling": try scene.write("x", to: locations.profileData.appendingPathComponent("work/keep-me"))
+        default: break
+        }
+        let before = scene.everyPathButTheLog()
+        #expect(refusal { _ = try scene.profiles.add(NewProfile(name: work, colour: blue, usesExistingData: true)) }
+            == "the data folder of \"Work\" is missing, is a link or is not yours: \(data.path). Nothing was set up.")
+        #expect(try scene.profiles.dataKeptWithoutProfile(named: work) == nil)
+        #expect(scene.everyPathButTheLog() == before)
+    }
+
+    @Test func refusesWhenTheProfileIsNotOtherwiseAbsent() throws {
+        defer { scene.remove() }
+        _ = try scene.profiles.add(NewProfile(name: work, colour: blue))
+        let before = scene.everyPathButTheLog()
+        #expect(refusal { _ = try scene.profiles.add(NewProfile(name: work, colour: blue, usesExistingData: true)) }
+            == "a profile named \"Work\" already exists: \(locations.launcher(of: work).path). "
+            + "Choose another name, or remove that profile first.")
+        #expect(try scene.profiles.dataKeptWithoutProfile(named: work) == nil)
+        #expect(scene.everyPathButTheLog() == before)
+    }
+}

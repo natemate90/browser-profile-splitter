@@ -41,6 +41,7 @@ struct UpdateStatus {
     var lastSuccessText: String { self[.lastSuccess] }
     var lastCheck: Int { SecondsText.value(self[.lastCheckSeconds]) }
     var lastSuccess: Int { SecondsText.value(self[.lastSuccessSeconds]) }
+    var latestVersion: String { self[.latestVersion] }
 
     var text: String {
         Key.allCases.map { "\($0.rawValue)=\(self[$0])\n" }.joined()

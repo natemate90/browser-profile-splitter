@@ -39,7 +39,15 @@ They cover the updater, the launch script, `brave-profile-new.sh` and both remov
 
 The tests use fake folders and fake tools, with no network. They prove the logic of the scripts. They do not prove real downloads, real signature checks or real removals.
 
-The installer, the icon script, the daily-run scripts, the link router and the app have no tests.
+The installer, the icon script, the daily-run scripts, the router scripts and the app have no tests.
+
+The Swift code has its own tests in `tests/SplitterCoreTests`, `tests/psplitTests` and `tests/LinkRouterTests`. With Xcode installed, run them with `swift test`.
+
+With only Apple's command line tools installed, plain `swift test` cannot find the test framework. Use this command.
+
+```
+F=/Library/Developer/CommandLineTools/Library/Developer/Frameworks; L=/Library/Developer/CommandLineTools/Library/Developer/usr/lib; swift test -Xswiftc -F -Xswiftc $F -Xlinker -F -Xlinker $F -Xlinker -rpath -Xlinker $F -Xlinker -rpath -Xlinker $L
+```
 
 ## Contributing
 
@@ -53,11 +61,17 @@ Your contribution is published under the project's [licence](disclaimer.md#licen
 
 A rewrite in Swift is in progress on this branch. It will give one `psplit` command in place of the separate scripts.
 
-`psplit update` exists, but it is not yet the installed updater. The bash updater still does the daily run.
+`psplit update` and `psplit profile add`, `icon`, `remove` and `list` exist next to the scripts. They were run on one real Mac.
 
-`psplit update` has only passed its tests. It has not been seen in real use.
+`psplit updates on`, `off` and `status` install and remove the daily run. `psplit updates on` makes `psplit update` the daily run in place of the bash updater.
 
-`psplit profile add`, `icon`, `remove` and `list` exist next to the scripts. They have only passed their tests too.
+`psplit router on` and `off` install and remove the link router. `psplit uninstall` removes everything.
+
+`psplit profile add --use-existing-data` and `psplit profile renew` are new too.
+
+These newer commands have only passed their tests. They have not been seen in real use.
+
+The link router is now built from `Sources/LinkRouter`. `router/main.swift` is the older copy that `router/install.sh` still builds.
 
 ## Support the author
 

@@ -25,6 +25,31 @@ macOS then runs the updater at once, at 11:17 each day and at login. It shows a 
 
 Run the script again after you change the updater or the launch script.
 
+### The same with `psplit`
+
+`psplit` is the Swift program that will replace the scripts. Both exist for now. These three commands have only passed their tests.
+
+```
+psplit updates on
+psplit updates status
+psplit updates off
+```
+
+`psplit updates on` does these things.
+
+- It copies `psplit` and `Launcher` to `~/Library/Application Support/BraveProfiles/bin/`. Each copy is compared with its original by SHA-256.
+- It gives every launcher in `~/Applications` the `Launcher` program.
+- It writes the same file in `~/Library/LaunchAgents`, with the same name and the same times, and loads it.
+- The daily run is then `psplit update`. Login Items shows it as `psplit`.
+
+It takes over a daily run that the script installed. The old `brave-profile-update.sh` in the `BraveProfiles` folder is removed once the new run is loaded.
+
+Run `psplit updates on` again after you get a new `psplit`. `psplit profile renew` only gives the launchers the new `Launcher` program.
+
+`psplit updates status` says if the daily run is on, and how the last check went.
+
+`psplit updates off` stops the daily run. It removes the `bin` folder, the status files and the temp folder. The master and `update.log` stay.
+
 ## What is checked
 
 Every request uses HTTPS only, with time limits, a size limit and no redirects.

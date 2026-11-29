@@ -93,7 +93,8 @@ import Testing
         defer { terminal.remove() }
         try FileManager.default.createDirectory(at: locations.data(of: work), withIntermediateDirectories: true)
         #expect(add("Work", "--colour", "#3366CC", "--yes") == 1)
-        #expect(terminal.standardError.contains("a profile named \"Work\" already exists"))
+        #expect(terminal.stopped(because: "the data folder of \"Work\" still exists: \(locations.data(of: work).path). "
+            + "Add --use-existing-data to set the profile up around it, or choose another name. Nothing was changed."))
         #expect(scene.names(in: locations.launchers).isEmpty && scene.names(in: locations.appCopies).isEmpty)
         #expect(scene.names(in: locations.data(of: work)).isEmpty && scene.apps.broughtToFront.isEmpty)
     }

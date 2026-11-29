@@ -5,6 +5,7 @@ import Foundation
 
 final class CommandLineScene {
     let scene: ProfileScene
+    let mac = FakeMac()
     var isAtTerminal = false
     var typed: [String] = []
     private(set) var standardOutput = ""
@@ -32,7 +33,10 @@ final class CommandLineScene {
         let console = Console(showsProgress: false, write: { self.standardOutput += $0 },
                               writeWarning: { self.standardError += $0 }, readTypedLine: isAtTerminal ? readTyped : nil)
         let tools = scene.tools(showingOn: Output(line: console.line, warning: console.warning))
-        let program = Program(console: console, profiles: { Profiles(tools: tools) },
+        let system = scene.systemTools(on: mac)
+        let program = Program(console: console, programs: BuiltPrograms(psplit: scene.builtPsplit),
+                              profiles: { Profiles(tools: tools) }, updates: { Updates(tools: system) },
+                              router: { RouterSetup(tools: system) }, uninstall: { Uninstall(tools: system) },
                               update: { self.updatesAsked.append($0); return 0 })
         return program.run(arguments)
     }

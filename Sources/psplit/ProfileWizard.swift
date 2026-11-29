@@ -8,6 +8,7 @@ struct ProfileWizard {
         var label: IconLabel?
         var logo: String?
         var assumeYes: Bool
+        var useExistingData = false
     }
 
     enum LogoChoice {
@@ -39,13 +40,22 @@ struct ProfileWizard {
 
     func request(from given: Given) throws -> NewProfile {
         let name = try name(given)
-        try profiles.requireNoProfile(named: name)
+        try requireNoProfile(named: name, given)
         let colour = try colour(given)
         let logo = try logo(for: name, given)
         let label = try label(for: name, given, askingWhen: logo.isNone)
-        showPlan(for: name, colour: colour, logo: logo, label: label)
+        showPlan(for: name, colour: colour, logo: logo, label: label, usingExistingData: given.useExistingData)
         try confirm(given)
-        return NewProfile(name: name, colour: colour, label: label, newLogo: logo.newLogo)
+        return NewProfile(name: name, colour: colour, label: label, newLogo: logo.newLogo,
+                          usesExistingData: given.useExistingData)
+    }
+
+    private func requireNoProfile(named name: ProfileName, _ given: Given) throws {
+        if !given.useExistingData, let kept = try profiles.dataKeptWithoutProfile(named: name) {
+            throw TerminalStop("the data folder of \"\(name.text)\" still exists: \(kept.path). "
+                + "Add --use-existing-data to set the profile up around it, or choose another name. Nothing was changed.")
+        }
+        try profiles.requireNoProfile(named: name, usingExistingData: given.useExistingData)
     }
 
     private func asksOptionalQuestions(_ given: Given) -> Bool {
@@ -142,12 +152,16 @@ struct ProfileWizard {
         }
     }
 
-    private func showPlan(for name: ProfileName, colour: IconColour, logo: LogoChoice, label: IconLabel) {
+    private func showPlan(for name: ProfileName, colour: IconColour, logo: LogoChoice, label: IconLabel,
+                          usingExistingData: Bool) {
+        let data = profiles.dataFolder(of: name).path
         console.line("")
         console.line("This will be set up:")
         console.line("  Profile name: \(name.text)")
         console.line("  App to start it: \(profiles.launcher(of: name).path)")
-        console.line("  Data folder, new and empty: \(profiles.dataFolder(of: name).path)")
+        console.line(usingExistingData
+            ? "  Data folder, EXISTING data is used and nothing in it is changed: \(data)"
+            : "  Data folder, new and empty: \(data)")
         console.line("  Colour: \(colour.text)")
         console.line("  Logo: \(logo.note)")
         console.line(logo.isNone ? "  Label: \(label.text)" : "  Label: not shown, the logo takes its place")

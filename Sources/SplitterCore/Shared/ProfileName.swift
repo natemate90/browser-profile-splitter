@@ -17,9 +17,9 @@ public struct ProfileName: Equatable {
         return isLetterOrDigit(first) && characters.dropFirst().allSatisfy(isAllowedAfterFirst)
     }
 
-    var appFileName: String { "\(Brave.profileAppNameStart)\(text).app" }
+    public var appFileName: String { "\(Brave.profileAppNameStart)\(text).app" }
 
-    init?(appFileName: String) {
+    public init?(appFileName: String) {
         guard appFileName.hasPrefix(Brave.profileAppNameStart), appFileName.hasSuffix(".app") else { return nil }
         self.init(String(appFileName.dropFirst(Brave.profileAppNameStart.count).dropLast(".app".count)))
     }

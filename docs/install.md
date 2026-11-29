@@ -78,6 +78,23 @@ A launcher gets the same app id from `psplit` as from the scripts. A space is wr
 - An option may be written as `--colour=#3366CC`. Put `--` before a name that starts with a dash.
 - What `psplit` adds, changes and removes is written to `launcher.log` in the `BraveProfiles` folder.
 
+### Use kept data again
+
+`psplit profile remove Work` keeps the data folder of Work. This command builds the profile around that folder again.
+
+```
+psplit profile add Work --colour "#3366CC" --use-existing-data
+```
+
+- Nothing inside the data folder is changed. The list before the `yes` question says that existing data is used.
+- The folder must be a real folder of yours, under exactly that name. The launcher and the app copy must not exist.
+- Without `--use-existing-data`, `psplit profile add` stops when the data folder exists, and names this option.
+- If a step fails, the data folder is left exactly as it was.
+
+### Renew the launchers
+
+`psplit profile renew` gives every launcher the `Launcher` program that sits next to `psplit`. Run it after you get a new `psplit`. `psplit updates on` does the same as one of its steps.
+
 ## Copy an existing profile
 
 **This has been seen to fail.** The copied profile could not read Brave's sync key. Use an empty profile and join your sync chain inside it.

@@ -54,6 +54,22 @@ It removes these things.
 
 Profile data is kept unless you add `--delete-data`.
 
+### The same with `psplit`
+
+`psplit uninstall` has only passed its tests.
+
+```
+psplit uninstall
+```
+
+- It stops for the same reasons as the script, and removes the same things in the same way.
+- It also removes what `psplit` made: the `bin` folder and the launchers of `psplit profile add`.
+- `--dry-run`, `--yes` and `--delete-data` work as for `psplit profile remove`. `--yes` never answers the `delete` question.
+- It asks macOS for the default browser. If macOS gives no answer, you must type `yes` at a terminal to say another browser is the default.
+- It leaves alone what it does not know, and lists it.
+
+Kept data can be used again. See [Use kept data again](install.md#use-kept-data-again).
+
 ## What "removed" means
 
 - Most items are moved to the Trash under a name that starts with `BraveProfiles`.
@@ -69,3 +85,7 @@ The regular Brave and its data are never touched.
 `./router/uninstall.sh` removes only the link router and its `router` folder. Change the default browser first. This script does not check it.
 
 `./brave-profile-update-uninstall.sh` removes only the daily run. The master and `update.log` stay.
+
+`psplit router off` removes only the link router app. It stops while the router is the default browser. It keeps the `router` folder with your configuration files. Only `psplit uninstall` removes that folder.
+
+`psplit updates off` removes only the daily run. See [Updates](updates.md#the-same-with-psplit).

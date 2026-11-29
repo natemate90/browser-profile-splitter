@@ -19,17 +19,12 @@ func update(checkOnly: Bool, on console: Console) -> Int32 {
     return command.run()
 }
 
-func launcherProgramNextToThisProgram() -> URL {
-    let thisProgram = Bundle.main.executableURL ?? URL(fileURLWithPath: CommandLine.arguments[0])
-    return thisProgram.resolvingSymlinksInPath().deletingLastPathComponent().appendingPathComponent("Launcher")
-}
-
-func profilesOfThisMac(shownOn console: Console) -> Profiles {
-    Profiles(launcherProgram: launcherProgramNextToThisProgram(), showLine: console.line, showWarning: console.warning)
-}
-
 umask(0o077)
 let console = Console.ofThisProcess
-let program = Program(console: console, profiles: { profilesOfThisMac(shownOn: console) },
-                      update: { update(checkOnly: $0, on: console) })
+let programs = BuiltPrograms.ofThisProcess
+let program = Program(
+    console: console, programs: programs,
+    profiles: { Profiles(launcherProgram: programs.launcher, showLine: console.line, showWarning: console.warning) },
+    updates: { Updates() }, router: { RouterSetup() }, uninstall: { Uninstall() },
+    update: { update(checkOnly: $0, on: console) })
 exit(program.run(Array(CommandLine.arguments.dropFirst())))

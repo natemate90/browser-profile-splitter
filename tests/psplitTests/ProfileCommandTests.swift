@@ -78,7 +78,7 @@ import Testing
     }
 
     @Test(arguments: [
-        (["profile"], "\"profile\" needs add, icon, remove or list after it."),
+        (["profile"], "\"profile\" needs add, icon, remove, list or renew after it."),
         (["profile", "bogus"], "\"bogus\" is not something to do with profiles."),
         (["profile", "list", "Work"], "\"Work\" is one word too many."),
         (["profile", "list", "--yes"], "\"--yes\" is not an option here."),

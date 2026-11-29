@@ -49,10 +49,14 @@ struct TestHome {
     }
 
     func installUpdater(lastChanged: Date? = nil) throws {
-        try write("placeholder\n", to: locations.updater)
+        try installUpdater(at: locations.installedPsplit, lastChanged: lastChanged)
+    }
+
+    func installUpdater(at program: URL, lastChanged: Date? = nil) throws {
+        try write("placeholder\n", to: program)
         var facts: [FileAttributeKey: Any] = [.posixPermissions: 0o700]
         facts[.modificationDate] = lastChanged
-        try FileManager.default.setAttributes(facts, ofItemAtPath: locations.updater.path)
+        try FileManager.default.setAttributes(facts, ofItemAtPath: program.path)
     }
 
     func writeStatus(result: String, checkAge: Int, successAge: Int, error: String) throws {

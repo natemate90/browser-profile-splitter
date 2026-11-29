@@ -1,0 +1,39 @@
+import Foundation
+
+public enum UpdaterKind: Equatable {
+    case psplit
+    case bashScript
+}
+
+public enum UpdateResult: Equatable {
+    case succeeded
+    case failed
+    case couldNotReachBrave
+}
+
+public struct UpdatesState: Equatable {
+    public let jobIsLoaded: Bool
+    public let installedUpdater: UpdaterKind?
+    public let lastCheck: Date?
+    public let lastResult: UpdateResult?
+    public let lastMessage: String
+    public let lastSuccess: Date?
+    public let latestVersion: String?
+    public let masterVersion: String?
+}
+
+public struct UpdatesTurnedOn: Equatable {
+    public let programs: [URL]
+    public let launchers: RenewedLaunchers
+    public let agentFile: URL
+    public let statusFile: URL
+    public let replacedTheBashUpdater: Bool
+    public let bashUpdaterLeftBehind: URL?
+}
+
+public struct UpdatesTurnedOff: Equatable {
+    public let jobWasLoaded: Bool
+    public let notRemoved: [URL]
+    public let keptMaster: URL
+    public let keptLog: URL
+}

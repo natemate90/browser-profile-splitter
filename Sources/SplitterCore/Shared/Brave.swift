@@ -5,8 +5,8 @@ struct SigningRequirement: Equatable {
     let isCheckedStrictly: Bool
 }
 
-enum Brave {
-    static let bundleIdentifier = "com.brave.Browser"
+public enum Brave {
+    public static let bundleIdentifier = "com.brave.Browser"
     static let teamIdentifier = "KL8N8XSYF4"
     static let appFileName = "Brave Browser.app"
     static let profileAppNameStart = "Brave "

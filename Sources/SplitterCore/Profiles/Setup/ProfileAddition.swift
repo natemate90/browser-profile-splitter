@@ -12,10 +12,10 @@ struct ProfileAddition {
         let profile = request.name
         let label = request.label ?? IconLabel(startOf: profile)
         try storedLogo.requireFolderThatIsNoLink()
-        try installer.requireNoTrace(of: profile)
+        try installer.requireNoTrace(of: profile, usingExistingData: request.usesExistingData)
         if request.newLogo != nil { try storedLogo.requireNone(for: profile) }
         _ = try storedLogo.file(of: profile)
-        try installer.install(profile)
+        try installer.install(profile, usingExistingData: request.usesExistingData)
         let icon = IconRequest(name: profile, colour: request.colour, label: label, newLogo: request.newLogo)
         return AddedProfile(name: profile, launcher: locations.launcher(of: profile),
                             dataFolder: locations.data(of: profile), label: label,

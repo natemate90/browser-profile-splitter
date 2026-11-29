@@ -2,10 +2,15 @@ import SplitterCore
 
 struct Program {
     static let succeeded: Int32 = 0
+    static let failed: Int32 = 1
     static let wrongUsage: Int32 = 2
 
     let console: Console
+    let programs: BuiltPrograms
     let profiles: () -> Profiles
+    let updates: () -> Updates
+    let router: () -> RouterSetup
+    let uninstall: () -> Uninstall
     let update: (_ checkOnly: Bool) -> Int32
 
     func run(_ arguments: [String]) -> Int32 {
@@ -23,14 +28,33 @@ struct Program {
         switch command {
         case .update(let checkOnly):
             return update(checkOnly)
+        case .updates(let command):
+            return status { try UpdatesRunner(updates: updates(), programs: programs, console: console).run(command) }
         case .profile(let command):
             return ProfileRunner(profiles: profiles(), console: console).run(command)
+        case .router(let command):
+            return status { try RouterRunner(router: router(), programs: programs, console: console).run(command) }
+        case .uninstall(let deleteData, let dryRun, let assumeYes):
+            return status {
+                try UninstallRunner(uninstall: uninstall(), console: console)
+                    .run(deleteData: deleteData, dryRun: dryRun, assumeYes: assumeYes)
+            }
         case .help:
             console.line(Command.helpText)
             return Program.succeeded
         case .version:
             console.line(Command.versionText)
             return Program.succeeded
+        }
+    }
+
+    private func status(of work: () throws -> Void) -> Int32 {
+        do {
+            try work()
+            return Program.succeeded
+        } catch {
+            console.warning("Stopped: \(error.localizedDescription)")
+            return Program.failed
         }
     }
 }

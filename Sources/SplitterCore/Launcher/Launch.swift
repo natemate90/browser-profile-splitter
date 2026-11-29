@@ -146,7 +146,7 @@ struct Launch {
 
     private var updaterDidNotAnswer: DailyNotice {
         let text = "The daily Brave updater could not be asked to check for updates. "
-            + "Run brave-profile-update-install.sh again. Details: \(locations.launcherLog.path)"
+            + "Run psplit updates on again. Details: \(locations.launcherLog.path)"
         return DailyNotice(text: text, stampName: "updater-start", identity: text)
     }
 

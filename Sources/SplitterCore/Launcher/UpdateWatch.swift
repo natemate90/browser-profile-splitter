@@ -20,7 +20,7 @@ struct UpdateWatch {
     }
 
     var advice: Advice {
-        guard Files.isFile(locations.updateStatus) || Files.isFile(locations.updater) else {
+        guard Files.isFile(locations.updateStatus) || updater != nil else {
             return Advice(problem: nil, shortestPauseBetweenUpdaterStarts: nil)
         }
         let status = UpdateStatus.read(from: locations.updateStatus)
@@ -29,17 +29,16 @@ struct UpdateWatch {
 
     private var details: String { "Details: \(locations.updateLog.path)" }
 
-    private var updaterCanRun: Bool {
-        Files.isFile(locations.updater) && FileManager.default.isExecutableFile(atPath: locations.updater.path)
-    }
+    private var updater: InstalledUpdater? { InstalledUpdater.found(in: locations) }
 
     private var updaterAge: Int {
-        Files.lastChange(of: locations.updater).map { now - Timestamp.wholeSeconds($0) } ?? 0
+        let lastChange = updater.flatMap { Files.lastChange(of: $0.program) }
+        return lastChange.map { now - Timestamp.wholeSeconds($0) } ?? 0
     }
 
     private func problem(in status: UpdateStatus) -> DailyNotice? {
         if status.result == .failed { return lastUpdateFailed(status) }
-        if !updaterCanRun { return updaterMissing }
+        if updater?.canRun != true { return updaterMissing }
         if status.lastSuccess > 0 {
             return now - status.lastSuccess > UpdateWatch.threeDays ? noRecentSuccess(status) : nil
         }
@@ -52,7 +51,7 @@ struct UpdateWatch {
     }
 
     private var updaterMissing: DailyNotice {
-        notice("The Brave updater is missing, so Brave gets no updates. Run brave-profile-update-install.sh again.")
+        notice("The Brave updater is missing, so Brave gets no updates. Run psplit updates on.")
     }
 
     private func noRecentSuccess(_ status: UpdateStatus) -> DailyNotice {

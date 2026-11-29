@@ -6,7 +6,7 @@ struct CopyRefresh {
 
     func replaceCopy(of profile: ProfileName, withNewestOf sources: [CopySource], at time: Date) throws {
         guard !sources.isEmpty else {
-            throw Problem("there is no Brave app to copy from. Run brave-profile-update.sh first.")
+            throw Problem("there is no Brave app to copy from. Run psplit update first.")
         }
         let current = Version.ofApp(at: locations.appCopy(of: profile))
         let notOlder = sources.filter { !Version.isNewer(current, than: $0.version) }

@@ -1,10 +1,12 @@
 import SplitterCore
 
 enum ProfileCommand: Equatable {
-    case add(name: ProfileName?, colour: IconColour?, label: IconLabel?, logo: String?, assumeYes: Bool)
+    case add(name: ProfileName?, colour: IconColour?, label: IconLabel?, logo: String?, assumeYes: Bool,
+             useExistingData: Bool = false)
     case icon(name: ProfileName, colour: IconColour?, label: IconLabel?, logo: String?)
     case remove(name: ProfileName, deleteData: Bool, dryRun: Bool, assumeYes: Bool)
     case list
+    case renew
 
     static let iconOptions = ["--colour": "colour", "--color": "colour", "--label": "label", "--logo": "logo"]
 
@@ -14,19 +16,21 @@ enum ProfileCommand: Equatable {
         case "add": return try adding(rest)
         case "icon": return try changingIcon(rest)
         case "remove": return try removing(rest)
-        case "list": return try listing(rest)
+        case "list": return try alone(.list, rest)
+        case "renew": return try alone(.renew, rest)
         case let word? where CommandWords.helpOptions.contains(word) && rest.isEmpty: return nil
         case let word?: throw UsageProblem("\"\(word)\" is not something to do with profiles.")
-        case nil: throw UsageProblem("\"profile\" needs add, icon, remove or list after it.")
+        case nil: throw UsageProblem("\"profile\" needs add, icon, remove, list or renew after it.")
         }
     }
 
     private static func adding(_ arguments: [String]) throws -> ProfileCommand? {
-        let words = try CommandWords(arguments, options: iconOptions, switches: ["--yes"])
+        let words = try CommandWords(arguments, options: iconOptions, switches: ["--yes", "--use-existing-data"])
         if words.asksForHelp { return nil }
         guard words.names.count <= 1 else { throw UsageProblem("\"\(words.names[1])\" is one name too many.") }
         return .add(name: try words.names.first.map(name), colour: try colour(in: words), label: try label(in: words),
-                    logo: words.value(of: "logo"), assumeYes: words.has("--yes"))
+                    logo: words.value(of: "logo"), assumeYes: words.has("--yes"),
+                    useExistingData: words.has("--use-existing-data"))
     }
 
     private static func changingIcon(_ arguments: [String]) throws -> ProfileCommand? {
@@ -43,11 +47,11 @@ enum ProfileCommand: Equatable {
                        dryRun: words.has("--dry-run"), assumeYes: words.has("--yes"))
     }
 
-    private static func listing(_ arguments: [String]) throws -> ProfileCommand? {
+    private static func alone(_ command: ProfileCommand, _ arguments: [String]) throws -> ProfileCommand? {
         let words = try CommandWords(arguments)
         if words.asksForHelp { return nil }
         if let extra = words.names.first { throw UsageProblem("\"\(extra)\" is one word too many.") }
-        return .list
+        return command
     }
 
     private static func onlyName(in words: CommandWords) throws -> ProfileName {

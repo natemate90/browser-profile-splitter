@@ -16,6 +16,7 @@ struct Locations {
     var base: URL { folder("Library/Application Support/BraveProfiles", in: home) }
     var installedBrave: URL { folder(Brave.appFileName, in: systemApplications) }
     var launchers: URL { folder("Applications", in: home) }
+    var launchAgents: URL { folder("Library/LaunchAgents", in: home) }
     var trash: URL { folder(".Trash", in: home) }
 
     var appCopies: URL { folder("apps.noindex", in: base) }
@@ -28,11 +29,18 @@ struct Locations {
     var notices: URL { folder("notices", in: base) }
     var profileCopyLock: URL { folder("update.lock", in: base) }
     var updateWork: URL { folder("tmp.noindex", in: base) }
+    var programs: URL { folder("bin", in: base) }
+    var router: URL { folder("router", in: base) }
+    var routerApp: URL { folder(RouterApp.fileName, in: launchers) }
 
     var launcherLog: URL { base.appendingPathComponent("launcher.log") }
     var updateLog: URL { base.appendingPathComponent("update.log") }
     var updateStatus: URL { base.appendingPathComponent("update-status") }
-    var updater: URL { base.appendingPathComponent("brave-profile-update.sh") }
+    var installedPsplit: URL { programs.appendingPathComponent("psplit") }
+    var installedLauncher: URL { programs.appendingPathComponent("Launcher") }
+    var bashUpdater: URL { base.appendingPathComponent("brave-profile-update.sh") }
+    var updateAgent: URL { launchAgents.appendingPathComponent(UpdaterAgent.label + ".plist") }
+    var updateAgentErrors: URL { base.appendingPathComponent("update-agent.err") }
     var updateRunLock: URL { base.appendingPathComponent("update-run.lock") }
     var updateBusySince: URL { base.appendingPathComponent("update-busy-since") }
     var reopenMessageOfBashUpdater: URL { base.appendingPathComponent("update-reopen-message") }
@@ -87,6 +95,10 @@ struct Locations {
 
     func launcher(of profile: ProfileName) -> URL {
         folder(profile.appFileName, in: launchers)
+    }
+
+    func routerStagingFolder(madeByProcess processID: Int32) -> URL {
+        folder("router.\(processID)", in: updateWork)
     }
 
     func notice(_ stampName: String) -> URL {

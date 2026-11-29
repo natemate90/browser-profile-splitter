@@ -18,6 +18,21 @@ This builds the router and puts it in `~/Applications`. It is signed for your Ma
 
 If you refuse in step 5, links still open, in a slower way. Change the answer under Privacy & Security, then Automation.
 
+### The same with `psplit`
+
+`psplit` is the Swift program that will replace the scripts. Both exist for now. These two commands have only passed their tests.
+
+```
+psplit router on
+psplit router off
+```
+
+- `psplit router on` makes the same app in the same place. The steps above follow it.
+- It compiles nothing. It takes the `LinkRouter` program that sits next to `psplit`, and signs the app for your Mac only.
+- Run it again to replace the router with a newer one. A running router is quit first.
+- `psplit router off` removes the app. It stops while the router is the default browser.
+- `psplit router off` keeps the `router` folder. Your configuration files and the click log stay.
+
 ## Which profile gets the link
 
 With a Brave running, the link goes to the Brave you brought to the front last.

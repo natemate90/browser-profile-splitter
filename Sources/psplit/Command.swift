@@ -1,6 +1,9 @@
 enum Command: Equatable {
     case update(checkOnly: Bool)
+    case updates(UpdatesCommand)
     case profile(ProfileCommand)
+    case router(RouterCommand)
+    case uninstall(deleteData: Bool, dryRun: Bool, assumeYes: Bool)
     case help
     case version
 
@@ -8,10 +11,15 @@ enum Command: Equatable {
 
     static let usage = """
         usage: psplit update [--check]
-               psplit profile add [<Name>] [--colour <#RRGGBB>] [--label <text>] [--logo <PNG file or site>] [--yes]
+               psplit updates on | off | status
+               psplit profile add [<Name>] [--colour <#RRGGBB>] [--label <text>] [--logo <PNG file or site>]
+                                  [--use-existing-data] [--yes]
                psplit profile icon <Name> [--colour <#RRGGBB>] [--label <text>] [--logo <PNG file or site>]
                psplit profile remove <Name> [--delete-data] [--dry-run] [--yes]
                psplit profile list
+               psplit profile renew
+               psplit router on | off
+               psplit uninstall [--delete-data] [--dry-run] [--yes]
                psplit --help
                psplit --version
         """
@@ -23,10 +31,17 @@ enum Command: Equatable {
 
         update           Ask Brave for the latest version, download it, check it and make it the master.
         update --check   Say what an update would do. Nothing is changed.
+        updates on       Run "psplit update" each day at 11:17 and at login.
+                         It copies psplit and Launcher to the BraveProfiles folder, so the daily run needs no build folder.
+                         It gives every launcher the current Launcher program. Run it again after you get a new psplit.
+        updates off      Stop the daily run and remove its installed parts. The master and the update log stay.
+        updates status   Say if the daily run is on, and how the last check went.
         profile add      Set up a new profile with an empty data folder, its own app and its own icon.
                          It asks for what you leave out, then waits for you to type yes.
                          Without a terminal it needs the name, --colour and --yes.
                          It never copies an existing Brave profile. A copied profile was seen to lose Brave's sync key.
+                         --use-existing-data builds the profile around a data folder that was kept by "profile remove".
+                         Nothing inside that folder is changed.
         profile icon     Give a profile a new icon. Quit the profile first.
                          Without --colour the colour stored for the profile is used again.
         profile remove   Remove one profile. Its data folder is kept.
@@ -34,6 +49,12 @@ enum Command: Equatable {
                          --delete-data also removes the data folder. You must type delete at a terminal for that.
                          --yes never answers that question.
         profile list     List the profiles.
+        profile renew    Give every launcher the Launcher program that sits next to psplit.
+        router on        Install the link router app, or replace it with the current one.
+        router off       Remove the link router app. Its settings stay. It stops while the router is the default browser.
+        uninstall        Remove everything: the daily run, the router with its settings, every launcher, the app copies,
+                         the master, the icons, the logos and the logs. Profile data is kept.
+                         --dry-run, --yes and --delete-data work as for "profile remove".
         --help           Show this text.
         --version        Show the version of psplit.
 
@@ -55,8 +76,14 @@ enum Command: Equatable {
         switch arguments.first {
         case "update":
             return try update(rest)
+        case "updates":
+            return try OneWordCommand.parsed(rest, after: "updates").map(Command.updates) ?? .help
         case "profile":
             return try ProfileCommand.parsed(rest).map(Command.profile) ?? .help
+        case "router":
+            return try OneWordCommand.parsed(rest, after: "router").map(Command.router) ?? .help
+        case "uninstall":
+            return try uninstall(rest)
         case "help", "--help", "-h":
             return try alone(.help, rest)
         case "--version":
@@ -73,6 +100,14 @@ enum Command: Equatable {
         if words.asksForHelp { return .help }
         if let extra = words.names.first { throw UsageProblem("\"\(extra)\" is one word too many.") }
         return .update(checkOnly: words.has("--check"))
+    }
+
+    private static func uninstall(_ arguments: [String]) throws -> Command {
+        let words = try CommandWords(arguments, switches: ["--delete-data", "--dry-run", "--yes"])
+        if words.asksForHelp { return .help }
+        if let extra = words.names.first { throw UsageProblem("\"\(extra)\" is one word too many.") }
+        return .uninstall(deleteData: words.has("--delete-data"), dryRun: words.has("--dry-run"),
+                          assumeYes: words.has("--yes"))
     }
 
     private static func alone(_ command: Command, _ rest: [String]) throws -> Command {

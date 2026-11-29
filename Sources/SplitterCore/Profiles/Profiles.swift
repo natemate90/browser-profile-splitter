@@ -24,9 +24,22 @@ public struct Profiles {
         return ProfileLister(locations: locations, apps: tools.apps).summaries
     }
 
-    public func requireNoProfile(named name: ProfileName) throws {
+    public func requireNoProfile(named name: ProfileName, usingExistingData: Bool = false) throws {
         try requireOrdinaryUserWithOwnHome()
-        try installer.requireNoTrace(of: name)
+        try installer.requireNoTrace(of: name, usingExistingData: usingExistingData)
+    }
+
+    public func dataKeptWithoutProfile(named name: ProfileName) throws -> URL? {
+        try requireOrdinaryUserWithOwnHome()
+        let apps = [locations.launcher(of: name), locations.appCopy(of: name)]
+        return apps.contains(where: Files.existsEvenAsLink) ? nil : installer.existingData(of: name)
+    }
+
+    public func renewLaunchers() throws -> RenewedLaunchers {
+        try logged("Renewing the launchers") {
+            try OwnFolders(locations: locations).require()
+            return try LauncherRenewal(locations: locations).renew(with: tools.launcherProgram)
+        }
     }
 
     public func storedLogo(of name: ProfileName) throws -> URL? {
@@ -90,23 +103,11 @@ public struct Profiles {
     }
 
     private func requireOrdinaryUserWithOwnHome() throws {
-        guard tools.userID != 0 else {
-            throw Problem("this must not run as root.")
-        }
-        guard Files.isOwnFolderNotLink(locations.home) else {
-            throw Problem("the home folder is not valid.")
-        }
+        try OrdinaryUser(userID: tools.userID, home: locations.home).require()
     }
 
     private func logged<Outcome>(_ deed: String, _ work: () throws -> Outcome) throws -> Outcome {
         try requireOrdinaryUserWithOwnHome()
-        do {
-            let outcome = try work()
-            log.record("\(deed) finished.", at: tools.now())
-            return outcome
-        } catch {
-            log.record("\(deed) failed: \(error.localizedDescription)", at: tools.now())
-            throw error
-        }
+        return try DeedLog(log: log, now: tools.now).logged(deed, work)
     }
 }

@@ -20,15 +20,27 @@ struct ProfileRunner {
 
     private func perform(_ command: ProfileCommand) throws {
         switch command {
-        case .add(let name, let colour, let label, let logo, let assumeYes):
-            try add(ProfileWizard.Given(name: name, colour: colour, label: label, logo: logo, assumeYes: assumeYes))
+        case .add(let name, let colour, let label, let logo, let assumeYes, let useExistingData):
+            try add(ProfileWizard.Given(name: name, colour: colour, label: label, logo: logo, assumeYes: assumeYes,
+                                        useExistingData: useExistingData))
         case .icon(let name, let colour, let label, let logo):
             try changeIcon(IconRequest(name: name, colour: colour, label: label), logoSource: logo)
         case .remove(let name, let deleteData, let dryRun, let assumeYes):
             try remove(name, deleteData: deleteData, dryRun: dryRun, assumeYes: assumeYes)
         case .list:
             try list()
+        case .renew:
+            try renewLaunchers()
         }
+    }
+
+    private var talk: RemovalTalk { RemovalTalk(console: console) }
+
+    private func renewLaunchers() throws {
+        let launchers = try profiles.renewLaunchers()
+        launchers.renewed.forEach { console.line("Gave the new Launcher program to: \($0.path)") }
+        launchers.leftAlone.forEach { console.line("Left alone, not a launcher made by the installer: \($0.path)") }
+        console.line(launchers.renewed.isEmpty ? "There is no launcher to renew." : "Done.")
     }
 
     private func list() throws {
@@ -67,6 +79,9 @@ struct ProfileRunner {
             console.line("The profile could not be opened from here. Open it yourself: \(added.launcher.path)")
         }
         console.line("")
+        guard !request.usesExistingData else {
+            return console.line("Brave \(added.name.text) is set up around its existing data: \(added.dataFolder.path)")
+        }
         console.line("Brave \(added.name.text) is set up.")
         console.line("One step is left for you. In the new Brave window, open Settings, then Sync.")
         console.line("Join your sync chain there with your sync code.")
@@ -98,13 +113,13 @@ struct ProfileRunner {
             throw TerminalStop("see the list above. Nothing was changed.")
         }
         if plan.hasNothingToRemove { return console.line("There is nothing to remove.") }
-        guard assumeYes || hears("yes", after: "Type yes to go on, or anything else to stop: ") else {
+        guard assumeYes || talk.hears("yes", after: "Type yes to go on, or anything else to stop: ") else {
             throw TerminalStop("you did not type yes. Nothing was changed.")
         }
         let confirmation = try confirmationToDeleteData(listedIn: plan)
         console.line("")
         let removed = try profiles.remove(plan, confirmation: confirmation)
-        removed.forEach(report)
+        removed.forEach(talk.report)
         console.line("")
         sayWhatIsKept(in: plan)
         let problems = removed.filter(\.outcome.isProblem).count
@@ -114,21 +129,13 @@ struct ProfileRunner {
         console.line("Done.")
     }
 
-    private func hears(_ word: String, after question: String) -> Bool {
-        guard console.isAtTerminal else {
-            console.line("There is no terminal to ask at.")
-            return false
-        }
-        return console.hears(word, after: question)
-    }
-
     private func confirmationToDeleteData(listedIn plan: RemovalPlan) throws -> DataDeletionConfirmation? {
         guard plan.deletesData, let folder = plan.dataFolder else { return nil }
         console.line("")
         console.line("This profile data folder will be removed. It holds logins, history and bookmarks.")
         console.line("  \(plan.profile.text)  \(size(of: plan))  \(folder.path)")
         console.line("It goes to the Trash when macOS allows it. Otherwise it is deleted for good.")
-        guard hears("delete", after: "Type delete to remove it, or anything else to stop: ") else {
+        guard talk.hears("delete", after: "Type delete to remove it, or anything else to stop: ") else {
             throw TerminalStop("you did not type delete. Nothing was changed. "
                 + "Run it without --delete-data to keep the data.")
         }
@@ -143,34 +150,13 @@ struct ProfileRunner {
         let kept = plan.keptDataFolder.map {
             "Profile data of \(plan.profile.text), with its logins, history and bookmarks: \($0.path)"
         }
-        list("Moved to the Trash, or deleted for good when the Trash does not take it:", plan.placesToRemove.map(\.path))
-        list("Kept:", [kept, "The regular Brave in /Applications and its own data. They are never touched."].compactMap { $0 })
-        list("Left alone:", plan.leftAlone.map { "\($0.place.path) (\($0.reason))" })
-        list("This stops the run:", plan.reasonsThatStopIt)
+        talk.list("Moved to the Trash, or deleted for good when the Trash does not take it:",
+                  plan.placesToRemove.map(\.path))
+        talk.list("Kept:",
+                  [kept, "The regular Brave in /Applications and its own data. They are never touched."].compactMap { $0 })
+        talk.list("Left alone:", plan.leftAlone.map { "\($0.place.path) (\($0.reason))" })
+        talk.list("This stops the run:", plan.reasonsThatStopIt)
         console.line("")
-    }
-
-    private func list(_ title: String, _ lines: [String]) {
-        guard !lines.isEmpty else { return }
-        console.line("")
-        console.line(title)
-        lines.forEach { console.line("  \($0)") }
-    }
-
-    private func report(_ item: RemovedItem) {
-        switch item.outcome {
-        case .alreadyGone:
-            break
-        case .changedSinceListed:
-            console.line("Left alone, it changed since the list was made: \(item.place.path)")
-        case .movedToTrash(let target):
-            console.line("Moved to the Trash: \(item.place.path)")
-            console.line("  It is now: \(target.path)")
-        case .deletedForGood:
-            console.line("Deleted for good, the Trash did not take it: \(item.place.path)")
-        case .notRemoved:
-            console.line("Could not remove: \(item.place.path)")
-        }
     }
 
     private func sayWhatIsKept(in plan: RemovalPlan) {

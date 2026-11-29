@@ -7,16 +7,34 @@ struct ProfileInstaller {
     let output: Output
     private let files = FileManager.default
 
-    func requireNoTrace(of profile: ProfileName) throws {
-        let parts = [locations.launcher(of: profile), locations.appCopy(of: profile), locations.data(of: profile)]
-        if let part = parts.first(where: Files.existsEvenAsLink) {
+    func requireNoTrace(of profile: ProfileName, usingExistingData: Bool = false) throws {
+        let apps = [locations.launcher(of: profile), locations.appCopy(of: profile)]
+        if let part = apps.first(where: Files.existsEvenAsLink) {
             throw Problem("a profile named \"\(profile.text)\" already exists: \(part.path). "
                 + "Choose another name, or remove that profile first.")
+        }
+        if usingExistingData {
+            try requireExistingData(of: profile)
+        } else if Files.existsEvenAsLink(locations.data(of: profile)) {
+            throw Problem("a data folder for \"\(profile.text)\" already exists: \(locations.data(of: profile).path). "
+                + "A new profile only uses existing data when that is asked for. Choose another name, or ask for it.")
         }
         if let other = launcherSharingTheIdentifier(of: profile) {
             throw Problem("the name \"\(profile.text)\" cannot be used beside the launcher \(other.path). "
                 + "Both would get the app id \(LauncherIdentifier.of(profile)), "
                 + "because a space and a dash are written the same way in it. Choose another name.")
+        }
+    }
+
+    func existingData(of profile: ProfileName) -> URL? {
+        let folder = RemovableItem(profile.text, in: locations.profileData, .folder)
+        return folder.isOwnAndNoLink ? folder.place : nil
+    }
+
+    func requireExistingData(of profile: ProfileName) throws {
+        guard existingData(of: profile) != nil else {
+            throw Problem("the data folder of \"\(profile.text)\" is missing, is a link or is not yours: "
+                + "\(locations.data(of: profile).path). Nothing was set up.")
         }
     }
 
@@ -27,16 +45,17 @@ struct ProfileInstaller {
         return program
     }
 
-    func install(_ profile: ProfileName) throws {
+    func install(_ profile: ProfileName, usingExistingData: Bool = false) throws {
         let program = try requireLauncherProgram()
         let brave = BraveToCopy(locations: locations, bundleCheck: bundleCheck)
         let source = try brave.newestThatPassesItsSignatureCheck()
         let icon = try Data(contentsOf: brave.icon(of: source))
         output.line("Using Brave \(source.version) from \(source.app.path).")
-        try requireNoTrace(of: profile)
+        try requireNoTrace(of: profile, usingExistingData: usingExistingData)
         var made: [MadePart] = []
         do {
-            try makeEveryPart(of: profile, from: source, program: program, icon: icon, noting: &made)
+            try makeEveryPart(of: profile, from: source, program: program, icon: icon,
+                              usingExistingData: usingExistingData, noting: &made)
         } catch {
             takeBack(made)
             throw Problem("\(error.localizedDescription) Nothing was set up.")
@@ -44,19 +63,27 @@ struct ProfileInstaller {
     }
 
     private func makeEveryPart(of profile: ProfileName, from source: CopySource, program: Data, icon: Data,
-                               noting made: inout [MadePart]) throws {
+                               usingExistingData: Bool, noting made: inout [MadePart]) throws {
         let fresh = locations.incomingCopy(of: profile, madeByProcess: ProcessInfo.processInfo.processIdentifier)
-        let data = locations.data(of: profile)
         let launcher = LauncherApp(app: locations.launcher(of: profile))
         try [locations.appCopies, locations.profileData, locations.launchers].forEach(makeFolder)
         output.line("Copying the Brave app. This takes a few seconds.")
         made.append(.app(fresh))
         try copyBrave(from: source.app, to: fresh)
-        try files.createDirectory(at: data, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
-        made.append(.emptyDataFolder(data))
+        if usingExistingData {
+            try requireExistingData(of: profile)
+        } else {
+            try makeEmptyDataFolder(of: profile, noting: &made)
+        }
         try launcher.create(for: profile, program: program, icon: icon)
         made.append(.app(launcher.app))
         try files.moveItem(at: fresh, to: locations.appCopy(of: profile))
+    }
+
+    private func makeEmptyDataFolder(of profile: ProfileName, noting made: inout [MadePart]) throws {
+        let data = locations.data(of: profile)
+        try files.createDirectory(at: data, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+        made.append(.emptyDataFolder(data))
     }
 
     private func makeFolder(_ folder: URL) throws {

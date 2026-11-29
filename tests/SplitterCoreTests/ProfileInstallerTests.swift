@@ -146,8 +146,11 @@ import Testing
             try scene.write("mine", to: place.appendingPathComponent("keep-me"))
         }
         let before = scene.everyPathButTheLog()
-        #expect(stopMessage(installing: work) == "a profile named \"Work\" already exists: \(place.path). "
-            + "Choose another name, or remove that profile first.")
+        let appExists = "a profile named \"Work\" already exists: \(place.path). "
+            + "Choose another name, or remove that profile first."
+        let dataExists = "a data folder for \"Work\" already exists: \(place.path). "
+            + "A new profile only uses existing data when that is asked for. Choose another name, or ask for it."
+        #expect(stopMessage(installing: work) == (part.contains("data") ? dataExists : appExists))
         #expect(scene.everyPathButTheLog() == before)
     }
 

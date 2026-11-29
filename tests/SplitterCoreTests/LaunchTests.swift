@@ -166,7 +166,7 @@ import Testing
 
     @Test func refreshStopsWhenThereIsNothingToCopyFrom() {
         defer { home.remove() }
-        #expect(stopMessage(.refreshCopyOnly) == "there is no Brave app to copy from. Run brave-profile-update.sh first.")
+        #expect(stopMessage(.refreshCopyOnly) == "there is no Brave app to copy from. Run psplit update first.")
     }
 
     @Test func refreshStopsWhenEverySourceFailsItsCheck() throws {
@@ -263,7 +263,7 @@ import Testing
         try home.writeStatus(result: "ok", checkAge: 90_000, successAge: 90_000, error: "")
         tools.result = ToolResult(exitStatus: 113, output: "Could not find service.\n")
         #expect(try launchAndShow() == ["The daily Brave updater could not be asked to check for updates. "
-                + "Run brave-profile-update-install.sh again. Details: \(home.locations.launcherLog.path)"])
+                + "Run psplit updates on again. Details: \(home.locations.launcherLog.path)"])
         #expect(apps.starts.count == 1)
         #expect(home.launcherLog.contains("ended with status 113. Could not find service."))
         #expect(try launchAndShow(after: 3_600).isEmpty)
@@ -291,9 +291,9 @@ import Testing
     @Test func saysWhenTheUpdaterIsMissing() throws {
         defer { home.remove() }
         try home.writeStatus(result: "ok", checkAge: 60, successAge: 60, error: "")
-        try FileManager.default.removeItem(at: home.locations.updater)
+        try FileManager.default.removeItem(at: home.locations.installedPsplit)
         #expect(try launchAndShow()
-            == ["The Brave updater is missing, so Brave gets no updates. Run brave-profile-update-install.sh again."])
+            == ["The Brave updater is missing, so Brave gets no updates. Run psplit updates on."])
     }
 
     @Test func saysWhenTheUpdaterNeverFinishedACheckInThreeDays() throws {
