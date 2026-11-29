@@ -10,34 +10,37 @@ final class IconEditModel: ObservableObject, Identifiable {
 
     let profile: ProfileName
     let hasLogo: Bool
-    let core: Core
     let logoPicker: LogoPickerModel
-    let activity = Activity()
+    let activity: Activity
+    private let services: Services
 
-    init(row: ProfileRow, core: Core) {
-        profile = row.name
-        colour = row.summary.colour ?? NewProfileModel.usualColour
-        label = (row.summary.label ?? IconLabel(startOf: row.name)).text
-        hasLogo = row.summary.hasLogo
-        isRunning = row.isRunning
-        self.core = core
-        logoPicker = LogoPickerModel(core: core)
+    init(item: ProfileItem, services: Services, longWork: LongWork) {
+        profile = item.name
+        colour = item.summary.colour ?? NewProfileModel.usualColour
+        label = (item.summary.label ?? IconLabel(startOf: item.name)).text
+        hasLogo = item.summary.hasLogo
+        isRunning = item.isRunning
+        self.services = services
+        logoPicker = LogoPickerModel(services: services)
+        activity = Activity(longWork: longWork)
     }
+
+    var title: String { "Icon of Brave \(profile.text)" }
+    var buttonTitle: String { isRunning ? "Quit and Reopen Brave \(profile.text)" : "Save" }
+    var canSave: Bool { labelProblem == nil && !activity.isBusy }
 
     var labelProblem: String? {
         IconLabel(label) != nil ? nil : "The \(IconLabel.rule)"
     }
-
-    var canSave: Bool { labelProblem == nil && !activity.isBusy }
 
     var request: IconRequest {
         IconRequest(name: profile, colour: colour, label: IconLabel(label), logo: logoChange)
     }
 
     func save() async -> Bool {
-        let (core, request) = (core, request)
-        let isSaved = await activity.run { messages, _ in
-            try core.profiles(messages).changeIcon(request, launcher: core.shipped.launcher)
+        let (services, request) = (services, request)
+        let isSaved = await activity.run("Changing the icon of Brave \(profile.text)") { messages, _ in
+            try services.profiles(messages).changeIcon(request, launcher: services.shipped.launcher)
             return true
         } ?? false
         if !isSaved { await lookWhetherItRuns() }
@@ -45,12 +48,12 @@ final class IconEditModel: ObservableObject, Identifiable {
     }
 
     func quitSaveAndReopen() async -> Bool {
-        let (core, request) = (core, request)
-        let isSaved = await activity.run { messages, _ in
-            let profiles = core.profiles(messages)
+        let (services, request) = (services, request)
+        let isSaved = await activity.run("Changing the icon of Brave \(profile.text)") { messages, _ in
+            let profiles = services.profiles(messages)
             try profiles.quit(request.name)
             do {
-                try profiles.changeIcon(request, launcher: core.shipped.launcher)
+                try profiles.changeIcon(request, launcher: services.shipped.launcher)
             } catch {
                 try? profiles.open(request.name)
                 throw error
@@ -68,8 +71,8 @@ final class IconEditModel: ObservableObject, Identifiable {
     }
 
     private func lookWhetherItRuns() async {
-        let (profiles, profile) = (core.profiles { _ in }, profile)
-        guard case .success(let summaries) = await Background.result(of: profiles.list) else { return }
+        let (services, profile) = (services, profile)
+        guard let summaries = try? await Blocking.run({ try services.profiles { _ in }.list() }) else { return }
         isRunning = summaries.first { $0.name == profile }?.isRunning ?? false
     }
 }

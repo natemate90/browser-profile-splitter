@@ -1,67 +1,68 @@
+import SplitterCore
 import SwiftUI
 
 struct ProfilesView: View {
     @ObservedObject var model: ProfilesModel
+    @ObservedObject var longWork: LongWork
+    let onAdded: (AddedProfile, _ usedKeptData: Bool) async -> Void
     let afterChange: () async -> Void
-    @State private var selection: ProfileRow.ID?
-    @State private var isAdding = false
-    @State private var editing: IconEditModel?
-    @State private var removal: RemovalModel?
-
-    private var selected: ProfileRow? { model.row(named: selection) }
 
     var body: some View {
         VStack(spacing: 0) {
-            Messages(activity: model.activity, notice: $model.notice)
-            if model.rows.isEmpty && model.hasLoaded {
+            ActivityMessagesView(activity: model.activity, notice: $model.notice)
+            if model.items.isEmpty && model.hasLoaded {
                 ContentUnavailableView {
                     Label("No Profiles", systemImage: "person.2")
                 } description: {
                     Text("Add a profile to get Brave as an app of its own.")
                 } actions: {
-                    Button("Add Profile…") { isAdding = true }
+                    Button("New Profile…", action: model.startAdding)
                 }
             } else {
-                List(model.rows, selection: $selection) { row in
-                    ProfileRowView(row: row)
+                List(model.items, selection: $model.selection) { item in
+                    ProfileRowView(item: item, icon: model.icons[item.id])
                 }
-                .contextMenu(forSelectionType: ProfileRow.ID.self) { chosen in
-                    if let row = model.row(named: chosen.first) { actions(for: row) }
+                .contextMenu(forSelectionType: ProfileItem.ID.self) { chosen in
+                    if let item = model.item(named: chosen.first) { actions(for: item) }
                 } primaryAction: { chosen in
-                    if let row = model.row(named: chosen.first), row.canOpen { open(row) }
+                    if let item = model.item(named: chosen.first) { open(item) }
+                }
+                .onDeleteCommand {
+                    if let selected = model.selected { model.startRemoving(selected) }
                 }
             }
         }
         .toolbar {
             ToolbarItemGroup {
-                if let selected { actions(for: selected) }
-                Button { isAdding = true } label: { Label("Add Profile…", systemImage: "plus") }
+                if let selected = model.selected { actions(for: selected) }
+                Button(action: model.startAdding) { Label("New Profile…", systemImage: "plus") }
+                    .help("Add a profile")
             }
         }
-        .sheet(isPresented: $isAdding) {
-            NewProfileSheet(core: model.core) { added, usedKeptData in
-                await model.noteAdded(added, usingKeptData: usedKeptData)
-                await afterChange()
-            }
+        .sheet(item: $model.newProfile) { newProfile in
+            NewProfileSheetView(model: newProfile, longWork: longWork, onAdded: onAdded)
         }
-        .sheet(item: $editing) { editing in
-            IconEditSheet(model: editing, onSaved: afterChange)
+        .sheet(item: $model.iconEdit) { iconEdit in
+            IconEditSheetView(model: iconEdit, longWork: longWork, onSaved: afterChange)
         }
-        .sheet(item: $removal) { removal in
-            RemovalSheet(model: removal, confirmTitle: "Remove", onDone: afterChange)
+        .sheet(item: $model.removal) { removal in
+            RemovalSheetView(model: removal, longWork: longWork, onDone: afterChange)
         }
     }
 
     @ViewBuilder
-    private func actions(for row: ProfileRow) -> some View {
-        Button { open(row) } label: { Label("Open", systemImage: "arrow.up.forward.app") }
-            .disabled(!row.canOpen)
-        Button { editing = IconEditModel(row: row, core: model.core) } label: { Label("Change Icon…", systemImage: "paintpalette") }
-            .disabled(!row.canChangeIcon)
-        Button { removal = .ofProfile(row.name, core: model.core) } label: { Label("Remove…", systemImage: "trash") }
+    private func actions(for item: ProfileItem) -> some View {
+        Button { open(item) } label: { Label("Open", systemImage: "arrow.up.forward.app") }
+            .disabled(!item.canOpen || longWork.isRunning)
+            .help(longWork.reasonToWait ?? "Open \(item.title)")
+        Button { model.startChangingIcon(of: item) } label: { Label("Change Icon…", systemImage: "paintpalette") }
+            .disabled(!item.canChangeIcon)
+            .help("Change the colour, the label or the logo")
+        Button { model.startRemoving(item) } label: { Label("Remove…", systemImage: "trash") }
+            .help("Remove \(item.title)")
     }
 
-    private func open(_ row: ProfileRow) {
-        Task { await model.open(row.name) }
+    private func open(_ item: ProfileItem) {
+        Task { await model.open(item) }
     }
 }

@@ -12,23 +12,26 @@ final class AppModel: ObservableObject {
     @Published private(set) var screen = Screen.loading
     @Published var pane: Pane? = .profiles
 
-    let core: Core
+    let services: Services
+    let longWork = LongWork()
     let profiles: ProfilesModel
     let links: LinksModel
     let updates: UpdatesModel
     let installedParts: InstalledPartsModel
 
-    init(core: Core) {
-        self.core = core
-        profiles = ProfilesModel(core: core)
-        links = LinksModel(core: core)
-        updates = UpdatesModel(core: core)
-        installedParts = InstalledPartsModel(core: core)
+    init(services: Services) {
+        self.services = services
+        profiles = ProfilesModel(services: services, longWork: longWork)
+        links = LinksModel(services: services, longWork: longWork)
+        updates = UpdatesModel(services: services, longWork: longWork)
+        installedParts = InstalledPartsModel(services: services, longWork: longWork)
     }
+
+    var showsMainWindow: Bool { screen == .main }
 
     func start() async {
         await refresh()
-        screen = AppModel.firstScreen(profilesWereRead: profiles.activity.problem == nil, rows: profiles.rows)
+        chooseScreen()
     }
 
     func refresh() async {
@@ -44,11 +47,28 @@ final class AppModel: ObservableObject {
 
     func showWelcomeAgain() async {
         await refresh()
-        screen = AppModel.firstScreen(profilesWereRead: profiles.activity.problem == nil, rows: profiles.rows)
+        chooseScreen()
     }
 
-    static func firstScreen(profilesWereRead: Bool, rows: [ProfileRow]) -> Screen {
-        let hasProfile = rows.contains { !$0.hasOnlyItsData }
-        return profilesWereRead && !hasProfile ? .welcome : .main
+    func profileWasAdded(_ added: AddedProfile, usingKeptData: Bool) async {
+        await profiles.profileWasAdded(added, usingKeptData: usingKeptData)
+        await refresh()
+        pane = .profiles
+        screen = .main
+    }
+
+    func startAddingProfile() {
+        pane = .profiles
+        profiles.startAdding()
+    }
+
+    func checkForUpdates() async {
+        screen = .main
+        pane = .updates
+        await updates.checkNow()
+    }
+
+    private func chooseScreen() {
+        screen = profiles.activity.problem == nil && !profiles.hasProfile ? .welcome : .main
     }
 }

@@ -8,8 +8,8 @@ struct RootView: View {
         Group {
             switch model.screen {
             case .loading: ProgressView()
-            case .welcome: WelcomeView(model: model, updates: model.updates)
-            case .main: MainView(model: model)
+            case .welcome: WelcomeView(model: model)
+            case .main: MainView(model: model, longWork: model.longWork)
             }
         }
         .task { await model.start() }

@@ -1,7 +1,7 @@
 import Foundation
 import SplitterCore
 
-enum RemovalList {
+enum RemovalText {
     struct Group: Identifiable, Equatable {
         let title: String
         let lines: [String]
@@ -16,6 +16,25 @@ enum RemovalList {
     static let kept = "Kept"
     static let leftAlone = "Left alone"
     static let regularBrave = "The regular Brave in /Applications and its own data. They are never touched."
+
+    static func title(for subject: RemovalPlan.Subject) -> String {
+        switch subject {
+        case .profile(let name): return "Remove Brave \(name.text)?"
+        case .everything: return "Uninstall everything?"
+        }
+    }
+
+    static func work(for subject: RemovalPlan.Subject) -> String {
+        switch subject {
+        case .profile(let name): return "Removing Brave \(name.text)"
+        case .everything: return "Uninstalling everything"
+        }
+    }
+
+    static func buttonTitle(for subject: RemovalPlan.Subject, deletingData: Bool) -> String {
+        let verb = subject == .everything ? "Uninstall" : "Remove"
+        return deletingData ? "\(verb) and Delete Data" : verb
+    }
 
     static func groups(for plan: RemovalPlan) -> [Group] {
         let data = plan.deletesData ? plan.profileData : []
@@ -33,14 +52,29 @@ enum RemovalList {
     }
 
     static func summary(of result: RemovalResult, after plan: RemovalPlan?) -> [String] {
-        let removed = result.removed.filter { !$0.outcome.isProblem && $0.outcome != .alreadyGone }
-        let kept = plan?.keptData.map { "The profile data is kept: \(PlainText.path($0.folder))" } ?? []
+        let trashed = result.removed.filter { if case .movedToTrash = $0.outcome { return true } else { return false } }.count
+        let deletedOutright = (plan?.deletedForGood ?? []).filter { !result.notDeleted.contains($0) }.count
+        let deleted = deletedOutright + result.removed.filter { $0.outcome == .deletedForGood }.count
         let problems = result.notDeleted.map { "Could not delete: \(PlainText.path($0))" }
             + [result.reasonTheRouterStays.map { "The link router could not be removed: \($0)" }].compactMap { $0 }
             + result.removed.compactMap(problem)
-        let outcome = result.problemCount == 0 ? "Done." : "\(result.problemCount) item(s) could not be removed."
-        return [outcome] + problems + ["\(removed.count) item(s) went to the Trash. Empty the Trash to free the disk space."]
-            + kept
+        let kept = plan?.keptData.map { "The profile data is kept: \(PlainText.path($0.folder))" } ?? []
+        return [outcome(of: result)] + problems + [trashedLine(trashed), deletedLine(deleted)].compactMap { $0 } + kept
+    }
+
+    private static func outcome(of result: RemovalResult) -> String {
+        guard result.problemCount > 0 else { return "Done." }
+        return "\(PlainText.counted(result.problemCount, "item", "items")) could not be removed."
+    }
+
+    private static func trashedLine(_ count: Int) -> String? {
+        guard count > 0 else { return nil }
+        return "\(PlainText.counted(count, "item", "items")) went to the Trash. Empty the Trash to free the disk space."
+    }
+
+    private static func deletedLine(_ count: Int) -> String? {
+        guard count > 0 else { return nil }
+        return "\(PlainText.counted(count, "item was", "items were")) deleted for good."
     }
 
     private static func problem(with item: RemovedItem) -> String? {

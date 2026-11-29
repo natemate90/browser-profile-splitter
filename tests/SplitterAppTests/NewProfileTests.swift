@@ -11,11 +11,12 @@ import Testing
 
     init() throws {
         app = try AppScene()
-        model = NewProfileModel(core: app.core)
+        model = NewProfileModel(services: app.services, longWork: app.longWork)
         try app.scene.makeMaster()
     }
 
-    private func type(_ name: String) async {
+    private func type(_ name: String, into model: NewProfileModel? = nil) async {
+        let model = model ?? self.model
         model.name = name
         await model.checkName()
     }
@@ -47,6 +48,23 @@ import Testing
         #expect(model.nameProblem == nil && model.canAdd)
     }
 
+    @Test func aNameTypedWhileTheLastOneIsStillCheckedWins() async throws {
+        defer { app.remove() }
+        try app.scene.makeProfileAsTheBashInstallerDid("Work")
+        let held = HeldCall()
+        app.beforeProfiles = held.waitIfFirst
+        let model = NewProfileModel(services: app.services, longWork: app.longWork)
+        model.name = "Work"
+        let slowCheck = Task { await model.checkName() }
+        #expect(await app.eventually { held.isWaiting })
+        await type("Personal", into: model)
+        #expect(model.checkedName == "Personal" && model.nameProblem == nil && model.canAdd)
+        held.release()
+        await slowCheck.value
+        #expect(model.checkedName == "Personal" && model.nameProblem == nil && model.canAdd)
+        #expect(model.request?.name.text == "Personal")
+    }
+
     @Test func aLabelThatBreaksTheRuleStopsTheAdding() async {
         defer { app.remove() }
         await type("Work")
@@ -63,9 +81,9 @@ import Testing
         model.colour = try app.scene.colour("#22AA44")
         let added = try #require(await model.add())
         #expect(added.name == app.work && added.wasOpened && added.reasonTheIconWasNotMade == nil)
-        let row = try app.row(named: "Work")
-        #expect(row.summary.isComplete && row.summary.colour?.text == "#22AA44" && row.summary.label?.text == "Work")
-        #expect(model.activity.problem == nil && !model.activity.isBusy)
+        let item = try app.item(named: "Work")
+        #expect(item.summary.isComplete && item.summary.colour?.text == "#22AA44" && item.summary.label?.text == "Work")
+        #expect(model.activity.problem == nil && !model.activity.isBusy && !app.longWork.isRunning)
     }
 
     @Test func aFailedAddIsShownAndLeavesNothingBehind() async throws {
@@ -74,6 +92,15 @@ import Testing
         await type("Work")
         #expect(await model.add() == nil)
         #expect(model.activity.problem?.hasPrefix("No Brave app passed its signature check.") == true)
+        #expect(try app.scene.profiles.list().isEmpty)
+    }
+
+    @Test func nothingIsAddedWhileOtherLongWorkRuns() async throws {
+        defer { app.remove() }
+        await type("Work")
+        #expect(app.longWork.begin("Updating Brave"))
+        #expect(await model.add() == nil)
+        #expect(model.activity.problem == "Updating Brave is still running. Wait until it has finished.")
         #expect(try app.scene.profiles.list().isEmpty)
     }
 
@@ -87,7 +114,7 @@ import Testing
         #expect(model.canAdd && model.request?.usesExistingData == true)
         _ = try #require(await model.add())
         #expect(app.scene.bookmarksAreKept(of: "Work"))
-        #expect(try app.row(named: "Work").summary.isComplete)
+        #expect(try app.item(named: "Work").summary.isComplete)
     }
 
     @Test func aNewNameForgetsTheChoiceToUseKeptData() async throws {
@@ -105,25 +132,43 @@ import Testing
         try app.scene.write(try TestPicture.png(width: 300, height: 300), to: file)
         await type("Work")
         await model.logoPicker.useFile(.success(file))
-        #expect(model.logoPicker.logo?.note.hasPrefix("300 x 300 pixels") == true && model.logoPicker.problem == nil)
+        #expect(model.logoPicker.logo?.note.hasPrefix("300 x 300 pixels") == true && model.logoPicker.search.problem == nil)
         _ = try #require(await model.add())
-        #expect(try app.row(named: "Work").summary.hasLogo)
+        #expect(try app.item(named: "Work").summary.hasLogo)
     }
 
     @Test func aLogoThatCannotBeUsedSaysWhyAndIsNotGiven() async throws {
         defer { app.remove() }
+        let picker = model.logoPicker
         let file = app.scene.root.appendingPathComponent("net/not-a-picture.png")
         try app.scene.write("text", to: file)
-        await model.logoPicker.useFile(.success(file))
-        #expect(model.logoPicker.logo == nil)
-        #expect(model.logoPicker.problem?.hasPrefix("That cannot be used. That file is not a PNG picture") == true)
-        model.logoPicker.website = "  example.com "
-        #expect(model.logoPicker.canSearchWebsite)
-        await model.logoPicker.searchWebsite()
-        #expect(model.logoPicker.logo == nil && model.logoPicker.problem != nil)
+        await picker.useFile(.success(file))
+        #expect(picker.logo == nil)
+        #expect(picker.search.problem?.hasPrefix("That cannot be used. That file is not a PNG picture") == true)
+        picker.website = "  example.com "
+        #expect(picker.canSearchWebsite)
+        await picker.searchWebsite()
+        #expect(picker.logo == nil && picker.search.problem?.hasPrefix("That cannot be used. ") == true)
         #expect(app.scene.unreachableSites.asked.first == "https://example.com/")
-        model.logoPicker.forget()
-        #expect(model.logoPicker.problem == nil)
+        picker.forget()
+        #expect(picker.search.problem == nil)
+        await picker.useFile(.failure(CocoaError(.fileReadNoPermission)))
+        #expect(picker.search.problem?.hasPrefix("That cannot be used. ") == true)
+    }
+
+    @Test func aLogoSearchCanBeStoppedAndThenSaysNothing() async throws {
+        defer { app.remove() }
+        let site = SiteThatNeverAnswers()
+        app.sites = site.fetcher
+        let picker = LogoPickerModel(services: app.services)
+        picker.website = "example.com"
+        let search = Task { await picker.searchWebsite() }
+        #expect(await app.eventually { site.wasAsked })
+        #expect(picker.search.isBusy && !picker.canSearchWebsite)
+        picker.stopSearch()
+        await search.value
+        #expect(!picker.search.isBusy && picker.logo == nil && picker.search.problem == nil)
+        #expect(picker.canSearchWebsite)
     }
 
     @Test func aLogoAlreadyStoredForTheNameIsUsedInPlaceOfANewOne() async throws {

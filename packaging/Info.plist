@@ -8,10 +8,8 @@
   <string>Browser Profile Splitter</string>
   <key>CFBundleExecutable</key>
   <string>Browser Profile Splitter</string>
-  <key>CFBundleIconFile</key>
-  <string>AppIcon</string>
   <key>CFBundleIdentifier</key>
-  <string>local.browser-profile-splitter.app</string>
+  <string>io.github.natemate90.browser-profile-splitter</string>
   <key>CFBundleInfoDictionaryVersion</key>
   <string>6.0</string>
   <key>CFBundleName</key>

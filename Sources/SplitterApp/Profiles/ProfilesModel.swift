@@ -1,43 +1,72 @@
-import Foundation
+import AppKit
 import SplitterCore
 
 @MainActor
 final class ProfilesModel: ObservableObject {
-    @Published private(set) var rows: [ProfileRow] = []
+    @Published private(set) var items: [ProfileItem] = []
+    @Published private(set) var icons: [ProfileItem.ID: NSImage] = [:]
     @Published private(set) var hasLoaded = false
+    @Published var selection: ProfileItem.ID?
     @Published var notice: String?
+    @Published var newProfile: NewProfileModel?
+    @Published var iconEdit: IconEditModel?
+    @Published var removal: RemovalModel?
 
-    let core: Core
-    let activity = Activity()
+    let services: Services
+    let longWork: LongWork
+    let activity: Activity
 
-    init(core: Core) {
-        self.core = core
+    init(services: Services, longWork: LongWork) {
+        self.services = services
+        self.longWork = longWork
+        activity = Activity(longWork: longWork)
     }
 
-    func row(named id: ProfileRow.ID?) -> ProfileRow? {
-        rows.first { $0.id == id }
+    var selected: ProfileItem? { item(named: selection) }
+    var hasProfile: Bool { items.contains { !$0.hasOnlyItsData } }
+
+    func item(named id: ProfileItem.ID?) -> ProfileItem? {
+        items.first { $0.id == id }
     }
 
     func refresh() async {
-        let profiles = core.profiles { _ in }
-        switch await Background.result(of: profiles.list) {
-        case .success(let summaries):
-            rows = summaries.map(ProfileRow.init)
-        case .failure(let error):
-            activity.problem = PlainText.sentence(error)
+        let services = services
+        let found = await activity.read { () -> ([ProfileItem], [ProfileItem.ID: NSImage]) in
+            let items = try services.profiles { _ in }.list().map(ProfileItem.init)
+            let icons = items.compactMap { item in item.summary.icon.flatMap(NSImage.init).map { (item.id, $0) } }
+            return (items, Dictionary(uniqueKeysWithValues: icons))
         }
+        if let found { (items, icons) = found }
         hasLoaded = true
     }
 
-    func open(_ name: ProfileName) async {
-        let core = core
-        _ = await activity.run { messages, _ in try core.profiles(messages).open(name) }
+    func open(_ item: ProfileItem) async {
+        guard item.canOpen else { return }
+        let (services, name) = (services, item.name)
+        _ = await activity.run("Opening \(item.title)") { messages, _ in
+            try services.profiles(messages).open(name)
+            return true
+        }
         await refresh()
     }
 
-    func noteAdded(_ added: AddedProfile, usingKeptData: Bool) async {
+    func startAdding() {
+        newProfile = NewProfileModel(services: services, longWork: longWork)
+    }
+
+    func startChangingIcon(of item: ProfileItem) {
+        guard item.canChangeIcon else { return }
+        iconEdit = IconEditModel(item: item, services: services, longWork: longWork)
+    }
+
+    func startRemoving(_ item: ProfileItem) {
+        removal = RemovalModel(of: .profile(item.name), services: services, longWork: longWork)
+    }
+
+    func profileWasAdded(_ added: AddedProfile, usingKeptData: Bool) async {
         notice = ProfilesModel.notice(after: added, usingKeptData: usingKeptData)
         await refresh()
+        selection = added.name.text
     }
 
     static func notice(after added: AddedProfile, usingKeptData: Bool) -> String {

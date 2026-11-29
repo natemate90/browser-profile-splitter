@@ -14,25 +14,26 @@ import Testing
         app = try AppScene()
         let (scene, script) = (app.scene, script)
         app.updates = { ScriptedUpdates(script: script, real: Updates(mac: scene.mac), messages: $0) }
-        model = UpdatesModel(core: app.core)
+        model = UpdatesModel(services: app.services, longWork: app.longWork)
     }
 
     @Test func aMacWithoutBraveSaysSoInPlainWords() async {
         defer { app.remove() }
         await model.refresh()
         #expect(!model.hasBrave && !model.dailyCheckIsOn && model.dailyCheckProblem == nil)
-        #expect(model.installedText == "Not fetched yet" && model.latestText == "Not known yet")
-        #expect(model.lastCheckText == "Never")
+        #expect(model.fetchedText == "Not fetched yet" && model.fetchedDetail.isEmpty)
+        #expect(model.latestText == "Not known yet" && model.lastCheckText == "Never")
     }
 
-    @Test func theStateShowsTheFetchedBraveTheLatestAndTheLastCheck() async throws {
+    @Test func theFetchedAndTheLatestBraveAreShownInTheSameShortForm() async throws {
         defer { app.remove() }
         try app.scene.makeMaster()
         let status = UpdateStatus(text: "").recording(.failed, "the downloaded Brave was refused.", at: app.scene.now,
                                                       latestVersion: "1.101.6", masterVersion: "159.1.101.5")
         #expect(status.replace(app.locations.updateStatus))
         await model.refresh()
-        #expect(model.hasBrave && model.installedText == "Brave 159.1.101.5" && model.latestText == "Brave 1.101.6")
+        #expect(model.hasBrave && model.fetchedText == "Brave 1.101.5" && model.latestText == "Brave 1.101.6")
+        #expect(model.fetchedDetail == "App version 159.1.101.5")
         let when = app.scene.now.formatted(date: .abbreviated, time: .shortened)
         #expect(model.lastCheckText == "\(when). It failed: the downloaded Brave was refused.")
     }
@@ -41,39 +42,82 @@ import Testing
         defer { app.remove() }
         script.waitsUntilStopped = true
         let run = Task { await model.updateNow() }
-        #expect(await app.eventually { model.activity.fractionDownloaded == 0.25 })
-        #expect(model.activity.isBusy && model.activity.warnings == ["Trying again in 5 seconds."])
-        #expect(Activity.runningCount > 0 && model.outcome == nil)
-        model.cancel()
+        #expect(await app.eventually { model.activity.warnings == ["Trying again in 5 seconds."] })
+        #expect(model.activity.isBusy && model.activity.fractionDownloaded == 0.25)
+        #expect(app.longWork.running == "Updating Brave" && model.outcome == nil)
+        model.stop()
         await run.value
         #expect(!model.activity.isBusy && model.activity.fractionDownloaded == nil && model.activity.step == nil)
-        #expect(model.activity.problem == "The update was stopped before it finished." && model.outcome == nil)
+        #expect(model.activity.problem == nil && model.outcome == UpdatesModel.stopped && !app.longWork.isRunning)
         #expect(script.checkOnlyAsked == [false])
     }
 
-    @Test func theStepShownIsTheNewestNote() async {
+    @Test func nothingElseStartsWhileAnUpdateRuns() async throws {
         defer { app.remove() }
-        let activity = Activity()
+        script.waitsUntilStopped = true
+        let links = LinksModel(services: app.services, longWork: app.longWork)
+        let run = Task { await model.updateNow() }
+        #expect(await app.eventually { app.longWork.isRunning })
+        await model.setDailyCheck(true)
+        await model.checkNow()
+        await links.setInstalled(true)
+        let waiting = "Updating Brave is still running. Wait until it has finished."
+        #expect(model.dailyCheck.problem == waiting && links.activity.problem == waiting)
+        #expect(!app.scene.system.jobIsLoaded && !app.scene.exists(app.locations.routerApp))
+        #expect(script.checkOnlyAsked == [false] && model.activity.isBusy)
+        model.stop()
+        await run.value
+        await links.setInstalled(true)
+        #expect(links.isInstalled)
+    }
+
+    @Test func theDailyCheckIsNotTurnedOffWhileAnUpdateOutsideTheAppRuns() async throws {
+        defer { app.remove() }
+        await model.setDailyCheck(true)
+        let held = try #require(try UpdaterRunLock.take(at: app.locations.updateRunLock))
+        await model.setDailyCheck(false)
+        #expect(model.dailyCheck.problem == "An update run is in progress. Wait until it has finished. Nothing was changed.")
+        #expect(model.dailyCheckIsOn && app.scene.system.jobIsLoaded && app.scene.exists(app.locations.updateRunLock))
+        held.release()
+        await model.setDailyCheck(false)
+        #expect(!model.dailyCheckIsOn && model.dailyCheck.problem == nil)
+    }
+
+    @Test func oneActivityShowsItsNotesInOrderAndRunsOneThingAtATime() async {
+        defer { app.remove() }
+        let activity = Activity(longWork: app.longWork)
         let run = Task {
-            await activity.run { messages, stop in
+            await activity.run("Counting") { messages, stop in
                 messages(.note("First step."))
                 messages(.note("Second step."))
                 try stop.pause(seconds: 10)
             }
         }
         #expect(await app.eventually { activity.step == "Second step." })
-        #expect(await activity.run { _, _ in 1 } == nil)
-        #expect(activity.problem == "Something else is still running here. Wait until it has finished.")
-        activity.cancel()
+        #expect(await activity.run("Counting again") { _, _ in 1 } == nil)
+        #expect(activity.problem == "Counting is still running. Wait until it has finished.")
+        #expect(await Activity(longWork: LongWork()).run("Elsewhere") { _, _ in 2 } == 2)
+        activity.stopWork()
         await run.value
-        #expect(activity.problem == "It was stopped before it finished." && !activity.isBusy)
+        #expect(activity.problem == nil && activity.wasStopped && !activity.isBusy && !app.longWork.isRunning)
+        #expect(await activity.run("Counting again") { _, _ in 3 } == 3)
     }
 
-    @Test func aFinishedUpdateSaysWhatItDidAndReadsTheStateAgain() async throws {
+    @Test func everyNoteIsShownBeforeTheWorkIsCalledFinished() async {
+        defer { app.remove() }
+        let activity = Activity()
+        let outcome = await activity.run("Warning") { messages, _ -> Int in
+            (1...200).forEach { messages(.warning("Warning \($0)")) }
+            return 7
+        }
+        #expect(outcome == 7 && activity.warnings.count == 200 && activity.warnings.last == "Warning 200")
+    }
+
+    @Test func aFinishedUpdateSaysWhatItDidInTheShortFormAndReadsTheStateAgain() async throws {
         defer { app.remove() }
         try app.scene.makeMaster()
         await model.updateNow()
-        #expect(model.outcome == "Brave 159.1.101.5 was fetched and checked. Each profile takes it at its next start.")
+        #expect(model.outcome == "Brave 1.101.5 was fetched and checked. Each profile takes it at its next start.")
         #expect(model.activity.problem == nil && model.hasBrave)
     }
 
@@ -87,7 +131,7 @@ import Testing
 
     @Test func everyEndOfAnUpdateHasItsSentence() {
         defer { app.remove() }
-        #expect(UpdatesModel.sentence(for: .nothingToDo(master: "159.1.101.5")) == "Brave 159.1.101.5 is the latest version.")
+        #expect(UpdatesModel.sentence(for: .nothingToDo(master: "159.1.101.5")) == "Brave 1.101.5 is the latest version.")
         #expect(UpdatesModel.sentence(for: .nothingToDo(master: nil)) == "There is nothing to do.")
         #expect(UpdatesModel.sentence(for: .anotherRunIsInProgress) == "Another update is running. Try again in a moment.")
         #expect(UpdatesModel.sentence(for: .failed(.couldNotReachBrave("no answer.")))
@@ -105,6 +149,7 @@ import Testing
         defer { app.remove() }
         await model.setDailyCheck(true)
         #expect(model.dailyCheckIsOn && model.notice == UpdatesModel.noticeAfterTurningOn)
+        #expect(UpdatesModel.noticeAfterTurningOn.contains("at 11:17 each day and at login"))
         #expect(app.scene.text(of: app.locations.installedPsplit) == "the psplit program")
         #expect(app.scene.system.jobIsLoaded && model.dailyCheck.problem == nil)
         await model.setDailyCheck(false)

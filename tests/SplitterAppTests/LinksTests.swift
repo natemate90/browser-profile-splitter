@@ -11,7 +11,7 @@ import Testing
 
     init() throws {
         app = try AppScene()
-        model = LinksModel(core: app.core)
+        model = LinksModel(services: app.services, longWork: app.longWork)
     }
 
     private var routerApp: URL { app.locations.routerApp }
@@ -137,12 +137,43 @@ import Testing
         #expect(stored.profileOrder.map(\.text) == ["Client A", "Personal", "Work"])
     }
 
-    @Test func theDefaultProfileIsStoredAndCleared() async throws {
+    @Test func aProfileMovesUpAndDownByOnePlaceWithoutDragging() async throws {
+        defer { app.remove() }
+        try makeProfiles("Work", "Personal", "Client A")
+        await model.refresh()
+        #expect(!model.canMove("Client A", by: -1) && model.canMove("Client A", by: 1))
+        #expect(!model.canMove("Work", by: 1) && !model.canMove(nil, by: 1) && !model.canMove("Gone", by: 1))
+        await model.move("Client A", by: 1)
+        #expect(stored.profileOrder.map(\.text) == ["Personal", "Client A", "Work"])
+        await model.move("Work", by: -1)
+        #expect(stored.profileOrder.map(\.text) == ["Personal", "Work", "Client A"])
+        await model.move("Client A", by: 1)
+        await model.move("Personal", by: -1)
+        #expect(stored.profileOrder.map(\.text) == ["Personal", "Work", "Client A"])
+    }
+
+    @Test func theDefaultProfileIsStoredByItsNameAndCleared() async throws {
         defer { app.remove() }
         try makeProfiles("Work")
-        await model.setDefaultProfile(app.work)
+        await model.setDefaultProfile(named: "Work")
         #expect(model.settings.defaultProfile == app.work && stored.defaultProfile == app.work)
-        await model.setDefaultProfile(nil)
+        await model.setDefaultProfile(named: "not/a/name")
         #expect(model.settings.defaultProfile == nil && stored.defaultProfile == nil)
+        await model.setDefaultProfile(named: "Work")
+        await model.setDefaultProfile(named: nil)
+        #expect(model.settings.defaultProfile == nil && stored.defaultProfile == nil)
+    }
+
+    @Test func theDefaultProfileChoicesAreTheProfilesAndAStoredNameThatIsNoProfileNow() async throws {
+        defer { app.remove() }
+        try makeProfiles("Work", "Personal")
+        await model.refresh()
+        #expect(model.defaultProfileChoices == ["Personal", "Work"])
+        try stored.setDefaultProfile(try app.scene.name("Gone"))
+        await model.refresh()
+        #expect(model.defaultProfileChoices == ["Personal", "Work", "Gone"])
+        try stored.setDefaultProfile(app.work)
+        await model.refresh()
+        #expect(model.defaultProfileChoices == ["Personal", "Work"])
     }
 }

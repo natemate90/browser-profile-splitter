@@ -34,7 +34,7 @@ final class CommandLineScene {
                               writeWarning: { self.standardError += $0 }, readTypedLine: isAtTerminal ? readTyped : nil)
         let mac = scene.mac
         let output = Output(sendingTo: console.show)
-        let program = Program(console: console, programs: BuiltPrograms(psplit: scene.builtPsplit),
+        let program = Program(console: console, programs: ShippedPrograms(shippedWith: scene.builtPsplit),
                               profiles: { Profiles(mac: mac, output: output) },
                               updates: { Updates(mac: mac, output: output) },
                               router: { RouterSetup(mac: mac, output: output) },

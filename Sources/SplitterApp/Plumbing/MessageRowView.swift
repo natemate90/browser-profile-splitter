@@ -1,21 +1,24 @@
 import SwiftUI
 
-struct MessageRow: View {
+struct MessageRowView: View {
     let symbol: String
+    let meaning: String
     let tint: Color
     let text: String
     let dismiss: (() -> Void)?
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Image(systemName: symbol).foregroundStyle(tint)
+            Image(systemName: symbol).foregroundStyle(tint).accessibilityLabel(meaning)
             Text(text).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 8)
             if let dismiss {
                 Button(action: dismiss) {
-                    Label("Dismiss", systemImage: "xmark").labelStyle(.iconOnly)
+                    Image(systemName: "xmark")
                 }
                 .buttonStyle(.borderless)
+                .accessibilityLabel("Dismiss")
+                .help("Dismiss")
             }
         }
         .padding(.horizontal, 12)

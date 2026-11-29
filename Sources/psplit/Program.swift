@@ -6,7 +6,7 @@ struct Program {
     static let wrongUsage: Int32 = 2
 
     let console: Console
-    let programs: BuiltPrograms
+    let programs: ShippedPrograms
     let profiles: () -> Profiles
     let updates: () -> Updates
     let router: () -> RouterSetup

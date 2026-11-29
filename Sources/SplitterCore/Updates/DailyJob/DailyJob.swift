@@ -38,10 +38,20 @@ struct DailyJob {
 
     func turnOff() throws -> UpdatesTurnedOff {
         if Files.existsEvenAsLink(locations.base) { try requireOwnBaseFolder() }
+        let lock = try lockThatNoUpdateHolds()
+        defer { lock?.release() }
         let wasLoaded = service.unload(waitingWith: mac.pause)
         pieces.forEach { try? files.removeItem(at: $0) }
         return UpdatesTurnedOff(jobWasLoaded: wasLoaded, notRemoved: piecesPresent, keptMaster: locations.master,
                                 keptLog: locations.updateLog)
+    }
+
+    private func lockThatNoUpdateHolds() throws -> UpdaterRunLock? {
+        guard Files.isFolder(locations.base), !Files.isLink(locations.updateRunLock) else { return nil }
+        guard let lock = try UpdaterRunLock.take(at: locations.updateRunLock) else {
+            throw StoppedBy(reason: .updateIsRunning)
+        }
+        return lock
     }
 
     private func requireOwnBaseFolder() throws {

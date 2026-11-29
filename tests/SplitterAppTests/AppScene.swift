@@ -7,7 +7,10 @@ import Foundation
 final class AppScene {
     let scene: ProfileScene
     let work: ProfileName
+    let longWork = LongWork()
     var updates: ((@escaping MessageSink) -> UpdateService)?
+    var beforeProfiles: () -> Void = {}
+    var sites: ((StopRequest) -> SiteFetcher)?
 
     init() throws {
         scene = try ProfileScene()
@@ -18,13 +21,23 @@ final class AppScene {
     var locations: Locations { scene.locations }
     var otherBrowser: URL { scene.otherBrowser }
 
-    var core: Core {
-        let scene = scene
-        return Core(shipped: scene.shipped,
-                    profiles: { Profiles(mac: scene.mac, output: Output(sendingTo: $0)) },
-                    router: { RouterSetup(mac: scene.mac, output: Output(sendingTo: $0)) },
-                    updates: updates ?? { Updates(mac: scene.mac, output: Output(sendingTo: $0)) },
-                    uninstall: { Uninstall(mac: scene.mac, output: Output(sendingTo: $0)) })
+    var services: Services {
+        let (scene, beforeProfiles, sites) = (scene, beforeProfiles, sites)
+        let mac = { () -> Mac in
+            var mac = scene.mac
+            if let sites { mac.sites = sites }
+            return mac
+        }
+        return Services(
+            shipped: scene.shipped, places: StoragePlaces(locations: scene.locations),
+            profiles: { messages in
+                beforeProfiles()
+                return Profiles(mac: mac(), output: Output(sendingTo: messages))
+            },
+            router: { RouterSetup(mac: mac(), output: Output(sendingTo: $0)) },
+            updates: updates ?? { Updates(mac: mac(), output: Output(sendingTo: $0)) },
+            uninstall: { Uninstall(mac: mac(), output: Output(sendingTo: $0)) },
+            installedParts: { InstalledParts(mac: mac(), output: Output(sendingTo: $0)) })
     }
 
     func remove() {
@@ -36,12 +49,12 @@ final class AppScene {
         scene.system.appsOpeningWebLinks = ["http": otherBrowser, "https": otherBrowser]
     }
 
-    func row(named text: String) throws -> ProfileRow {
+    func item(named text: String) throws -> ProfileItem {
         let summaries = try scene.profiles.list()
         guard let summary = summaries.first(where: { $0.name.text == text }) else {
             throw Problem("the test profile \(text) is not listed.")
         }
-        return ProfileRow(summary: summary)
+        return ProfileItem(summary: summary)
     }
 
     func eventually(_ holds: () -> Bool) async -> Bool {

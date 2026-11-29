@@ -1,18 +1,15 @@
 import SplitterCore
 import SwiftUI
 
-struct NewProfileSheet: View {
-    @StateObject private var model: NewProfileModel
-    private let onAdded: (AddedProfile, _ usedKeptData: Bool) async -> Void
+struct NewProfileSheetView: View {
+    @ObservedObject var model: NewProfileModel
+    @ObservedObject var longWork: LongWork
+    let onAdded: (AddedProfile, _ usedKeptData: Bool) async -> Void
     @Environment(\.dismiss) private var dismiss
 
-    init(core: Core, onAdded: @escaping (AddedProfile, _ usedKeptData: Bool) async -> Void) {
-        _model = StateObject(wrappedValue: NewProfileModel(core: core))
-        self.onAdded = onAdded
-    }
-
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("New Profile").font(.headline).padding([.horizontal, .top])
             Form {
                 Section("Profile") {
                     TextField("Name", text: $model.name, prompt: Text("Work"))
@@ -26,30 +23,31 @@ struct NewProfileSheet: View {
                             .font(.callout).foregroundStyle(.secondary)
                     }
                 }
-                IconFields(colour: $model.colour, label: $model.label, usualLabel: model.usualLabel,
-                           labelProblem: model.labelProblem)
+                IconFieldsView(colour: $model.colour, label: $model.label, usualLabel: model.usualLabel,
+                               labelProblem: model.labelProblem)
                 Section("Logo, if you want one") {
                     if model.storedLogo == nil {
-                        LogoPicker(model: model.logoPicker)
+                        LogoPickerView(model: model.logoPicker)
                     } else {
                         Text("A logo is already stored for this name. It is used.")
                     }
                 }
             }
             .formStyle(.grouped)
-            SheetButtons(activity: model.activity, confirmTitle: "Add Profile", canConfirm: model.canAdd,
-                         cancel: { dismiss() }, confirm: add)
+            SheetButtonsView(activity: model.activity, longWork: longWork, confirm: confirm, cancel: { dismiss() })
         }
         .frame(width: 500)
         .task(id: model.name) { await model.checkName() }
     }
 
-    private func add() {
-        Task {
-            let usesKeptData = model.usesKeptData
-            guard let added = await model.add() else { return }
-            dismiss()
-            await onAdded(added, usesKeptData)
+    private var confirm: SheetButtonsView.Confirm {
+        SheetButtonsView.Confirm(title: "Add Profile", isAllowed: model.canAdd) {
+            Task {
+                let usesKeptData = model.usesKeptData
+                guard let added = await model.add() else { return }
+                dismiss()
+                await onAdded(added, usesKeptData)
+            }
         }
     }
 }

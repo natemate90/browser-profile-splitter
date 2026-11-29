@@ -1,17 +1,18 @@
 import SwiftUI
 
 struct ProfileRowView: View {
-    let row: ProfileRow
+    let item: ProfileItem
+    let icon: NSImage?
 
     var body: some View {
         HStack(spacing: 10) {
-            icon.frame(width: 36, height: 36)
+            picture.frame(width: 36, height: 36).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(row.title)
-                Text(row.detail).font(.callout).foregroundStyle(.secondary)
+                Text(item.title)
+                Text(item.detail).font(.callout).foregroundStyle(.secondary).help(item.fullVersion ?? "")
             }
             Spacer()
-            if row.isRunning {
+            if item.isRunning {
                 Text("Running").font(.callout).foregroundStyle(.secondary)
             }
         }
@@ -19,9 +20,9 @@ struct ProfileRowView: View {
     }
 
     @ViewBuilder
-    private var icon: some View {
-        if let file = row.summary.icon, let picture = NSImage(contentsOf: file) {
-            Image(nsImage: picture).resizable().interpolation(.high)
+    private var picture: some View {
+        if let icon {
+            Image(nsImage: icon).resizable().interpolation(.high)
         } else {
             Image(systemName: "app.dashed").resizable().foregroundStyle(.secondary)
         }

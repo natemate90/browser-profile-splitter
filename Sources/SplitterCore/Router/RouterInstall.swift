@@ -32,8 +32,7 @@ struct RouterInstall {
         try? files.removeItem(at: staging)
         try Files.makeFolder(staging)
         try folders.forEach { try Files.makeFolder($0, permissions: RouterApp.folderPermissions) }
-        try files.copyItem(at: program, to: RouterApp.program(in: staged))
-        try Files.setPermissions(RouterApp.programPermissions, of: RouterApp.program(in: staged))
+        try ProgramCopy().make(of: program, at: RouterApp.program(in: staged), permissions: RouterApp.programPermissions)
         let list = try PropertyListSerialization.data(fromPropertyList: RouterApp.facts, format: .xml, options: 0)
         try Files.replace(InfoPlist.file(ofApp: staged), with: list, permissions: RouterApp.filePermissions)
         try Files.replace(RouterApp.sourceDigest(in: staged), with: Data(try FileDigest.sha256(of: program).utf8),

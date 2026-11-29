@@ -2,7 +2,7 @@ import Foundation
 
 struct InstalledPrograms {
     let locations: Locations
-    var copy: (URL, URL) throws -> Void = { try FileManager.default.copyItem(at: $0, to: $1) }
+    var copy = ProgramCopy()
     private let files = FileManager.default
 
     var places: [URL] { [locations.installedPsplit, locations.installedLauncher, locations.installedLinkRouter] }
@@ -16,11 +16,11 @@ struct InstalledPrograms {
         let waiting = copies.filter { !isSameFile($0.source, $0.target) }
         let drafts = waiting.map { draft(for: $0.target) }
         do {
-            for (copy, draft) in zip(waiting, drafts) {
-                try makeVerifiedCopy(of: copy.source, at: draft)
+            for (waiting, draft) in zip(waiting, drafts) {
+                try copy.make(of: waiting.source, at: draft, permissions: Permissions.program)
             }
-            for (copy, draft) in zip(waiting, drafts) {
-                try put(draft, inPlaceOf: copy.target)
+            for (waiting, draft) in zip(waiting, drafts) {
+                try put(draft, inPlaceOf: waiting.target)
             }
         } catch {
             drafts.forEach { try? files.removeItem(at: $0) }
@@ -57,15 +57,6 @@ struct InstalledPrograms {
 
     private func draft(for target: URL) -> URL {
         target.appendingPathExtension("new-\(UUID().uuidString)")
-    }
-
-    private func makeVerifiedCopy(of source: URL, at draft: URL) throws {
-        let original = try FileDigest.sha256(of: source)
-        try copy(source, draft)
-        try Files.setPermissions(Permissions.program, of: draft)
-        guard try FileDigest.sha256(of: draft) == original else {
-            throw Problem("the copy of \(source.path) does not match the original (SHA-256). Nothing was installed.")
-        }
     }
 
     private func put(_ draft: URL, inPlaceOf target: URL) throws {

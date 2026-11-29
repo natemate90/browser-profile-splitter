@@ -4,7 +4,14 @@
 
 The app is written in Swift and runs no scripts. It brings its own copies of `psplit`, `Launcher` and `LinkRouter`.
 
-**Nobody has opened or clicked through the app on a real Mac yet.** Its logic has passed its tests. See [Project status](project-status.md).
+## What has been seen on a real Mac
+
+The app was built with `make dmg` and opened on macOS 26.6, on a Mac with profiles already set up.
+
+- Seen: the main window with the existing profiles, and the Links, Updates and Advanced panes.
+- Not yet seen: adding, changing and removing a profile, updating, and uninstalling through the app.
+
+Those parts have only passed their tests. See [Project status](project-status.md).
 
 ## Get it
 
@@ -18,6 +25,8 @@ This writes two files in `dist/`.
 
 - `Browser-Profile-Splitter-<version>.dmg`, the disk image.
 - `Browser-Profile-Splitter-<version>.dmg.sha256`, its SHA-256 checksum.
+
+The disk image is for Macs with Apple Silicon only.
 
 Open the disk image and drag the app onto the Applications folder. The app works from any folder and under any name.
 
@@ -46,7 +55,7 @@ Only allow the app if you trust where the disk image came from. Compare the chec
 Without a profile, the app shows a welcome screen with two steps.
 
 1. "Fetch Brave" downloads Brave from Brave's servers and checks it. A bar shows the download. "Cancel" stops it.
-2. "Add Profile…" asks for a name and a colour. Then it sets the profile up and opens it.
+2. "New Profile…" asks for a name and a colour. Then it sets the profile up and opens it.
 
 "Skip" goes to the main window.
 
@@ -62,18 +71,31 @@ With a profile on the Mac, the app opens its main window at once. It takes over 
 
 The list shows each profile with its icon, its Brave version and whether it runs. An incomplete profile says what is missing.
 
-| Button | What it does |
-| --- | --- |
-| "Open" | Opens the profile. A double click does the same. |
-| "Add Profile…" | Sets up a new profile and opens it. |
-| "Change Icon…" | Changes the colour, the label and the logo. |
-| "Remove…" | Lists what goes and what is kept, then removes the profile. |
+| Button | Menu and keys | What it does |
+| --- | --- | --- |
+| "Open" | Profile, Command-O | Opens the profile. A double click does the same. |
+| "New Profile…" | File, Command-N | Sets up a new profile and opens it. |
+| "Change Icon…" | Profile, Command-I | Changes the colour, the label and the logo. |
+| "Remove…" | Profile, Command-Delete | Lists what goes and what is kept, then removes the profile. |
+
+The Delete key alone also starts "Remove…" for the selected profile.
 
 - The colour comes from the colour window of macOS.
 - A logo comes from a PNG file or from a website. See [Icons and logos](icons.md).
 - When data of an earlier profile with the same name is still there, the app offers "Use the data that is still there". Nothing inside that data is changed.
-- An icon can only change while the profile is closed. For an open profile the button reads "Quit and Reopen". The app never quits a profile without that click.
-- "Remove…" keeps the profile data. Turn on "Also delete the profile data" to remove it too. The app then asks once more, with a "Delete Data" button.
+- An icon can only change while the profile is closed. For an open profile named Work, the button reads "Quit and Reopen Brave Work". The app never quits a profile without that click.
+
+### Removing and profile data
+
+"Remove…" keeps the profile data. It holds logins, history and bookmarks.
+
+1. Turn on "Also delete the profile data" to remove it too. The list then names each data folder with its size.
+2. Type `delete` in the field below it. The button stays off until then.
+3. Click "Remove and Delete Data".
+
+Return and Escape both cancel in this sheet. The removal needs a click.
+
+When something on the disk changed since the list was made, nothing is removed. The app shows the new list, and you type the word again.
 
 ## Links
 
@@ -83,18 +105,25 @@ The list shows each profile with its icon, its Brave version and whether it runs
 | "Make Default…" | Asks macOS to make the router the default browser. macOS shows its own question. |
 | "Time to choose a profile" | How long the switcher waits, from 0 to 5 seconds. "Off" hides the switcher. |
 | "Profile to start when none was used before" | The profile the router starts when no Brave runs. |
-| "Order in the switcher" | Drag a profile to move it. |
+| "Order in the switcher" | Drag a profile, or select it and click "Move Up" or "Move Down". |
 
 The app does not remove a router that is the default browser. Choose another default browser first. See [Link router and switcher](link-router.md).
 
 ## Updates
 
-- The section shows the fetched Brave, the latest known version and the last check.
-- "Check Now" asks Brave for the latest version. It changes nothing.
+- The pane shows the fetched Brave, the latest known version and the last check. Both versions are written as Brave shows them, for example 1.100.59.
+- "Check Now" asks Brave for the latest version. It changes nothing. "Check for Updates…" in the app menu does the same.
 - "Update Now" downloads and checks a newer Brave. A bar shows the download. "Cancel" stops it.
 - "Check for a new Brave every day" turns the daily check on or off. It is the same check as `psplit autoupdate on`.
+- The daily check cannot be turned off while an update runs.
 
 See [Updates](updates.md) for what is checked.
+
+## One change at a time
+
+The app runs one change at a time. While one runs, a bar at the bottom names it. Buttons that would start another change are off until it has finished.
+
+"Refresh" in the View menu, Command-R, reads everything from the disk again.
 
 ## Installed parts
 
@@ -102,13 +131,15 @@ Some parts of this tool are copies outside the app: the launcher of each profile
 
 So you can delete the app, and everything installed keeps working.
 
+Each copy is written as a new file and compared with its original by SHA-256. A new file carries no download mark of macOS, so a copy starts even when the app came from a downloaded disk image.
+
 When a copy differs from the one in the app, a bar offers "Update Installed Parts". This happens after you get a newer app. It also happens for parts the scripts installed. One click replaces them with the app's copies.
 
 ## Advanced: uninstall
 
 "Uninstall Everything…" lists every file and folder first. It removes the profile apps, the link router, the daily check and the fetched Brave.
 
-- Profile data is kept. "Also delete the profile data" removes it too, after a second question.
+- Profile data is kept. To remove it too, turn on "Also delete the profile data" and type `delete`.
 - It stops while a profile or an update runs, and while the router is the default browser.
 - The app itself stays. Drag it to the Trash afterwards.
 
@@ -116,7 +147,7 @@ See [Uninstall](uninstall.md) for what "removed" means.
 
 ## Where things are stored
 
-The app stores nothing of its own. It uses the same places as the scripts and `psplit`.
+The app uses the same places as the scripts and `psplit`. The Advanced pane shows them.
 
 | Place | What it holds |
 | --- | --- |
@@ -124,13 +155,21 @@ The app stores nothing of its own. It uses the same places as the scripts and `p
 | `~/Library/Application Support/BraveProfiles/` | Profile data, app copies, the fetched Brave, icons, logs and settings. |
 | `~/Library/LaunchAgents/local.brave-profiles.update.plist` | The daily check. |
 
+macOS keeps two small things for the app itself, under the app's id `io.github.natemate90.browser-profile-splitter`.
+
+- The size and place of the window, in `~/Library/Saved Application State/`.
+- A preferences file in `~/Library/Preferences/`.
+
+"Uninstall Everything…" does not remove these two. Delete them by hand if you want.
+
 See [Troubleshooting](troubleshooting.md#where-things-are) for each folder.
 
 ## For contributors
 
 - The app is the `SplitterApp` target in `Sources/SplitterApp`. It only uses the public interface of `SplitterCore`.
+- `CoreAccess` holds the one place where the app reaches the core. `Plumbing` holds what every pane shares. Each feature has its own folder.
 - The `Makefile` is the only build entry. `packaging/Info.plist` is the template for the app's `Info.plist`.
-- `psplit`, `Launcher` and `LinkRouter` sit in `Contents/MacOS`, next to the app's own program.
+- `psplit`, `Launcher` and `LinkRouter` sit in `Contents/Helpers`. The app's own program sits in `Contents/MacOS`.
 - `make app` signs the three programs first and the app last, all ad hoc.
 - The version is one constant, `ProductVersion.text` in `SplitterCore`. `psplit --version`, the `Info.plist` and the About window show it.
-- There is no app icon yet. Put one at `packaging/AppIcon.icns`. `make app` then copies it into the app.
+- There is no app icon yet. Put one at `packaging/AppIcon.icns`. `make app` then copies it into the app and names it in the `Info.plist`.

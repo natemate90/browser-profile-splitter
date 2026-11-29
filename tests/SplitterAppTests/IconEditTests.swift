@@ -18,16 +18,17 @@ import Testing
     }
 
     private func model() throws -> IconEditModel {
-        IconEditModel(row: try app.row(named: "Work"), core: app.core)
+        IconEditModel(item: try app.item(named: "Work"), services: app.services, longWork: app.longWork)
     }
 
-    private var storedColour: String? { (try? app.row(named: "Work"))?.summary.colour?.text }
+    private var storedColour: String? { (try? app.item(named: "Work"))?.summary.colour?.text }
 
     @Test func theSheetStartsWithWhatTheProfileHasNow() throws {
         defer { app.remove() }
         let model = try model()
         #expect(model.colour.text == "#3366CC" && model.label == "Work" && !model.hasLogo && !model.isRunning)
         #expect(model.canSave && model.labelProblem == nil)
+        #expect(model.title == "Icon of Brave Work" && model.buttonTitle == "Save")
     }
 
     @Test func aLabelThatBreaksTheRuleCannotBeSaved() throws {
@@ -45,8 +46,8 @@ import Testing
         model.colour = try app.scene.colour("#22AA44")
         model.label = "Lab"
         #expect(await model.save())
-        let row = try app.row(named: "Work")
-        #expect(row.summary.colour?.text == "#22AA44" && row.summary.label?.text == "Lab")
+        let item = try app.item(named: "Work")
+        #expect(item.summary.colour?.text == "#22AA44" && item.summary.label?.text == "Lab")
         #expect(app.scene.apps.askedToQuit.isEmpty && model.activity.problem == nil)
     }
 
@@ -58,6 +59,7 @@ import Testing
         #expect(await model.save() == false)
         #expect(model.activity.problem == "Quit Brave Work first, so its app copy can be replaced.")
         #expect(model.isRunning && app.scene.apps.askedToQuit.isEmpty && storedColour == "#3366CC")
+        #expect(model.buttonTitle == "Quit and Reopen Brave Work")
     }
 
     @Test func quitAndReopenQuitsTheProfileSavesAndOpensItAgain() async throws {
@@ -94,6 +96,15 @@ import Testing
         #expect(model.activity.problem != nil && app.scene.apps.broughtToFront.count == opensBefore + 1)
     }
 
+    @Test func aRunningProfileIsNotQuitWhileOtherLongWorkRuns() async throws {
+        defer { app.remove() }
+        app.scene.apps.running = [copy]
+        let model = try model()
+        #expect(app.longWork.begin("Updating Brave"))
+        #expect(await model.quitSaveAndReopen() == false)
+        #expect(app.scene.apps.askedToQuit.isEmpty && app.longWork.running == "Updating Brave")
+    }
+
     @Test func aNewLogoIsStoredAndCanBeRemovedAgain() async throws {
         defer { app.remove() }
         let file = app.scene.root.appendingPathComponent("net/mine.png")
@@ -101,11 +112,11 @@ import Testing
         let adding = try model()
         await adding.logoPicker.useFile(.success(file))
         #expect(await adding.save())
-        #expect(try app.row(named: "Work").summary.hasLogo)
+        #expect(try app.item(named: "Work").summary.hasLogo)
         let removing = try model()
         #expect(removing.hasLogo)
         removing.removesLogo = true
         #expect(await removing.save())
-        #expect(try !app.row(named: "Work").summary.hasLogo)
+        #expect(try !app.item(named: "Work").summary.hasLogo)
     }
 }

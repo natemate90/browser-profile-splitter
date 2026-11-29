@@ -2,31 +2,37 @@ import SwiftUI
 
 struct UpdatesView: View {
     @ObservedObject var model: UpdatesModel
+    @ObservedObject var longWork: LongWork
     @ObservedObject private var activity: Activity
     @ObservedObject private var dailyCheck: Activity
 
-    init(model: UpdatesModel) {
+    init(model: UpdatesModel, longWork: LongWork) {
         self.model = model
+        self.longWork = longWork
         activity = model.activity
         dailyCheck = model.dailyCheck
     }
 
     var body: some View {
         VStack(spacing: 0) {
-            Messages(activity: activity, notice: $model.notice)
-            Messages(activity: dailyCheck)
+            ActivityMessagesView(activity: activity, notice: $model.notice)
+            ActivityMessagesView(activity: dailyCheck)
             Form {
                 Section {
-                    LabeledContent("Fetched", value: model.installedText)
+                    LabeledContent("Fetched", value: model.fetchedText).help(model.fetchedDetail)
                     LabeledContent("Latest known", value: model.latestText)
                     LabeledContent("Last check", value: model.lastCheckText)
                     if activity.isBusy {
-                        UpdateProgress(activity: activity)
+                        UpdateProgressView(activity: activity)
                     } else {
-                        LabeledContent(model.outcome ?? "") {
+                        if let outcome = model.outcome { Text(outcome) }
+                        HStack {
+                            Spacer()
                             Button("Check Now") { Task { await model.checkNow() } }
                             Button("Update Now") { Task { await model.updateNow() } }
                         }
+                        .disabled(longWork.isRunning)
+                        .help(longWork.reasonToWait ?? "")
                     }
                 } header: {
                     Text("Brave")
@@ -35,12 +41,14 @@ struct UpdatesView: View {
                         + "at its next start.")
                 }
                 Section {
-                    Toggle("Check for a new Brave every day", isOn: dailyCheckIsOn).disabled(dailyCheck.isBusy)
+                    Toggle("Check for a new Brave every day", isOn: dailyCheckIsOn)
+                        .disabled(longWork.isRunning)
+                        .help(longWork.reasonToWait ?? "")
                     if let problem = model.dailyCheckProblem {
                         Text(problem).font(.callout).foregroundStyle(.red)
                     }
                 } footer: {
-                    Text("The check runs in the background at 11:17 each day and at login. macOS shows a "
+                    Text("The check runs in the background \(UpdatesModel.schedule). macOS shows a "
                         + "\"background item added\" notice when you turn it on.")
                 }
             }

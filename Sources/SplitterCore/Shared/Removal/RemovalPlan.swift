@@ -26,6 +26,13 @@ public struct RemovalPlan {
     public var movedToTrash: [URL] { items.map(\.place) }
     public var keptData: [ProfileDataFolder] { deletesData ? [] : profileData }
     public var hasNothingToRemove: Bool { items.isEmpty && deletedForGood.isEmpty }
+
+    public func listsTheSame(as other: RemovalPlan) -> Bool {
+        subject == other.subject && items == other.items && deletesData == other.deletesData
+            && profileData.map(\.folder) == other.profileData.map(\.folder) && deletedForGood == other.deletedForGood
+            && leftAlone == other.leftAlone && reasonsThatStopIt == other.reasonsThatStopIt
+            && needsWordThatAnotherBrowserIsTheDefault == other.needsWordThatAnotherBrowserIsTheDefault
+    }
 }
 
 public struct RemovalResult: Equatable {

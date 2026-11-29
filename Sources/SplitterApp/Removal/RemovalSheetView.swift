@@ -1,8 +1,8 @@
 import SwiftUI
 
-struct RemovalSheet: View {
+struct RemovalSheetView: View {
     @ObservedObject var model: RemovalModel
-    let confirmTitle: String
+    @ObservedObject var longWork: LongWork
     let onDone: () async -> Void
     @Environment(\.dismiss) private var dismiss
 
@@ -13,6 +13,8 @@ struct RemovalSheet: View {
                 VStack(alignment: .leading, spacing: 4) {
                     if model.isDone {
                         ForEach(model.summary, id: \.self) { Text($0) }
+                    } else if model.plan == nil {
+                        Text("Making the list…").foregroundStyle(.secondary)
                     } else {
                         ForEach(model.groups) { group in
                             Text(group.title).font(.subheadline.bold()).padding(.top, 8)
@@ -26,27 +28,33 @@ struct RemovalSheet: View {
             }
             .frame(height: 280)
             if !model.isDone { choices }
-            SheetButtons(activity: model.activity, cancelTitle: model.isDone ? "Close" : "Cancel",
-                         confirmTitle: model.isDone ? nil : confirmTitle, canConfirm: model.canRemove,
-                         cancel: close, confirm: remove)
+            SheetButtonsView(activity: model.activity, longWork: longWork, cancelTitle: model.isDone ? "Close" : "Cancel",
+                             confirm: model.isDone ? nil : confirm, cancel: close)
         }
         .frame(width: 580)
-        .task { await model.load() }
-        .confirmationDialog("Delete the profile data?", isPresented: $model.isAskingToDeleteData) {
-            Button("Delete Data", role: .destructive, action: removeWithData)
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Logins, history and bookmarks of the listed profiles go to the Trash. What the Trash does not take "
-                + "is deleted for good. Nothing brings the data back once the Trash is empty.")
+        .task { await model.showPlan() }
+    }
+
+    private var confirm: SheetButtonsView.Confirm {
+        SheetButtonsView.Confirm(title: model.buttonTitle, isDestructive: true, isAllowed: model.canRemove) {
+            Task { await model.remove() }
         }
     }
 
     @ViewBuilder
     private var choices: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if model.hasDataToDelete {
+            if model.hasDataToDelete || model.wantsToDeleteData {
                 Toggle("Also delete the profile data", isOn: deletesData)
                 Text("It holds logins, history and bookmarks. It is kept unless you turn this on.")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+            if model.plan?.deletesData == true {
+                TextField("Type \"\(RemovalModel.wordThatDeletesData)\" to delete the data", text: $model.typedWord)
+                    .textFieldStyle(.roundedBorder)
+                    .autocorrectionDisabled()
+                Text("The data goes to the Trash. What the Trash does not take is deleted for good. "
+                    + "Nothing brings it back once the Trash is empty.")
                     .font(.callout).foregroundStyle(.secondary)
             }
             if model.plan?.needsWordThatAnotherBrowserIsTheDefault == true {
@@ -59,20 +67,12 @@ struct RemovalSheet: View {
     }
 
     private var deletesData: Binding<Bool> {
-        Binding(get: { model.deletesData }, set: { wanted in Task { await model.load(deletingData: wanted) } })
+        Binding(get: { model.wantsToDeleteData }, set: { wanted in Task { await model.showPlan(deletingData: wanted) } })
     }
 
     private func close() {
         let isDone = model.isDone
         dismiss()
         if isDone { Task { await onDone() } }
-    }
-
-    private func remove() {
-        Task { await model.remove() }
-    }
-
-    private func removeWithData() {
-        Task { await model.removeAfterTheUserConfirmedDeletingTheData() }
     }
 }

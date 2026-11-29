@@ -49,7 +49,7 @@ Run `psplit autoupdate on` again after you get a new `psplit`. `psplit profile r
 
 `psplit autoupdate status` says if the daily run is on, and how the last check went. It also lists installed parts that differ from the `psplit` you run.
 
-`psplit autoupdate off` stops the daily run. It removes the `bin` folder, the status files, the `notices` folder and the temp folder. The master and `update.log` stay.
+`psplit autoupdate off` stops the daily run. It changes nothing while an update runs. It removes the `bin` folder, the status files, the `notices` folder and the temp folder. The master and `update.log` stay.
 
 The `notices` folder holds the marks for message boxes already shown. Without it a message box can appear once more.
 

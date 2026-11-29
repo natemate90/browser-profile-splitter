@@ -1,13 +1,13 @@
 import SwiftUI
 
-struct UpdateProgress: View {
+struct UpdateProgressView: View {
     @ObservedObject var activity: Activity
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 bar
-                Button("Cancel") { activity.cancel() }
+                Button("Cancel", action: activity.stopWork)
             }
             Text(activity.step ?? "Starting…").font(.callout).foregroundStyle(.secondary).lineLimit(2)
         }

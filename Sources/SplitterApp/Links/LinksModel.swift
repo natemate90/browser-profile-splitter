@@ -1,5 +1,5 @@
-import Foundation
 import SplitterCore
+import SwiftUI
 
 @MainActor
 final class LinksModel: ObservableObject {
@@ -14,14 +14,16 @@ final class LinksModel: ObservableObject {
 
     @Published private(set) var state: RouterState?
     @Published private(set) var settings = Settings()
+    @Published var selectedInOrder: String?
     @Published var isAskingWhetherAnotherBrowserIsTheDefault = false
     @Published var notice: String?
 
-    let core: Core
-    let activity = Activity()
+    let activity: Activity
+    private let services: Services
 
-    init(core: Core) {
-        self.core = core
+    init(services: Services, longWork: LongWork) {
+        self.services = services
+        activity = Activity(longWork: longWork)
     }
 
     var isInstalled: Bool { state?.isInstalled ?? false }
@@ -47,6 +49,12 @@ final class LinksModel: ObservableObject {
         return Set(usual).union([settings.switcherSeconds]).sorted()
     }
 
+    var defaultProfileChoices: [String] {
+        let known = settings.order.map(\.text)
+        let stored = [settings.defaultProfile?.text].compactMap { $0 }
+        return known + stored.filter { !known.contains($0) }
+    }
+
     static func switcherText(for seconds: Double) -> String {
         switch seconds {
         case 0: return "Off"
@@ -56,17 +64,14 @@ final class LinksModel: ObservableObject {
     }
 
     func refresh() async {
-        let core = core
-        let result = await Background.result { () -> (RouterState, Settings) in
-            let router = core.router { _ in }
-            let profiles = try core.profiles { _ in }.list().filter(\.isComplete).map(\.name)
-            return (try router.state(comparedWith: core.shipped.linkRouter),
+        let services = services
+        let found = await activity.read { () -> (RouterState, Settings) in
+            let router = services.router { _ in }
+            let profiles = try services.profiles { _ in }.list().filter(\.isComplete).map(\.name)
+            return (try router.state(comparedWith: services.shipped.linkRouter),
                     LinksModel.settings(stored: router.settings, profiles: profiles))
         }
-        switch result {
-        case .success(let found): (state, settings) = found
-        case .failure(let error): activity.problem = PlainText.sentence(error)
-        }
+        if let found { (state, settings) = found }
     }
 
     func setInstalled(_ shouldBeInstalled: Bool) async {
@@ -85,8 +90,10 @@ final class LinksModel: ObservableObject {
     }
 
     func makeDefaultBrowser() async {
-        let core = core
-        _ = await activity.run { messages, _ in try core.router(messages).askToBeTheDefaultBrowser() }
+        let services = services
+        _ = await activity.run("Asking macOS for the default browser") { messages, _ in
+            try services.router(messages).askToBeTheDefaultBrowser()
+        }
         await refresh()
     }
 
@@ -96,14 +103,22 @@ final class LinksModel: ObservableObject {
 
     func moveProfiles(from offsets: IndexSet, to destination: Int) async {
         var order = settings.order
-        let moved = offsets.map { order[$0] }
-        let before = offsets.filter { $0 < destination }.count
-        order.remove(atOffsets: offsets)
-        order.insert(contentsOf: moved, at: destination - before)
+        order.move(fromOffsets: offsets, toOffset: destination)
         await store { try $0.setProfileOrder(order) }
     }
 
-    func setDefaultProfile(_ profile: ProfileName?) async {
+    func canMove(_ name: String?, by step: Int) -> Bool {
+        guard let index = settings.order.firstIndex(where: { $0.text == name }) else { return false }
+        return settings.order.indices.contains(index + step)
+    }
+
+    func move(_ name: String?, by step: Int) async {
+        guard canMove(name, by: step), let index = settings.order.firstIndex(where: { $0.text == name }) else { return }
+        await moveProfiles(from: IndexSet(integer: index), to: step > 0 ? index + step + 1 : index + step)
+    }
+
+    func setDefaultProfile(named name: String?) async {
+        let profile = name.flatMap { ProfileName($0) }
         await store { try $0.setDefaultProfile(profile) }
     }
 
@@ -115,8 +130,10 @@ final class LinksModel: ObservableObject {
     }
 
     private func install() async {
-        let core = core
-        let done = await activity.run { messages, _ in try core.router(messages).turnOn(installing: core.shipped.linkRouter) }
+        let services = services
+        let done = await activity.run("Installing the link router") { messages, _ in
+            try services.router(messages).turnOn(installing: services.shipped.linkRouter)
+        }
         if let done {
             notice = LinksModel.stepsAfterInstalling
                 + (done.isRegistered ? "" : " macOS could not register the router. Open it once from Finder.")
@@ -125,17 +142,20 @@ final class LinksModel: ObservableObject {
     }
 
     private func remove(userSaysAnotherBrowserIsTheDefault hasTheWord: Bool) async {
-        let core = core
-        let done = await activity.run { messages, _ in
-            try core.router(messages).turnOff(userSaysAnotherBrowserIsTheDefault: hasTheWord)
+        let services = services
+        let done = await activity.run("Removing the link router") { messages, _ in
+            try services.router(messages).turnOff(userSaysAnotherBrowserIsTheDefault: hasTheWord)
         }
         if done != nil { notice = "The link router is removed. Its settings and the click log are kept." }
         await refresh()
     }
 
     private func store(_ change: @escaping (RouterSettings) throws -> Void) async {
-        let core = core
-        _ = await activity.run { messages, _ in try change(core.router(messages).settings) }
+        let services = services
+        _ = await activity.run("Storing the link settings") { messages, _ in
+            try change(services.router(messages).settings)
+            return true
+        }
         await refresh()
     }
 }

@@ -1,11 +1,12 @@
 import Foundation
+import SplitterCore
 
 enum PlainText {
+    static let wordsThatStartSmall = ["macOS", "psplit"]
+
     static func sentence(_ error: Error) -> String {
         sentence(error.localizedDescription)
     }
-
-    static let wordsThatStartSmall = ["macOS", "psplit"]
 
     static func sentence(_ text: String) -> String {
         guard !wordsThatStartSmall.contains(where: text.hasPrefix) else { return text }
@@ -18,5 +19,13 @@ enum PlainText {
 
     static func size(_ bytes: Int64?) -> String {
         bytes.map { ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) } ?? "size unknown"
+    }
+
+    static func brave(_ appVersion: String) -> String {
+        "Brave \(Brave.shortVersion(ofAppVersion: appVersion))"
+    }
+
+    static func counted(_ count: Int, _ one: String, _ many: String) -> String {
+        "\(count) \(count == 1 ? one : many)"
     }
 }

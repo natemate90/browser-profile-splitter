@@ -3,22 +3,30 @@ import SplitterCore
 
 @MainActor
 final class UpdatesModel: ObservableObject {
+    static let stopped = "The update was stopped before it finished."
+    static let schedule = "at \(Updates.dailyRunTime) each day and at login"
+    static let noticeAfterTurningOn = "The daily check is on. It runs \(schedule), and a first check runs now. "
+        + "macOS shows a \"background item added\" notice for psplit. That is expected."
+
     @Published private(set) var state: UpdatesState?
     @Published private(set) var outcome: String?
     @Published var notice: String?
 
-    let core: Core
-    let activity = Activity()
-    let dailyCheck = Activity()
+    let activity: Activity
+    let dailyCheck: Activity
+    private let services: Services
 
-    init(core: Core) {
-        self.core = core
+    init(services: Services, longWork: LongWork) {
+        self.services = services
+        activity = Activity(longWork: longWork)
+        dailyCheck = Activity(longWork: longWork)
     }
 
     var hasBrave: Bool { state?.masterVersion != nil }
-    var dailyCheckIsOn: Bool { state.map { $0.jobIsLoaded && $0.installedUpdater != nil } ?? false }
-    var installedText: String { state?.masterVersion.map { "Brave \($0)" } ?? "Not fetched yet" }
-    var latestText: String { state?.latestVersion.map { "Brave \($0)" } ?? "Not known yet" }
+    var dailyCheckIsOn: Bool { state?.dailyCheck == .on }
+    var fetchedText: String { state?.masterVersion.map(PlainText.brave) ?? "Not fetched yet" }
+    var fetchedDetail: String { state?.masterVersion.map { "App version \($0)" } ?? "" }
+    var latestText: String { state?.latestVersion.map(PlainText.brave) ?? "Not known yet" }
 
     var lastCheckText: String {
         guard let state, let time = state.lastCheck, let result = state.lastResult else { return "Never" }
@@ -31,18 +39,17 @@ final class UpdatesModel: ObservableObject {
     }
 
     var dailyCheckProblem: String? {
-        guard let state, state.jobIsLoaded != (state.installedUpdater != nil) else { return nil }
-        return state.jobIsLoaded
-            ? "The daily check is loaded, but its program is missing. Turn it on again."
-            : "The daily check is installed, but macOS has not loaded it. Turn it on again."
+        switch state?.dailyCheck {
+        case .loadedWithoutItsProgram?: return "The daily check is loaded, but its program is missing. Turn it on again."
+        case .installedButNotLoaded?: return "The daily check is installed, but macOS has not loaded it. Turn it on again."
+        case .on?, .off?, nil: return nil
+        }
     }
 
     func refresh() async {
-        let core = core
-        switch await Background.result(of: { try core.updates { _ in }.state(comparedWith: nil) }) {
-        case .success(let found): state = found
-        case .failure(let error): activity.problem = PlainText.sentence(error)
-        }
+        let services = services
+        let found = await activity.read { try services.updates { _ in }.state(comparedWith: nil) }
+        if let found { state = found }
     }
 
     func checkNow() async {
@@ -53,24 +60,25 @@ final class UpdatesModel: ObservableObject {
         await run(checkOnly: false)
     }
 
-    func cancel() {
-        activity.cancel()
+    func stop() {
+        activity.stopWork()
     }
 
     func setDailyCheck(_ shouldBeOn: Bool) async {
-        let core = core
+        let services = services
         if shouldBeOn {
-            let done = await dailyCheck.run { messages, _ in try core.updates(messages).turnOn(installing: core.shipped) }
+            let done = await dailyCheck.run("Turning the daily check on") { messages, _ in
+                try services.updates(messages).turnOn(installing: services.shipped)
+            }
             if done != nil { notice = UpdatesModel.noticeAfterTurningOn }
         } else {
-            let done = await dailyCheck.run { messages, _ in try core.updates(messages).turnOff() }
+            let done = await dailyCheck.run("Turning the daily check off") { messages, _ in
+                try services.updates(messages).turnOff()
+            }
             if let done { notice = UpdatesModel.notice(after: done) }
         }
         await refresh()
     }
-
-    static let noticeAfterTurningOn = "The daily check is on. It runs at 11:17 each day and at login, and a first "
-        + "check runs now. macOS shows a \"background item added\" notice for psplit. That is expected."
 
     static func notice(after done: UpdatesTurnedOff) -> String {
         let left = done.notRemoved.map { "Could not remove \(PlainText.path($0))." }
@@ -80,11 +88,11 @@ final class UpdatesModel: ObservableObject {
     static func sentence(for outcome: UpdateOutcome) -> String {
         switch outcome {
         case .updated(let version):
-            return "Brave \(version) was fetched and checked. Each profile takes it at its next start."
+            return "\(PlainText.brave(version)) was fetched and checked. Each profile takes it at its next start."
         case .nothingToDo(let master):
-            return master.map { "Brave \($0) is the latest version." } ?? "There is nothing to do."
+            return master.map { "\(PlainText.brave($0)) is the latest version." } ?? "There is nothing to do."
         case .updateAvailable(let version):
-            return "Brave \(version) is available. Click \"Update Now\" to fetch it."
+            return "\(PlainText.brave(version)) is available. Click \"Update Now\" to fetch it."
         case .anotherRunIsInProgress:
             return "Another update is running. Try again in a moment."
         case .failed(let failure):
@@ -93,16 +101,14 @@ final class UpdatesModel: ObservableObject {
     }
 
     private func run(checkOnly: Bool) async {
-        let core = core
+        let services = services
         outcome = nil
-        let ended = await activity.run { messages, stop in
-            core.updates(messages).updateNow(checkOnly: checkOnly, stop: stop)
+        let ended = await activity.run(checkOnly ? "Checking for a new Brave" : "Updating Brave") { messages, stop in
+            let ended = services.updates(messages).updateNow(checkOnly: checkOnly, stop: stop)
+            if case .failed(let failure) = ended { throw PlainProblem(failure.sentence) }
+            return ended
         }
-        if case .failed(let failure)? = ended {
-            activity.fail(failure.sentence)
-        } else {
-            outcome = ended.map(UpdatesModel.sentence)
-        }
+        outcome = ended.map(UpdatesModel.sentence) ?? (activity.wasStopped ? UpdatesModel.stopped : nil)
         await refresh()
     }
 }

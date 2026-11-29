@@ -2,7 +2,7 @@ import Foundation
 import SplitterCore
 
 @MainActor
-final class NewProfileModel: ObservableObject {
+final class NewProfileModel: ObservableObject, Identifiable {
     static let usualColour = IconColour(red: 0.2, green: 0.4, blue: 0.8)
 
     @Published var name = ""
@@ -14,13 +14,14 @@ final class NewProfileModel: ObservableObject {
     @Published private(set) var nameProblem: String?
     @Published private(set) var checkedName: String?
 
-    let core: Core
     let logoPicker: LogoPickerModel
-    let activity = Activity()
+    let activity: Activity
+    private let services: Services
 
-    init(core: Core) {
-        self.core = core
-        logoPicker = LogoPickerModel(core: core)
+    init(services: Services, longWork: LongWork) {
+        self.services = services
+        logoPicker = LogoPickerModel(services: services)
+        activity = Activity(longWork: longWork)
     }
 
     var profileName: ProfileName? { ProfileName(name) }
@@ -51,18 +52,13 @@ final class NewProfileModel: ObservableObject {
             nameProblem = "The \(ProfileName.rule)"
             return
         }
-        let profiles = core.profiles { _ in }
-        let result = await Background.result { () -> (kept: URL?, logo: URL?) in
-            let kept = try profiles.dataKeptWithoutProfile(named: profile)
-            try profiles.requireNoProfile(named: profile, usingExistingData: kept != nil)
-            return (kept, try profiles.storedLogo(of: profile))
-        }
-        guard typed == name else { return }
-        switch result {
-        case .success(let found):
-            keptData = found.kept
-            storedLogo = found.logo
-        case .failure(let error):
+        let services = services
+        do {
+            let facts = try await Blocking.run { try NewProfileModel.facts(about: profile, services) }
+            guard typed == name else { return }
+            (keptData, storedLogo) = facts
+        } catch {
+            guard typed == name else { return }
             nameProblem = PlainText.sentence(error)
         }
         checkedName = typed
@@ -70,10 +66,18 @@ final class NewProfileModel: ObservableObject {
 
     func add() async -> AddedProfile? {
         guard let request else { return nil }
-        let core = core
-        return await activity.run { messages, _ in
-            try core.profiles(messages).add(request, launcher: core.shipped.launcher)
+        let services = services
+        return await activity.run("Adding Brave \(request.name.text)") { messages, _ in
+            try services.profiles(messages).add(request, launcher: services.shipped.launcher)
         }
+    }
+
+    private nonisolated static func facts(about profile: ProfileName,
+                                          _ services: Services) throws -> (kept: URL?, logo: URL?) {
+        let profiles = services.profiles { _ in }
+        let kept = try profiles.dataKeptWithoutProfile(named: profile)
+        try profiles.requireNoProfile(named: profile, usingExistingData: kept != nil)
+        return (kept, try profiles.storedLogo(of: profile))
     }
 
     private func forgetLastCheck() {

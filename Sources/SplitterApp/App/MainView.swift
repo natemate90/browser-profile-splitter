@@ -2,6 +2,7 @@ import SwiftUI
 
 struct MainView: View {
     @ObservedObject var model: AppModel
+    @ObservedObject var longWork: LongWork
 
     var body: some View {
         NavigationSplitView {
@@ -11,8 +12,9 @@ struct MainView: View {
             .navigationSplitViewColumnWidth(min: 160, ideal: 180, max: 220)
         } detail: {
             VStack(spacing: 0) {
-                InstalledPartsBanner(model: model.installedParts)
+                InstalledPartsBarView(model: model.installedParts, longWork: longWork)
                 detail(of: model.pane ?? .profiles)
+                if let running = longWork.running { runningBar(running) }
             }
             .navigationTitle((model.pane ?? .profiles).title)
         }
@@ -21,10 +23,26 @@ struct MainView: View {
     @ViewBuilder
     private func detail(of pane: Pane) -> some View {
         switch pane {
-        case .profiles: ProfilesView(model: model.profiles, afterChange: model.refresh)
-        case .links: LinksView(model: model.links)
-        case .updates: UpdatesView(model: model.updates)
-        case .advanced: AdvancedView(core: model.core, afterUninstall: model.showWelcomeAgain)
+        case .profiles:
+            ProfilesView(model: model.profiles, longWork: longWork, onAdded: model.profileWasAdded,
+                         afterChange: model.refresh)
+        case .links:
+            LinksView(model: model.links, longWork: longWork)
+        case .updates:
+            UpdatesView(model: model.updates, longWork: longWork)
+        case .advanced:
+            AdvancedView(services: model.services, longWork: longWork, afterUninstall: model.showWelcomeAgain)
         }
+    }
+
+    private func runningBar(_ running: String) -> some View {
+        HStack(spacing: 8) {
+            ProgressView().controlSize(.small)
+            Text("\(running)… Other changes wait until it has finished.").font(.callout).foregroundStyle(.secondary)
+            Spacer()
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .background(.quaternary.opacity(0.5))
     }
 }

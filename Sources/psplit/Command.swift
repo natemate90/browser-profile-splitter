@@ -33,7 +33,7 @@ enum Command: Equatable {
 
         update           Ask Brave for the latest version, download it, check it and make it the master.
         update --check   Say what an update would do. Nothing is changed.
-        autoupdate on    Run "psplit update" each day at 11:17 and at login.
+        autoupdate on    Run "psplit update" each day at \(Updates.dailyRunTime) and at login.
                          It copies psplit, Launcher and LinkRouter to the BraveProfiles folder,
                          so the daily run needs no build folder.
                          It gives every launcher the current Launcher program. Run it again after you get a new psplit.

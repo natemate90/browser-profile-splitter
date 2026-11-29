@@ -2,6 +2,7 @@ NAME := Browser Profile Splitter
 BUILT := .build/release
 APP := dist/$(NAME).app
 PROGRAMS := $(APP)/Contents/MacOS
+HELPERS := $(APP)/Contents/Helpers
 RESOURCES := $(APP)/Contents/Resources
 PLIST := $(APP)/Contents/Info.plist
 ICON := packaging/AppIcon.icns
@@ -22,14 +23,15 @@ test:
 app: build
 	test -n "$(VERSION)"
 	rm -rf "$(APP)"
-	mkdir -p "$(PROGRAMS)" "$(RESOURCES)"
+	mkdir -p "$(PROGRAMS)" "$(HELPERS)" "$(RESOURCES)"
 	cp "$(BUILT)/SplitterApp" "$(PROGRAMS)/$(NAME)"
-	cp "$(BUILT)/psplit" "$(BUILT)/Launcher" "$(BUILT)/LinkRouter" "$(PROGRAMS)/"
+	cp "$(BUILT)/psplit" "$(BUILT)/Launcher" "$(BUILT)/LinkRouter" "$(HELPERS)/"
 	cp packaging/Info.plist "$(PLIST)"
 	plutil -replace CFBundleShortVersionString -string "$(VERSION)" "$(PLIST)"
 	plutil -replace CFBundleVersion -string "$(VERSION)" "$(PLIST)"
 	if [ -f "$(ICON)" ]; then cp "$(ICON)" "$(RESOURCES)/AppIcon.icns"; fi
-	codesign --force --sign - "$(PROGRAMS)/psplit" "$(PROGRAMS)/Launcher" "$(PROGRAMS)/LinkRouter"
+	if [ -f "$(ICON)" ]; then plutil -insert CFBundleIconFile -string AppIcon "$(PLIST)"; fi
+	codesign --force --sign - "$(HELPERS)/psplit" "$(HELPERS)/Launcher" "$(HELPERS)/LinkRouter"
 	codesign --force --sign - "$(APP)"
 	codesign --verify --strict "$(APP)"
 

@@ -1,0 +1,60 @@
+import SwiftUI
+
+struct AppCommands: Commands {
+    @ObservedObject var model: AppModel
+    @ObservedObject private var profiles: ProfilesModel
+    @ObservedObject private var longWork: LongWork
+
+    init(model: AppModel) {
+        self.model = model
+        profiles = model.profiles
+        longWork = model.longWork
+    }
+
+    private var selected: ProfileItem? {
+        model.showsMainWindow && model.pane == .profiles ? profiles.selected : nil
+    }
+
+    var body: some Commands {
+        CommandGroup(replacing: .appInfo) {
+            Button("About \(AppName.text)", action: AboutPanel.show)
+            Button("Check for Updates…") {
+                Task { await model.checkForUpdates() }
+            }
+            .disabled(longWork.isRunning)
+        }
+        CommandGroup(replacing: .newItem) {
+            Button("New Profile…", action: model.startAddingProfile)
+                .keyboardShortcut("n")
+        }
+        CommandMenu("Profile") {
+            Button("Open") {
+                if let selected { Task { await profiles.open(selected) } }
+            }
+            .keyboardShortcut("o")
+            .disabled(selected?.canOpen != true || longWork.isRunning)
+            Button("Change Icon…") {
+                if let selected { profiles.startChangingIcon(of: selected) }
+            }
+            .keyboardShortcut("i")
+            .disabled(selected?.canChangeIcon != true)
+            Divider()
+            Button("Remove…") {
+                if let selected { profiles.startRemoving(selected) }
+            }
+            .keyboardShortcut(.delete)
+            .disabled(selected == nil)
+        }
+        CommandGroup(after: .toolbar) {
+            Button("Refresh") {
+                Task { await model.refresh() }
+            }
+            .keyboardShortcut("r")
+        }
+        CommandGroup(replacing: .help) {
+            if let manual = AppName.manual {
+                Link("\(AppName.text) Manual", destination: manual)
+            }
+        }
+    }
+}

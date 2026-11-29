@@ -3,7 +3,7 @@ import SplitterCore
 
 struct AutoupdateRunner {
     let updates: Updates
-    let programs: BuiltPrograms
+    let programs: ShippedPrograms
     let console: Console
 
     func run(_ command: AutoupdateCommand) throws {
@@ -15,7 +15,7 @@ struct AutoupdateRunner {
     }
 
     private func turnOn() throws {
-        let done = try updates.turnOn(installing: programs.shipped)
+        let done = try updates.turnOn(installing: programs)
         done.programs.forEach { console.line("Installed: \($0.path)") }
         done.launchers.renewed.forEach { console.line("Gave the new Launcher program to: \($0.path)") }
         done.launchers.leftAlone.forEach { console.line("Left alone, not a launcher made by the installer: \($0.path)") }
@@ -25,7 +25,7 @@ struct AutoupdateRunner {
         if let script = done.bashUpdaterLeftBehind {
             console.warning("Could not remove the old script \(script.path). You can delete it by hand.")
         }
-        console.line("Installed the daily run. It checks at 11:17 each day and at login.")
+        console.line("Installed the daily run. It checks at \(Updates.dailyRunTime) each day and at login.")
         console.line("macOS shows a \"background item added\" notice for psplit. That is expected.")
         console.line("A first check is running now. Its result goes to \(done.statusFile.path)")
     }
@@ -43,7 +43,7 @@ struct AutoupdateRunner {
     }
 
     private func showState() throws {
-        let state = try updates.state(comparedWith: programs.shipped)
+        let state = try updates.state(comparedWith: programs)
         console.line("Daily run: \(jobText(state))")
         console.line("Last check: \(checkText(state))")
         console.line("Last success: \(state.lastSuccess.map(readable) ?? "never")")

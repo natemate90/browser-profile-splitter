@@ -177,9 +177,8 @@ import Testing
         defer { scene.remove() }
         try scene.write("an earlier psplit", to: locations.installedPsplit)
         var programs = InstalledPrograms(locations: locations)
-        programs.copy = { source, target in
+        programs.copy.write = { _, target, _ in
             try Data("damaged on the way".utf8).write(to: target)
-            _ = source
         }
         #expect(refusal { try programs.install(scene.shipped, at: scene.now) }
             == "the copy of \(scene.builtPsplit.path) does not match the original (SHA-256). Nothing was installed.")
@@ -300,8 +299,9 @@ import Testing
     @Test func aProgramBuiltLongAgoIsNotCalledInstalledLongAgo() throws {
         defer { scene.remove() }
         let builtLongAgo = scene.now.addingTimeInterval(-3_000_000)
-        try FileManager.default.setAttributes([.modificationDate: builtLongAgo], ofItemAtPath: scene.builtPsplit.path)
         _ = try Updates(mac: scene.mac).turnOn(installing: scene.shipped)
+        try FileManager.default.setAttributes([.modificationDate: builtLongAgo],
+                                              ofItemAtPath: locations.installedPsplit.path)
         #expect(Files.lastChange(of: locations.installedPsplit) == builtLongAgo)
         #expect(scene.text(of: locations.installTime) == "\(Int(scene.now.timeIntervalSince1970))\n")
         #expect(problem(after: 60) == nil)

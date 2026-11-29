@@ -12,6 +12,7 @@ On macOS 26 with Apple Silicon.
 - The daily background run installs and completes a check.
 - The link router delivers links to the profile used last.
 - The switcher panel appears, counts down and starts a profile that is not running.
+- `make dmg` builds the disk image, and [the app](app.md) opens and shows an existing setup. Seen on macOS 26.6.
 
 ## Seen to fail
 
@@ -24,7 +25,8 @@ A new profile copied from an existing profile folder could not read the browser'
 - The switcher's number keys, Escape and the pause under the pointer.
 - The one-command setup, `brave-profile-new.sh`, and the colour window.
 - Removing one profile, and the full uninstall.
-- [The app](app.md) and its disk image.
+- Adding, changing and removing a profile, updating, and uninstalling through [the app](app.md).
+- Opening a downloaded disk image of the app for the first time.
 - Any macOS version other than 26, and any Intel Mac.
 
 ## Tests
@@ -75,7 +77,9 @@ The other newer commands have only passed their tests. They have not been seen i
 
 The link router is now built from `Sources/LinkRouter`. `router/main.swift` is the older copy that `router/install.sh` still builds.
 
-[The app](app.md) is now built from `Sources/SplitterApp` with `make dmg`. It runs no scripts. It has only passed its tests.
+[The app](app.md) is now built from `Sources/SplitterApp` with `make dmg`. It runs no scripts.
+
+The app was opened on macOS 26.6. Its main window showed the existing profiles, and the Links, Updates and Advanced panes. Every change through the app has only passed its tests.
 
 ## Support the author
 

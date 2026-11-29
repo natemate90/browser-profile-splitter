@@ -7,6 +7,10 @@ struct SigningRequirement: Equatable {
 
 public enum Brave {
     public static let bundleIdentifier = "com.brave.Browser"
+
+    public static func shortVersion(ofAppVersion text: String) -> String {
+        BraveVersion(text)?.announcedAs ?? text
+    }
     static let teamIdentifier = "KL8N8XSYF4"
     static let appFileName = "Brave Browser.app"
     static let profileAppNameStart = "Brave "

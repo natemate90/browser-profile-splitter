@@ -5,13 +5,12 @@ import SplitterCore
 final class LogoPickerModel: ObservableObject {
     @Published var website = ""
     @Published private(set) var logo: Logo?
-    @Published private(set) var problem: String?
 
-    let core: Core
     let search = Activity()
+    private let services: Services
 
-    init(core: Core) {
-        self.core = core
+    init(services: Services) {
+        self.services = services
     }
 
     var canSearchWebsite: Bool {
@@ -21,7 +20,7 @@ final class LogoPickerModel: ObservableObject {
     func useFile(_ chosen: Result<URL, Error>) async {
         switch chosen {
         case .success(let file): await find(file.path)
-        case .failure(let error): problem = "That cannot be used. \(PlainText.sentence(error))"
+        case .failure(let error): search.refuse(LogoPickerModel.unusable(error))
         }
     }
 
@@ -29,27 +28,37 @@ final class LogoPickerModel: ObservableObject {
         await find(website.trimmingCharacters(in: .whitespaces))
     }
 
-    func cancelSearch() {
-        search.cancel()
+    func stopSearch() {
+        search.stopWork()
     }
 
     func forget() {
         logo = nil
-        problem = nil
+        search.dismissProblem()
     }
 
     private func find(_ source: String) async {
-        let core = core
-        forget()
-        let outcome = await search.run { messages, stop in try core.profiles(messages).findLogo(source, stop: stop) }
-        switch outcome {
-        case .found(let found)?:
-            logo = found
-        case .nothingSuitable(let reason)?:
-            problem = "No logo was found. \(PlainText.sentence(reason))"
-        case nil:
-            problem = search.problem.map { "That cannot be used. \($0)" }
-            search.problem = nil
+        let services = services
+        logo = nil
+        logo = await search.run("Looking for a logo") { messages, stop in
+            try LogoPickerModel.logo(from: source, with: services.profiles(messages), stop)
         }
+    }
+
+    private nonisolated static func logo(from source: String, with profiles: Profiles, _ stop: StopRequest) throws -> Logo {
+        let outcome: LogoSearchOutcome
+        do {
+            outcome = try profiles.findLogo(source, stop: stop)
+        } catch {
+            throw PlainProblem(unusable(error))
+        }
+        switch outcome {
+        case .found(let logo): return logo
+        case .nothingSuitable(let reason): throw PlainProblem("No logo was found. \(PlainText.sentence(reason))")
+        }
+    }
+
+    private nonisolated static func unusable(_ error: Error) -> String {
+        "That cannot be used. \(PlainText.sentence(error))"
     }
 }

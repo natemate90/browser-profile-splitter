@@ -3,7 +3,7 @@ import SplitterCore
 
 umask(0o077)
 let console = Console.ofThisProcess
-let programs = BuiltPrograms.ofThisProcess
+let programs = ShippedPrograms.ofThisProcess
 let program = Program(
     console: console, programs: programs,
     profiles: { Profiles(messages: console.show) }, updates: { Updates(messages: console.show) },

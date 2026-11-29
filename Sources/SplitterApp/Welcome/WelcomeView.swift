@@ -9,13 +9,16 @@ struct WelcomeView: View {
 
     @ObservedObject var model: AppModel
     @ObservedObject var updates: UpdatesModel
+    @ObservedObject var profiles: ProfilesModel
+    @ObservedObject var longWork: LongWork
     @ObservedObject private var activity: Activity
-    @State private var isAdding = false
 
-    init(model: AppModel, updates: UpdatesModel) {
+    init(model: AppModel) {
         self.model = model
-        self.updates = updates
-        activity = updates.activity
+        updates = model.updates
+        profiles = model.profiles
+        longWork = model.longWork
+        activity = model.updates.activity
     }
 
     var body: some View {
@@ -35,23 +38,19 @@ struct WelcomeView: View {
                 HStack {
                     Text("Choose a name and a colour. The new profile opens when it is ready.")
                     Spacer()
-                    Button("Add Profile…") { isAdding = true }.disabled(activity.isBusy)
+                    Button("New Profile…", action: profiles.startAdding)
                 }
                 .padding(4)
             }
             HStack {
                 Spacer()
-                Button("Skip") { model.showMainWindow() }
+                Button("Skip", action: model.showMainWindow)
             }
         }
         .padding(28)
         .frame(maxWidth: 640)
-        .sheet(isPresented: $isAdding) {
-            NewProfileSheet(core: model.core) { added, usedKeptData in
-                await model.profiles.noteAdded(added, usingKeptData: usedKeptData)
-                await model.refresh()
-                model.showMainWindow()
-            }
+        .sheet(item: $profiles.newProfile) { newProfile in
+            NewProfileSheetView(model: newProfile, longWork: longWork, onAdded: model.profileWasAdded)
         }
     }
 
@@ -59,17 +58,21 @@ struct WelcomeView: View {
     private var fetch: some View {
         VStack(alignment: .leading, spacing: 6) {
             if activity.isBusy {
-                UpdateProgress(activity: activity)
+                UpdateProgressView(activity: activity)
             } else {
                 HStack {
                     Text(updates.hasBrave
-                        ? "\(updates.installedText) is fetched and checked."
+                        ? "\(updates.fetchedText) is fetched and checked."
                         : "Brave comes from Brave's servers and is checked before use. This takes a few minutes.")
                     Spacer()
                     Button(updates.hasBrave ? "Check for a Newer One" : "Fetch Brave") {
                         Task { await updates.updateNow() }
                     }
+                    .disabled(longWork.isRunning)
                 }
+            }
+            if let outcome = updates.outcome {
+                Text(outcome).font(.callout).foregroundStyle(.secondary)
             }
             if let problem = activity.problem {
                 Text(problem).font(.callout).foregroundStyle(.red).textSelection(.enabled)

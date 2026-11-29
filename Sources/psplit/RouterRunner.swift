@@ -2,7 +2,7 @@ import SplitterCore
 
 struct RouterRunner {
     let router: RouterSetup
-    let programs: BuiltPrograms
+    let programs: ShippedPrograms
     let console: Console
 
     func run(_ command: RouterCommand) throws {

@@ -40,7 +40,7 @@ import Testing
     }
 
     @Test func theProgramsNextToPsplitAreFoundByTheirBuiltNames() {
-        let programs = BuiltPrograms(psplit: URL(fileURLWithPath: "/somewhere/bin/psplit"))
+        let programs = ShippedPrograms(shippedWith: URL(fileURLWithPath: "/somewhere/bin/psplit"))
         #expect(programs.launcher.path == "/somewhere/bin/Launcher")
         #expect(programs.linkRouter.path == "/somewhere/bin/LinkRouter")
     }
@@ -157,9 +157,9 @@ import Testing
     @Test func theInstalledPsplitCanInstallTheRouterFromItsOwnFolder() throws {
         defer { terminal.remove() }
         #expect(terminal.run("autoupdate", "on") == 0)
-        let installed = BuiltPrograms(psplit: locations.installedPsplit)
+        let installed = ShippedPrograms(shippedWith: locations.installedPsplit)
         #expect(installed.linkRouter == locations.installedLinkRouter && Files.isFile(installed.linkRouter))
-        #expect(installed.shipped.launcher == locations.installedLauncher)
+        #expect(installed.launcher == locations.installedLauncher)
     }
 
     @Test func statusSaysOnAfterTurningOnAndShowsAFailedCheck() throws {

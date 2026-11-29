@@ -11,6 +11,13 @@ public enum UpdateResult: Equatable {
     case couldNotReachBrave
 }
 
+public enum DailyCheckState: Equatable {
+    case off
+    case on
+    case loadedWithoutItsProgram
+    case installedButNotLoaded
+}
+
 public struct UpdatesState: Equatable {
     public let jobIsLoaded: Bool
     public let installedUpdater: UpdaterKind?
@@ -22,6 +29,15 @@ public struct UpdatesState: Equatable {
     public let masterVersion: String?
     public let installedProgramsThatDiffer: [URL]
     public let launchersThatDiffer: [URL]
+
+    public var dailyCheck: DailyCheckState {
+        switch (jobIsLoaded, installedUpdater != nil) {
+        case (true, true): return .on
+        case (false, false): return .off
+        case (true, false): return .loadedWithoutItsProgram
+        case (false, true): return .installedButNotLoaded
+        }
+    }
 
     public var installedPartsThatDiffer: [URL] { installedProgramsThatDiffer + launchersThatDiffer }
     public var installedPartsAreCurrent: Bool { installedPartsThatDiffer.isEmpty }

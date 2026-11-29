@@ -2,20 +2,23 @@ import SplitterCore
 import SwiftUI
 
 struct AdvancedView: View {
-    let core: Core
+    let services: Services
+    @ObservedObject var longWork: LongWork
     let afterUninstall: () async -> Void
     @State private var removal: RemovalModel?
 
     var body: some View {
         Form {
             Section("Where things are stored") {
-                LabeledContent("Profile apps and the link router", value: "~/Applications")
-                LabeledContent("Everything else", value: "~/Library/Application Support/BraveProfiles")
-                LabeledContent("The daily check", value: "~/Library/LaunchAgents/local.brave-profiles.update.plist")
+                LabeledContent("Profile apps and the link router", value: PlainText.path(services.places.profileAppsAndRouter))
+                LabeledContent("Everything else", value: PlainText.path(services.places.everythingElse))
+                LabeledContent("The daily check", value: PlainText.path(services.places.dailyCheck))
             }
             Section {
                 LabeledContent("Remove every profile app, the link router, the daily check and the fetched Brave") {
-                    Button("Uninstall Everything…") { removal = .ofEverything(core: core) }
+                    Button("Uninstall Everything…") {
+                        removal = RemovalModel(of: .everything, services: services, longWork: longWork)
+                    }
                 }
             } header: {
                 Text("Uninstall")
@@ -31,7 +34,7 @@ struct AdvancedView: View {
         }
         .formStyle(.grouped)
         .sheet(item: $removal) { removal in
-            RemovalSheet(model: removal, confirmTitle: "Uninstall", onDone: afterUninstall)
+            RemovalSheetView(model: removal, longWork: longWork, onDone: afterUninstall)
         }
     }
 }

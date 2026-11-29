@@ -1,52 +1,54 @@
-import SplitterCore
 import SwiftUI
 
 struct LinksView: View {
     static let rowHeight: CGFloat = 28
 
     @ObservedObject var model: LinksModel
+    @ObservedObject var longWork: LongWork
     @ObservedObject private var activity: Activity
 
-    init(model: LinksModel) {
+    init(model: LinksModel, longWork: LongWork) {
         self.model = model
+        self.longWork = longWork
         activity = model.activity
     }
 
     var body: some View {
         VStack(spacing: 0) {
-            Messages(activity: activity, notice: $model.notice)
+            ActivityMessagesView(activity: activity, notice: $model.notice)
             Form {
                 router
                 Group {
                     switcher
                     order
                 }
-                .disabled(!model.isInstalled || activity.isBusy)
+                .disabled(!model.isInstalled || longWork.isRunning)
             }
             .formStyle(.grouped)
         }
-        .confirmationDialog("Is another browser your default browser?",
-                            isPresented: $model.isAskingWhetherAnotherBrowserIsTheDefault) {
-            Button("Another Browser Is the Default. Remove the Router") {
+        .confirmationDialog("Remove the link router?", isPresented: $model.isAskingWhetherAnotherBrowserIsTheDefault) {
+            Button("Remove Router", role: .destructive) {
                 Task { await model.removeAfterTheUserSaidAnotherBrowserIsTheDefault() }
             }
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("macOS did not say which browser is the default. Check it in System Settings, under Desktop & Dock. "
-                + "The router must not be the default browser when it is removed.")
+                + "Only remove the router when another browser is the default there.")
         }
     }
 
     private var router: some View {
         Section {
-            Toggle("Open links with Brave Link Router", isOn: isInstalled).disabled(activity.isBusy)
+            Toggle("Open links with Brave Link Router", isOn: isInstalled)
+                .disabled(longWork.isRunning)
+                .help(longWork.reasonToWait ?? "")
             LabeledContent("Router", value: model.statusText)
             LabeledContent("Default browser") {
                 Text(model.defaultBrowserText)
                 Button("Make Default…") {
                     Task { await model.makeDefaultBrowser() }
                 }
-                .disabled(!model.isInstalled || model.isDefaultBrowser || activity.isBusy)
+                .disabled(!model.isInstalled || model.isDefaultBrowser || longWork.isRunning)
             }
         } footer: {
             Text("The router is a small app without a window. As the default browser, it passes each clicked link to "
@@ -63,7 +65,7 @@ struct LinksView: View {
             }
             Picker("Profile to start when none was used before", selection: defaultProfile) {
                 Text("None").tag(String?.none)
-                ForEach(defaultProfileChoices, id: \.self) { name in
+                ForEach(model.defaultProfileChoices, id: \.self) { name in
                     Text(name).tag(String?.some(name))
                 }
             }
@@ -76,26 +78,32 @@ struct LinksView: View {
 
     private var order: some View {
         Section {
-            List {
+            List(selection: $model.selectedInOrder) {
                 ForEach(model.settings.order, id: \.text) { profile in
-                    Label(profile.text, systemImage: "line.3.horizontal")
+                    Text(profile.text)
+                        .accessibilityAction(named: "Move Up") { move(profile.text, by: -1) }
+                        .accessibilityAction(named: "Move Down") { move(profile.text, by: 1) }
                 }
                 .onMove { offsets, destination in
                     Task { await model.moveProfiles(from: offsets, to: destination) }
                 }
             }
             .frame(height: LinksView.rowHeight * CGFloat(max(model.settings.order.count, 1)) + 12)
+            LabeledContent("Selected profile") {
+                Button("Move Up") { move(model.selectedInOrder, by: -1) }
+                    .disabled(!model.canMove(model.selectedInOrder, by: -1))
+                Button("Move Down") { move(model.selectedInOrder, by: 1) }
+                    .disabled(!model.canMove(model.selectedInOrder, by: 1))
+            }
         } header: {
             Text("Order in the switcher")
         } footer: {
-            Text("Drag a profile to move it. The first nine get a number key.")
+            Text("Drag a profile, or select it and use the buttons. The first nine get a number key.")
         }
     }
 
-    private var defaultProfileChoices: [String] {
-        let known = model.settings.order.map(\.text)
-        let stored = model.settings.defaultProfile.map(\.text)
-        return known + [stored].compactMap { $0 }.filter { !known.contains($0) }
+    private func move(_ name: String?, by step: Int) {
+        Task { await model.move(name, by: step) }
     }
 
     private var isInstalled: Binding<Bool> {
@@ -109,6 +117,6 @@ struct LinksView: View {
 
     private var defaultProfile: Binding<String?> {
         Binding(get: { model.settings.defaultProfile?.text },
-                set: { name in Task { await model.setDefaultProfile(name.flatMap { ProfileName($0) }) } })
+                set: { name in Task { await model.setDefaultProfile(named: name) } })
     }
 }

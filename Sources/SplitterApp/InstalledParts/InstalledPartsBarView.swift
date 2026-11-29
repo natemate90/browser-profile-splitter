@@ -1,28 +1,30 @@
 import SwiftUI
 
-struct InstalledPartsBanner: View {
+struct InstalledPartsBarView: View {
     @ObservedObject var model: InstalledPartsModel
+    @ObservedObject var longWork: LongWork
     @ObservedObject private var activity: Activity
 
-    init(model: InstalledPartsModel) {
+    init(model: InstalledPartsModel, longWork: LongWork) {
         self.model = model
+        self.longWork = longWork
         activity = model.activity
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Messages(activity: activity)
+            ActivityMessagesView(activity: activity)
             if model.needsUpdate {
                 HStack(spacing: 8) {
-                    Image(systemName: "arrow.down.app")
-                    Text("\(model.differing.all.count) installed part(s) differ from the ones in this app.")
-                        .help(model.differing.all.map(PlainText.path).joined(separator: "\n"))
+                    Image(systemName: "arrow.down.app").accessibilityHidden(true)
+                    Text(model.sentence).help(model.differing.map(PlainText.path).joined(separator: "\n"))
                     Spacer()
                     if activity.isBusy { ProgressView().controlSize(.small) }
                     Button("Update Installed Parts") {
                         Task { await model.update() }
                     }
-                    .disabled(activity.isBusy)
+                    .disabled(longWork.isRunning)
+                    .help(longWork.reasonToWait ?? "Replaces them with the copies in this app.")
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)

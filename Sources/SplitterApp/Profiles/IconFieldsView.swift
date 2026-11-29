@@ -1,7 +1,7 @@
 import SplitterCore
 import SwiftUI
 
-struct IconFields: View {
+struct IconFieldsView: View {
     @Binding var colour: IconColour
     @Binding var label: String
     let usualLabel: String

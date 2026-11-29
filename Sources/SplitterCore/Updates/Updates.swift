@@ -1,6 +1,8 @@
 import Foundation
 
 public struct Updates {
+    public static let dailyRunTime = String(format: "%02d:%02d", DailyJobFile.hour, DailyJobFile.minute)
+
     let mac: Mac
     let output: Output
 
