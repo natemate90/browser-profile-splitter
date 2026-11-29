@@ -42,7 +42,7 @@ import Testing
         defer { app.remove() }
         script.waitsUntilStopped = true
         let run = Task { await model.updateNow() }
-        #expect(await app.eventually { model.activity.warnings == ["Trying again in 5 seconds."] })
+        await app.until(model.activity.$warnings) { $0 == ["Trying again in 5 seconds."] }
         #expect(model.activity.isBusy && model.activity.fractionDownloaded == 0.25)
         #expect(app.longWork.running == "Updating Brave" && model.outcome == nil)
         model.stop()
@@ -57,7 +57,8 @@ import Testing
         script.waitsUntilStopped = true
         let links = LinksModel(services: app.services, longWork: app.longWork)
         let run = Task { await model.updateNow() }
-        #expect(await app.eventually { app.longWork.isRunning })
+        await script.started.wait()
+        #expect(app.longWork.running == "Updating Brave")
         await model.setDailyCheck(true)
         await model.checkNow()
         await links.setInstalled(true)
@@ -90,10 +91,10 @@ import Testing
             await activity.run("Counting") { messages, stop in
                 messages(.note("First step."))
                 messages(.note("Second step."))
-                try stop.pause(seconds: 10)
+                try stop.waitUntilRequested()
             }
         }
-        #expect(await app.eventually { activity.step == "Second step." })
+        await app.until(activity.$step) { $0 == "Second step." }
         #expect(await activity.run("Counting again") { _, _ in 1 } == nil)
         #expect(activity.problem == "Counting is still running. Wait until it has finished.")
         #expect(await Activity(longWork: LongWork()).run("Elsewhere") { _, _ in 2 } == 2)

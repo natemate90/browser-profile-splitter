@@ -56,7 +56,7 @@ import Testing
         let model = NewProfileModel(services: app.services, longWork: app.longWork)
         model.name = "Work"
         let slowCheck = Task { await model.checkName() }
-        #expect(await app.eventually { held.isWaiting })
+        await held.isHeld.wait()
         await type("Personal", into: model)
         #expect(model.checkedName == "Personal" && model.nameProblem == nil && model.canAdd)
         held.release()
@@ -163,7 +163,7 @@ import Testing
         let picker = LogoPickerModel(services: app.services)
         picker.website = "example.com"
         let search = Task { await picker.searchWebsite() }
-        #expect(await app.eventually { site.wasAsked })
+        await site.wasAsked.wait()
         #expect(picker.search.isBusy && !picker.canSearchWebsite)
         picker.stopSearch()
         await search.value

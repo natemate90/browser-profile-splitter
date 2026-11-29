@@ -1,24 +1,19 @@
 import Foundation
 
 final class HeldCall {
+    let isHeld = Signal()
     private let lock = NSLock()
     private let released = DispatchSemaphore(value: 0)
     private var holdsTheNextCall = true
-    private var someoneWaits = false
-
-    var isWaiting: Bool {
-        lock.lock()
-        defer { lock.unlock() }
-        return someoneWaits
-    }
 
     func waitIfFirst() {
         lock.lock()
-        let isHeld = holdsTheNextCall
+        let isFirst = holdsTheNextCall
         holdsTheNextCall = false
-        someoneWaits = someoneWaits || isHeld
         lock.unlock()
-        if isHeld { released.wait() }
+        guard isFirst else { return }
+        isHeld.fire()
+        released.wait()
     }
 
     func release() {

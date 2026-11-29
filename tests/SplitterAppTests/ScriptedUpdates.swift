@@ -5,12 +5,22 @@ import Foundation
 
 final class ScriptedUpdates: UpdateService {
     final class Script {
+        let started = Signal()
         var outcome = UpdateOutcome.updated(to: "159.1.101.5")
         var waitsUntilStopped = false
-        private(set) var checkOnlyAsked: [Bool] = []
+        private let lock = NSLock()
+        private var asked: [Bool] = []
+
+        var checkOnlyAsked: [Bool] {
+            lock.lock()
+            defer { lock.unlock() }
+            return asked
+        }
 
         fileprivate func note(checkOnly: Bool) {
-            checkOnlyAsked.append(checkOnly)
+            lock.lock()
+            asked.append(checkOnly)
+            lock.unlock()
         }
     }
 
@@ -41,12 +51,9 @@ final class ScriptedUpdates: UpdateService {
         messages(.note("Downloading Brave."))
         messages(.downloaded(bytes: 50, of: 200))
         messages(.warning("Trying again in 5 seconds."))
+        script.started.fire()
         guard script.waitsUntilStopped else { return script.outcome }
-        do {
-            try stop.pause(seconds: 10)
-            return .failed(.failed("the test was not stopped."))
-        } catch {
-            return .failed(.stopped)
-        }
+        try? stop.waitUntilRequested()
+        return .failed(.stopped)
     }
 }

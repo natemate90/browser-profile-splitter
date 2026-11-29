@@ -27,13 +27,13 @@ final class Activity: ObservableObject {
         let stop = begin()
         defer { end() }
         let (messages, sink) = AsyncStream<OperationMessage>.makeStream()
-        let job = Task.detached(priority: .userInitiated) { () throws -> Outcome in
+        async let outcome = Blocking.run { () throws -> Outcome in
             defer { sink.finish() }
             return try work({ _ = sink.yield($0) }, stop)
         }
         for await message in messages { show(message) }
         do {
-            return try await job.value
+            return try await outcome
         } catch {
             problem = wasStopped ? nil : PlainText.sentence(error)
             return nil

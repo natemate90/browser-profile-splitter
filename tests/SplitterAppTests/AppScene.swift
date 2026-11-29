@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 @testable import SplitterApp
 @testable import SplitterCore
@@ -57,10 +58,16 @@ final class AppScene {
         return ProfileItem(summary: summary)
     }
 
-    func eventually(_ holds: () -> Bool) async -> Bool {
-        for _ in 0..<400 where !holds() {
-            try? await Task.sleep(nanoseconds: 5_000_000)
+    func until<Value>(_ values: Published<Value>.Publisher, _ holds: @escaping (Value) -> Bool) async {
+        var subscription: AnyCancellable?
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            var isDone = false
+            subscription = values.sink { value in
+                guard !isDone, holds(value) else { return }
+                isDone = true
+                continuation.resume()
+            }
         }
-        return holds()
+        subscription?.cancel()
     }
 }

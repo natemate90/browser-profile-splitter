@@ -161,7 +161,7 @@ import Testing
         app.beforeProfiles = held.waitIfFirst
         let model = RemovalModel(of: .profile(app.work), services: app.services, longWork: app.longWork)
         let slowPlan = Task { await model.showPlan(deletingData: false) }
-        #expect(await app.eventually { held.isWaiting })
+        await held.isHeld.wait()
         #expect(model.plan == nil && !model.canRemove)
         await model.showPlan(deletingData: true)
         #expect(model.wantsToDeleteData && model.plan?.deletesData == true)
