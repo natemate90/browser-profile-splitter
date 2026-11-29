@@ -14,7 +14,7 @@ struct CopyUpdater {
     private let files = FileManager.default
 
     func replaceCopy(of profile: ProfileName, withFirstUsableOf sources: [CopySource], at time: Date) -> Outcome {
-        guard let lock = UpdateLock.take(at: locations.copyUpdateLock, now: time) else { return .anotherUpdateRuns }
+        guard let lock = ProfileCopyLock.take(at: locations.profileCopyLock, now: time) else { return .anotherUpdateRuns }
         defer { lock.release() }
         removeLeftoverIncomingCopies(of: profile)
         let usable = sources.first { replaceCopy(of: profile, with: $0, at: time) }

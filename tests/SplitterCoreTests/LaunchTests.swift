@@ -123,7 +123,7 @@ import Testing
     @Test func startsTheCopyAsItIsWhileAnotherUpdateRuns() throws {
         defer { home.remove() }
         try makeMaster("159.1.101.5")
-        try FileManager.default.createDirectory(at: home.locations.copyUpdateLock, withIntermediateDirectories: false)
+        try FileManager.default.createDirectory(at: home.locations.profileCopyLock, withIntermediateDirectories: false)
         #expect(try launchAndShow().isEmpty)
         #expect(home.copyVersion(of: work) == "158.1.100.59")
         #expect(apps.starts.count == 1)
@@ -180,7 +180,7 @@ import Testing
     @Test func refreshStopsWhileAnotherUpdateRuns() throws {
         defer { home.remove() }
         try makeMaster("159.1.101.5")
-        try FileManager.default.createDirectory(at: home.locations.copyUpdateLock, withIntermediateDirectories: false)
+        try FileManager.default.createDirectory(at: home.locations.profileCopyLock, withIntermediateDirectories: false)
         #expect(stopMessage(.refreshCopyOnly) == "another update is running. Try again in a moment.")
     }
 
@@ -425,7 +425,7 @@ import Testing
 @Suite struct UpdateStatusTests {
     @Test func readsTheFirstValueOfEachKey() {
         let status = UpdateStatus(text: "last_result=failed\nlast_result=ok\nlast_error=team id.\nlast_check_epoch=1700000000\n")
-        #expect(status.result == "failed")
+        #expect(status.result == .failed)
         #expect(status.error == "team id.")
         #expect(status.lastCheck == 1_700_000_000)
         #expect(status.lastSuccess == 0)

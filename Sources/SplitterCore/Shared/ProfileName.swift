@@ -13,7 +13,12 @@ struct ProfileName: Equatable {
         self.text = text
     }
 
-    var appFileName: String { "Brave \(text).app" }
+    var appFileName: String { "\(Brave.profileAppNameStart)\(text).app" }
+
+    init?(appFileName: String) {
+        guard appFileName.hasPrefix(Brave.profileAppNameStart), appFileName.hasSuffix(".app") else { return nil }
+        self.init(String(appFileName.dropFirst(Brave.profileAppNameStart.count).dropLast(".app".count)))
+    }
 
     static func ofLauncher(executable: URL) throws -> ProfileName {
         let nameFile = executable

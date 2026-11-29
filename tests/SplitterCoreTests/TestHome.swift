@@ -84,12 +84,49 @@ struct TestHome {
 struct TeamFileVerifier: SignatureVerifier {
     var rejectsFreshCopies = false
 
-    func verifySignedByBrave(_ app: URL) throws {
-        let team = try? String(contentsOf: app.appendingPathComponent("Contents/team"), encoding: .utf8)
-        let isFreshCopy = app.lastPathComponent.hasPrefix(".incoming-")
-        guard team == Brave.teamIdentifier, !(rejectsFreshCopies && isFreshCopy) else {
+    func verify(_ code: URL, meeting requirement: SigningRequirement) throws {
+        if Files.isFile(code) {
+            return try verifyImage(code, meeting: requirement)
+        }
+        let isFreshCopy = code.lastPathComponent.hasPrefix(".incoming-")
+        let lacksNotarization = requirement == Brave.notarizedApp && isMarked(code, "not-notarized")
+        guard [Brave.developerIDApp, Brave.notarizedApp].contains(requirement), fact("team", of: code) == Brave.teamIdentifier,
+              !isMarked(code, "bad-signature"), !lacksNotarization, !(rejectsFreshCopies && isFreshCopy) else {
             throw Problem("the fake signature is not from Brave.")
         }
+    }
+
+    private func verifyImage(_ image: URL, meeting requirement: SigningRequirement) throws {
+        guard requirement == Brave.notarizedDiskImage, FakeImage.fact("team", of: image) == Brave.teamIdentifier,
+              FakeImage.fact("notarized", of: image) != "no" else {
+            throw Problem("the fake image signature is not from Brave.")
+        }
+    }
+
+    func signer(of code: URL) -> CodeSigner? {
+        if Files.isFile(code) {
+            return CodeSigner(team: FakeImage.fact("signer", of: code) ?? FakeImage.fact("team", of: code), identifier: "image")
+        }
+        return CodeSigner(team: fact("team", of: code), identifier: fact("identifier", of: code))
+    }
+
+    private func fact(_ name: String, of app: URL) -> String? {
+        try? String(contentsOf: app.appendingPathComponent("Contents/\(name)"), encoding: .utf8)
+    }
+
+    private func isMarked(_ app: URL, _ marker: String) -> Bool {
+        Files.isFile(app.appendingPathComponent("Contents/\(marker)"))
+    }
+}
+
+enum FakeImage {
+    static func content(holding fixture: String, team: String = Brave.teamIdentifier, extraFacts: [String] = []) -> Data {
+        Data((["image=\(fixture)", "team=\(team)"] + extraFacts).joined(separator: "\n").appending("\n").utf8)
+    }
+
+    static func fact(_ name: String, of image: URL) -> String? {
+        let lines = ((try? String(contentsOf: image, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init)
+        return lines.first { $0.hasPrefix(name + "=") }.map { String($0.dropFirst(name.count + 1)) }
     }
 }
 

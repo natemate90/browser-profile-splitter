@@ -15,6 +15,18 @@ enum Files {
         attributesWithoutFollowingLinks(of: place)?[.type] as? FileAttributeType == .typeDirectory
     }
 
+    static func isFileNotLink(_ place: URL) -> Bool {
+        attributesWithoutFollowingLinks(of: place)?[.type] as? FileAttributeType == .typeRegular
+    }
+
+    static func existsEvenAsLink(_ place: URL) -> Bool {
+        attributesWithoutFollowingLinks(of: place) != nil
+    }
+
+    static func size(of place: URL) -> Int? {
+        (attributesWithoutFollowingLinks(of: place)?[.size] as? NSNumber)?.intValue
+    }
+
     static func isOwnFolderNotLink(_ place: URL) -> Bool {
         let owner = attributesWithoutFollowingLinks(of: place)?[.ownerAccountID] as? NSNumber
         return isFolderNotLink(place) && owner?.uint32Value == getuid()

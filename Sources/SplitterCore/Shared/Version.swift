@@ -13,12 +13,7 @@ struct Version: Comparable, CustomStringConvertible {
     }
 
     static func ofApp(at app: URL) -> Version? {
-        let plist = app.appendingPathComponent("Contents/Info.plist")
-        guard let bytes = FileManager.default.contents(atPath: plist.path),
-              let content = try? PropertyListSerialization.propertyList(from: bytes, format: nil),
-              let facts = content as? [String: Any],
-              let text = facts["CFBundleShortVersionString"] as? String else { return nil }
-        return Version(text)
+        InfoPlist.text("CFBundleShortVersionString", ofApp: app).flatMap(Version.init)
     }
 
     static func isNewer(_ candidate: Version?, than current: Version?) -> Bool {

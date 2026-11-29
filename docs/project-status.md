@@ -51,7 +51,11 @@ Issues and pull requests are welcome at https://github.com/natemate90/browser-pr
 
 Your contribution is published under the project's [licence](disclaimer.md#licence). The author may decline any change.
 
-Planned: a single `psplit` command in place of the separate scripts. It does not exist yet.
+A rewrite in Swift is in progress on this branch. It will give one `psplit` command in place of the separate scripts.
+
+`psplit update` exists, but it is not yet the installed updater. The bash updater still does the daily run.
+
+`psplit update` has only passed its tests. It has not been seen in real use.
 
 ## Support the author
 

@@ -139,7 +139,7 @@ import Testing
         #expect(home.names(in: home.locations.appCopies) == ["Brave Work.app"])
         #expect(home.names(in: home.locations.retiredCopies).isEmpty)
         #expect(home.names(in: home.locations.master) == [Brave.appFileName])
-        #expect(!home.exists(home.locations.copyUpdateLock))
+        #expect(!home.exists(home.locations.profileCopyLock))
     }
 
     @Test func keepsTheOldCopyWhenTheSourceFailsItsCheck() throws {
@@ -254,29 +254,29 @@ import Testing
         try home.makeApp(at: master, version: "159.1.101.5")
         let leftover = home.locations.incomingCopy(of: work, madeByProcess: 1)
         try home.makeApp(at: leftover, version: "1.0")
-        try FileManager.default.createDirectory(at: home.locations.copyUpdateLock, withIntermediateDirectories: false)
+        try FileManager.default.createDirectory(at: home.locations.profileCopyLock, withIntermediateDirectories: false)
         #expect(replaceCopy(with: master) == .anotherUpdateRuns)
         #expect(home.copyVersion(of: work) == "158.1.100.59")
         #expect(home.exists(leftover))
     }
 }
 
-@Suite struct UpdateLockTests {
+@Suite struct ProfileCopyLockTests {
     @Test func onlyOneHolderAtATime() throws {
         let home = try TestHome()
         defer { home.remove() }
-        let lock = try #require(UpdateLock.take(at: home.locations.copyUpdateLock, now: home.now))
-        #expect(UpdateLock.take(at: home.locations.copyUpdateLock, now: home.now) == nil)
+        let lock = try #require(ProfileCopyLock.take(at: home.locations.profileCopyLock, now: home.now))
+        #expect(ProfileCopyLock.take(at: home.locations.profileCopyLock, now: home.now) == nil)
         lock.release()
-        #expect(UpdateLock.take(at: home.locations.copyUpdateLock, now: home.now) != nil)
+        #expect(ProfileCopyLock.take(at: home.locations.profileCopyLock, now: home.now) != nil)
     }
 
     @Test func aLockOlderThanTenMinutesIsTakenOver() throws {
         let home = try TestHome()
         defer { home.remove() }
-        #expect(UpdateLock.take(at: home.locations.copyUpdateLock, now: home.now) != nil)
-        #expect(UpdateLock.take(at: home.locations.copyUpdateLock, now: home.now.addingTimeInterval(599)) == nil)
-        #expect(UpdateLock.take(at: home.locations.copyUpdateLock, now: home.now.addingTimeInterval(700)) != nil)
+        #expect(ProfileCopyLock.take(at: home.locations.profileCopyLock, now: home.now) != nil)
+        #expect(ProfileCopyLock.take(at: home.locations.profileCopyLock, now: home.now.addingTimeInterval(599)) == nil)
+        #expect(ProfileCopyLock.take(at: home.locations.profileCopyLock, now: home.now.addingTimeInterval(700)) != nil)
     }
 }
 

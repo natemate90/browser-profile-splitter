@@ -38,7 +38,7 @@ struct UpdateWatch {
     }
 
     private func problem(in status: UpdateStatus) -> DailyNotice? {
-        if status.result == "failed" { return lastUpdateFailed(status) }
+        if status.result == .failed { return lastUpdateFailed(status) }
         if !updaterCanRun { return updaterMissing }
         if status.lastSuccess > 0 {
             return now - status.lastSuccess > UpdateWatch.threeDays ? noRecentSuccess(status) : nil
@@ -57,7 +57,7 @@ struct UpdateWatch {
 
     private func noRecentSuccess(_ status: UpdateStatus) -> DailyNotice {
         let summary = "No Brave update check has succeeded since \(status.lastSuccessText). Brave may be out of date."
-        let lastReason = status.result == "network" && !status.error.isEmpty ? " Last reason: \(status.error)" : ""
+        let lastReason = status.result == .network && !status.error.isEmpty ? " Last reason: \(status.error)" : ""
         return DailyNotice(text: "\(summary)\(lastReason) \(details)", stampName: "update-problem", identity: summary)
     }
 
@@ -71,7 +71,7 @@ struct UpdateWatch {
 
     private func pauseBeforeNextStart(after status: UpdateStatus) -> Int? {
         let sinceLastCheck = now - status.lastCheck
-        if status.result == "network" {
+        if status.result == .network {
             return sinceLastCheck > UpdateWatch.quarterHour ? UpdateWatch.quarterHour : nil
         }
         return sinceLastCheck > UpdateWatch.oneDay ? UpdateWatch.oneHour : nil

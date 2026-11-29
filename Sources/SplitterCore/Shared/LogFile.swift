@@ -2,18 +2,31 @@ import Foundation
 
 struct LogFile {
     let file: URL
+    let largestSize: Int?
 
-    init(_ file: URL) {
+    init(_ file: URL, startingAfreshAbove largestSize: Int? = nil) {
         self.file = file
+        self.largestSize = largestSize
     }
 
+    var earlierFile: URL { file.appendingPathExtension("1") }
+
     func record(_ message: String, at time: Date = Date()) {
-        let line = "\(Timestamp.readable(time)) \(message)\n"
         do {
-            try append(line)
+            try write(message, at: time)
         } catch {
             StandardError.write("Could not write to \(file.path): \(message)")
         }
+    }
+
+    func write(_ message: String, at time: Date) throws {
+        keepEarlierLinesAsideWhenTooLarge()
+        try append("\(Timestamp.readable(time)) \(message)\n")
+    }
+
+    private func keepEarlierLinesAsideWhenTooLarge() {
+        guard let largestSize, let size = Files.size(of: file), size > largestSize else { return }
+        rename(file.path, earlierFile.path)
     }
 
     private func append(_ line: String) throws {

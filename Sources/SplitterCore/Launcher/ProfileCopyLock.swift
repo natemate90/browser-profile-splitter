@@ -1,14 +1,14 @@
 import Foundation
 
-struct UpdateLock {
+struct ProfileCopyLock {
     static let secondsUntilStale: TimeInterval = 600
 
     private let folder: URL
 
-    static func take(at folder: URL, now: Date) -> UpdateLock? {
+    static func take(at folder: URL, now: Date) -> ProfileCopyLock? {
         removeIfStale(folder, now: now)
         guard mkdir(folder.path, 0o700) == 0 else { return nil }
-        return UpdateLock(folder: folder)
+        return ProfileCopyLock(folder: folder)
     }
 
     func release() {

@@ -5,6 +5,10 @@ enum Timestamp {
         formatted(time, as: "yyyy-MM-dd HH:mm:ss")
     }
 
+    static func toTheMinute(_ time: Date) -> String {
+        formatted(time, as: "yyyy-MM-dd HH:mm")
+    }
+
     static func compact(_ time: Date) -> String {
         formatted(time, as: "yyyyMMdd-HHmmss")
     }

@@ -23,12 +23,32 @@ struct Locations {
     var masterApp: URL { folder(Brave.appFileName, in: master) }
     var retiredCopies: URL { folder("previous.noindex", in: base) }
     var notices: URL { folder("notices", in: base) }
-    var copyUpdateLock: URL { folder("update.lock", in: base) }
+    var profileCopyLock: URL { folder("update.lock", in: base) }
+    var updateWork: URL { folder("tmp.noindex", in: base) }
 
     var launcherLog: URL { base.appendingPathComponent("launcher.log") }
     var updateLog: URL { base.appendingPathComponent("update.log") }
     var updateStatus: URL { base.appendingPathComponent("update-status") }
     var updater: URL { base.appendingPathComponent("brave-profile-update.sh") }
+    var updateRunLock: URL { base.appendingPathComponent("update-run.lock") }
+    var updateBusySince: URL { base.appendingPathComponent("update-busy-since") }
+    var reopenMessageOfBashUpdater: URL { base.appendingPathComponent("update-reopen-message") }
+
+    static let incomingMasterStart = ".incoming-"
+    static let previousMasterStart = ".previous-"
+    static let updateWorkFolderStart = "work."
+
+    func newUpdateWorkFolder() -> URL {
+        folder(Locations.updateWorkFolderStart + UUID().uuidString.prefix(8), in: updateWork)
+    }
+
+    func incomingMaster(madeByProcess processID: Int32) -> URL {
+        folder("\(Locations.incomingMasterStart)\(processID).app", in: master)
+    }
+
+    func previousMaster(movedByProcess processID: Int32) -> URL {
+        folder("\(Locations.previousMasterStart)\(processID).app", in: master)
+    }
 
     func appCopy(of profile: ProfileName) -> URL {
         folder(profile.appFileName, in: appCopies)
@@ -43,7 +63,7 @@ struct Locations {
     }
 
     func retiredCopy(of profile: ProfileName, at time: Date) -> URL {
-        folder("Brave \(profile.text) \(Timestamp.compact(time)).app", in: retiredCopies)
+        folder("\(Brave.profileAppNameStart)\(profile.text) \(Timestamp.compact(time)).app", in: retiredCopies)
     }
 
     func data(of profile: ProfileName) -> URL {

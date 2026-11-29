@@ -28,27 +28,53 @@ import Testing
         return try ProcessToolRunner().run(codesign, ["--force", "--sign", "-", app.path]).exitStatus
     }
 
-    @Test func theRequirementTextCompiles() throws {
+    @Test(arguments: [Brave.developerIDApp, Brave.notarizedApp, Brave.notarizedDiskImage])
+    func everyRequirementTextCompiles(_ requirement: SigningRequirement) throws {
         defer { home.remove() }
-        _ = try verifier.braveRequirement()
+        _ = try verifier.compiled(requirement)
     }
 
-    @Test func refusesAFolderWithoutASignature() throws {
+    @Test func theRequirementTextsAreTheOnesTheBashScriptsUse() {
+        defer { home.remove() }
+        let developerID = "anchor apple generic and identifier \"com.brave.Browser\" and "
+            + "certificate 1[field.1.2.840.113635.100.6.2.6] exists and "
+            + "certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = \"KL8N8XSYF4\""
+        #expect(Brave.developerIDApp == SigningRequirement(text: developerID, isCheckedStrictly: false))
+        #expect(Brave.notarizedApp == SigningRequirement(text: developerID + " and notarized", isCheckedStrictly: false))
+        #expect(Brave.notarizedDiskImage.text == developerID.replacingOccurrences(of: "identifier \"com.brave.Browser\" and ", with: "")
+            + " and notarized")
+        #expect(Brave.notarizedDiskImage.isCheckedStrictly)
+    }
+
+    @Test(arguments: [Brave.developerIDApp, Brave.notarizedApp])
+    func refusesAFolderWithoutASignature(_ requirement: SigningRequirement) throws {
         defer { home.remove() }
         try makeBundleClaimingToBeBrave()
-        #expect(throws: Problem.self) { try verifier.verifySignedByBrave(app) }
+        #expect(throws: Problem.self) { try verifier.verify(app, meeting: requirement) }
+        #expect(verifier.signer(of: app)?.team == nil)
     }
 
-    @Test func refusesAnAdHocSignedBundleThatClaimsBravesIdentifier() throws {
+    @Test(arguments: [Brave.developerIDApp, Brave.notarizedApp])
+    func refusesAnAdHocSignedBundleThatClaimsBravesIdentifier(_ requirement: SigningRequirement) throws {
         defer { home.remove() }
         try makeBundleClaimingToBeBrave()
         try #require(try signAdHoc() == 0)
-        #expect(throws: Problem.self) { try verifier.verifySignedByBrave(app) }
+        #expect(throws: Problem.self) { try verifier.verify(app, meeting: requirement) }
+        #expect(verifier.signer(of: app) == CodeSigner(team: nil, identifier: Brave.bundleIdentifier))
     }
 
     @Test func refusesAPathThatDoesNotExist() {
         defer { home.remove() }
-        #expect(throws: Problem.self) { try verifier.verifySignedByBrave(app) }
+        #expect(throws: Problem.self) { try verifier.verify(app, meeting: Brave.developerIDApp) }
+        #expect(verifier.signer(of: app) == nil)
+    }
+
+    @Test func refusesAFileWithoutASignatureAsDiskImage() throws {
+        defer { home.remove() }
+        let image = home.root.appendingPathComponent(Brave.diskImageFileName)
+        try home.write("not a signed image", to: image)
+        #expect(throws: Problem.self) { try verifier.verify(image, meeting: Brave.notarizedDiskImage) }
+        #expect(verifier.signer(of: image)?.team == nil)
     }
 }
 
