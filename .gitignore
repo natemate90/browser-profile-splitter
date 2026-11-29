@@ -25,3 +25,5 @@ make-brave-apps.sh
 *.orig
 *.bak
 *.tmp
+
+.build/

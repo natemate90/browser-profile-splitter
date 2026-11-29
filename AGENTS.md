@@ -1,0 +1,28 @@
+# Rules for agents and contributors
+
+## Principles
+
+1. No ad hoc additions. Every piece has a clear place in the design.
+2. Think the architecture through before building.
+3. Code is easy to read: small functions, plain names.
+4. No overcomplexity. Add a type or layer only when it is needed now.
+5. Security first.
+6. Use standard, broadly accepted conventions wherever one exists.
+
+## Hard rules
+
+- Swift where possible. No new shell scripts.
+- Never run anything through a shell. Call system tools by fixed absolute path with an argument list.
+- No `sudo`, no `eval`, no new network hosts.
+- Nothing unverified is ever installed or swapped in. Every failure is logged and shown to the user.
+- No code comments. Names and structure carry the meaning. Explanations go in `docs/`.
+- No test switches or environment overrides in shipped code. Tests pass in their own folders and fakes.
+- The folders and identifiers on the user's Mac do not change. Profile data is never moved or deleted without the user typing a confirmation.
+- Nothing private in the repository: no personal names, no home paths, no company names or logos. Examples use "Work", "Personal" and "Client A".
+- User-facing text is plain English in short sentences, with British spelling ("colour").
+
+## Before you finish
+
+- Run the tests in `tests/` and say what you ran and what passed.
+- Say plainly what you could not verify.
+- Update the page in `docs/` that covers what you changed.

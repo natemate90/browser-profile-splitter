@@ -1,0 +1,161 @@
+import Foundation
+@testable import SplitterCore
+
+struct TestHome {
+    let root: URL
+    let locations: Locations
+    let now = Date()
+
+    init() throws {
+        let scratch = ProcessInfo.processInfo.environment["TMPDIR"].map { URL(fileURLWithPath: $0, isDirectory: true) }
+            ?? FileManager.default.temporaryDirectory
+        root = scratch.appendingPathComponent("splitter-tests-\(UUID().uuidString)", isDirectory: true)
+        locations = Locations(home: root.appendingPathComponent("home", isDirectory: true),
+                              systemApplications: root.appendingPathComponent("Applications", isDirectory: true))
+        try FileManager.default.createDirectory(at: locations.appCopies, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: locations.profileData, withIntermediateDirectories: true)
+    }
+
+    func remove() {
+        try? FileManager.default.removeItem(at: root)
+    }
+
+    func makeApp(at app: URL, version: String, team: String = Brave.teamIdentifier) throws {
+        let contents = app.appendingPathComponent("Contents", isDirectory: true)
+        try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
+        let plist = try PropertyListSerialization.data(
+            fromPropertyList: ["CFBundleShortVersionString": version], format: .xml, options: 0)
+        try plist.write(to: contents.appendingPathComponent("Info.plist"))
+        try Data(team.utf8).write(to: contents.appendingPathComponent("team"))
+    }
+
+    func installProfile(_ profile: ProfileName, version: String) throws {
+        try makeApp(at: locations.appCopy(of: profile), version: version)
+        try FileManager.default.createDirectory(at: locations.data(of: profile), withIntermediateDirectories: true)
+    }
+
+    func copyVersion(of profile: ProfileName) -> String? {
+        Version.ofApp(at: locations.appCopy(of: profile))?.description
+    }
+
+    func incomingCopy(of profile: ProfileName) -> URL {
+        locations.incomingCopy(of: profile, madeByProcess: ProcessInfo.processInfo.processIdentifier)
+    }
+
+    func write(_ text: String, to file: URL) throws {
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(text.utf8).write(to: file)
+    }
+
+    func installUpdater(lastChanged: Date? = nil) throws {
+        try write("placeholder\n", to: locations.updater)
+        var facts: [FileAttributeKey: Any] = [.posixPermissions: 0o700]
+        facts[.modificationDate] = lastChanged
+        try FileManager.default.setAttributes(facts, ofItemAtPath: locations.updater.path)
+    }
+
+    func writeStatus(result: String, checkAge: Int, successAge: Int, error: String) throws {
+        let seconds = Int(now.timeIntervalSince1970)
+        let lines = [
+            "last_check=some time",
+            "last_check_epoch=\(seconds - checkAge)",
+            "last_result=\(result)",
+            "last_success=2026-11-20 10:00:00",
+            "last_success_epoch=\(seconds - successAge)",
+            "last_error=\(error)",
+        ]
+        try write(lines.joined(separator: "\n") + "\n", to: locations.updateStatus)
+        try installUpdater()
+    }
+
+    var launcherLog: String {
+        (try? String(contentsOf: locations.launcherLog, encoding: .utf8)) ?? ""
+    }
+
+    func names(in folder: URL) -> [String] {
+        ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []).sorted()
+    }
+
+    func exists(_ place: URL) -> Bool {
+        (try? FileManager.default.attributesOfItem(atPath: place.path)) != nil
+    }
+}
+
+struct TeamFileVerifier: SignatureVerifier {
+    var rejectsFreshCopies = false
+
+    func verifySignedByBrave(_ app: URL) throws {
+        let team = try? String(contentsOf: app.appendingPathComponent("Contents/team"), encoding: .utf8)
+        let isFreshCopy = app.lastPathComponent.hasPrefix(".incoming-")
+        guard team == Brave.teamIdentifier, !(rejectsFreshCopies && isFreshCopy) else {
+            throw Problem("the fake signature is not from Brave.")
+        }
+    }
+}
+
+final class RecordingIcons: IconApplier {
+    struct Call {
+        let picture: URL
+        let target: URL
+        let liveCopyVersion: String?
+        let targetTopFolder: [String]
+    }
+
+    private let liveCopy: URL
+    var refuses = false
+    var destroysTheFreshCopy = false
+    private(set) var calls: [Call] = []
+
+    init(watching liveCopy: URL) {
+        self.liveCopy = liveCopy
+    }
+
+    func apply(_ picture: URL, to app: URL) throws {
+        let topFolder = (try? FileManager.default.contentsOfDirectory(atPath: app.path)) ?? []
+        calls.append(Call(picture: picture, target: app, liveCopyVersion: Version.ofApp(at: liveCopy)?.description,
+                          targetTopFolder: topFolder))
+        if destroysTheFreshCopy { try FileManager.default.removeItem(at: app) }
+        if refuses { throw Problem("the fake icon was refused.") }
+        try Data().write(to: app.appendingPathComponent("Icon\r"))
+    }
+}
+
+final class RecordingApps: Apps {
+    struct Start {
+        let app: URL
+        let arguments: [String]
+    }
+
+    var running: [URL] = []
+    var refusesToStart = false
+    private(set) var starts: [Start] = []
+    private(set) var broughtToFront: [URL] = []
+
+    func isRunning(_ app: URL) -> Bool {
+        running.contains(app)
+    }
+
+    func bringToFront(_ app: URL) throws {
+        broughtToFront.append(app)
+    }
+
+    func startNewInstance(of app: URL, arguments: [String]) throws {
+        if refusesToStart { throw CocoaError(.fileNoSuchFile) }
+        starts.append(Start(app: app, arguments: arguments))
+    }
+}
+
+final class RecordingTools: ToolRunner {
+    struct Call: Equatable {
+        let tool: URL
+        let arguments: [String]
+    }
+
+    var result = ToolResult(exitStatus: 0, output: "")
+    private(set) var calls: [Call] = []
+
+    func run(_ tool: URL, _ arguments: [String]) throws -> ToolResult {
+        calls.append(Call(tool: tool, arguments: arguments))
+        return result
+    }
+}
