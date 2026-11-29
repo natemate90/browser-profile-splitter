@@ -1,85 +1,67 @@
 # Project status
 
-This is an early project. Some parts have been seen working in real use. Others have only passed their tests.
+This is an early project, written in Swift. Some parts have been seen working on a real Mac. Others have only passed their tests.
 
-## Seen working in real use
+## Seen working on a real Mac
 
-On macOS 26 with Apple Silicon.
+On one Mac with Apple Silicon and macOS 26.6.
 
-- Each profile shows under its own name in Command-Tab, with its recoloured icon.
-- A replaced app copy keeps its data, its icon and its browser sync.
-- The real download from Brave passes every verification check.
-- The daily background run installs and completes a check.
-- The link router delivers links to the profile used last.
-- The switcher panel appears, counts down and starts a profile that is not running.
-- `make dmg` builds the disk image, and [the app](app.md) opens and shows an existing setup. Seen on macOS 26.6.
+- A real update: the download from Brave passed every signature check.
+- A profile added, its icon changed and the profile removed, all through `psplit`.
+- The daily check, installed and run.
+- The link router as the default browser, with the switcher.
+- `make dmg` building the app and the disk image.
+- The app opened and showed the existing profiles, and the Links, Updates and Advanced panes.
+- The app's "Update Installed Parts" button replaced the installed programs.
 
 ## Seen to fail
 
-A new profile copied from an existing profile folder could not read the browser's sync key. Start with an empty profile and join the sync chain inside it.
+A new profile copied from an existing profile folder could not read the browser's sync key. So the tool does not offer that copy. Start with an empty profile and join the sync chain inside it.
 
-## Not yet seen in real use
+## Not yet seen on a real Mac
 
-- An actual new browser version passing through the updater to the profiles.
-- The message boxes about failures and ready updates.
-- The switcher's number keys, Escape and the pause under the pointer.
-- The one-command setup, `brave-profile-new.sh`, and the colour window.
-- Removing one profile, and the full uninstall.
-- Adding, changing and removing a profile, updating, and uninstalling through [the app](app.md).
-- Opening a downloaded disk image of the app for the first time.
-- Any macOS version other than 26, and any Intel Mac.
+- Adding, editing and removing a profile through the app's sheets.
+- Uninstalling through the app.
+- The first open of a downloaded disk image.
+- A real new Brave version passing through the updater to the profiles.
+- Any macOS version other than 26.6, and any Intel Mac.
+
+## Build
+
+You need Apple's command line tools. The `Makefile` is the only build entry.
+
+| Command | What it does |
+| --- | --- |
+| `make build` | Builds `psplit`, `Launcher`, `LinkRouter` and the app's program in `.build/release/`. |
+| `make test` | Runs the tests. |
+| `make app` | Builds `dist/Browser Profile Splitter.app`. |
+| `make dmg` | Builds the app and its disk image in `dist/`. |
 
 ## Tests
 
 ```
-./tests/test-update.sh
-./tests/test-new.sh
-./tests/test-uninstall.sh
+make test
 ```
 
-They cover the updater, the launch script, `brave-profile-new.sh` and both removal scripts.
+The 761 tests are in `Tests/`. They passed four times in a row on that Mac.
 
-The tests use fake folders and fake tools, with no network. They prove the logic of the scripts. They do not prove real downloads, real signature checks or real removals.
+- They use fake folders and fake tools, with no network.
+- They prove the logic. They do not prove real downloads or real removals.
+- The app's tests cover its logic without a window. They do not prove how a screen looks or what a click does.
+- Some tests build an install as the older shell scripts made it. They prove that such a setup is taken over.
 
-The installer, the icon script, the daily-run scripts and the router scripts have no tests.
-
-The Swift code has its own tests in `tests/SplitterCoreTests`, `tests/psplitTests`, `tests/LinkRouterTests` and `tests/SplitterAppTests`. With Xcode installed, run them with `swift test`.
-
-The app's tests cover its logic without a window. They do not prove how a screen looks or what a click does.
-
-With only Apple's command line tools installed, plain `swift test` cannot find the test framework. `make test` runs this command.
-
-```
-F=/Library/Developer/CommandLineTools/Library/Developer/Frameworks; L=/Library/Developer/CommandLineTools/Library/Developer/usr/lib; swift test -Xswiftc -F -Xswiftc $F -Xlinker -F -Xlinker $F -Xlinker -rpath -Xlinker $F -Xlinker -rpath -Xlinker $L
-```
+`make test` passes extra options, so the test framework of Apple's command line tools is found. With Xcode installed, plain `swift test` works too.
 
 ## Contributing
 
 Issues and pull requests are welcome at https://github.com/natemate90/browser-profile-splitter.
 
-- Keep changes small. Run the three test scripts and say on which macOS version you tested.
+- Read [AGENTS.md](../AGENTS.md) first. It holds the principles and the hard rules.
+- Keep changes small. Run `make test` and say on which macOS version you tested.
 - No `sudo`, no `eval`, no new network hosts and no logos of third parties.
 - Report security problems [in private](security-and-privacy.md#report-a-vulnerability).
 
 Your contribution is published under the project's [licence](disclaimer.md#licence). The author may decline any change.
-
-A rewrite in Swift is in progress on this branch. It will give one `psplit` command in place of the separate scripts.
-
-`psplit update` and `psplit profile add`, `icon`, `remove` and `list` exist next to the scripts. They were run on one real Mac.
-
-`psplit autoupdate on`, `off` and `status` install and remove the daily run. `psplit autoupdate on` makes `psplit update` the daily run in place of the bash updater. `psplit autoupdate on`, `psplit router on` and the switcher were run on one real Mac.
-
-`psplit router on`, `off` and `status` install and remove the link router. `psplit uninstall` removes everything.
-
-`psplit profile add --use-existing-data` and `psplit profile renew` are new too.
-
-The other newer commands have only passed their tests. They have not been seen in real use.
-
-The link router is now built from `Sources/LinkRouter`. `router/main.swift` is the older copy that `router/install.sh` still builds.
-
-[The app](app.md) is now built from `Sources/SplitterApp` with `make dmg`. It runs no scripts.
-
-The app was opened on macOS 26.6. Its main window showed the existing profiles, and the Links, Updates and Advanced panes. Every change through the app has only passed its tests.
 
 ## Support the author
 

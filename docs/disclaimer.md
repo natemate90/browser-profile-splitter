@@ -57,9 +57,11 @@ The name "Brave" is used only to say which browser the tool works with.
 
 Brave and the Brave logo are trademarks of their owner. macOS, Apple and other names and logos are trademarks of their respective owners. They are used here only to describe what the software works with.
 
-This project ships no Brave logo and no other third-party logo. It ships no third-party software either. Brave is downloaded by you, from its vendor, to your own Mac.
+This project ships no logo files and no browser. It ships no other third-party software either. Brave is downloaded by you, from its vendor, to your own Mac.
 
-The recoloured icon is produced on your own Mac, from your own copy of the browser. It is not distributed by this project.
+The recoloured icon is produced on your own Mac, from your own copy of the browser. This project does not distribute it as a file.
+
+The screenshots in this repository show the tool's result on a test Mac. The icon and the name in them belong to their owner. They are shown only to illustrate what the tool does.
 
 Any logo you add is your responsibility. Make sure you have the right to use it.
 

@@ -1,6 +1,6 @@
 # Updates
 
-`brave-profile-update.sh` keeps one checked copy of Brave, called the master. No profile runs from it.
+The tool keeps one checked copy of Brave, called the master. No profile runs from it.
 
 1. The updater asks Brave for the latest stable version. It stops if the master is not older.
 2. It downloads the disk image and checks it.
@@ -9,25 +9,20 @@
 
 The launcher never downloads. It uses the newest of the master and the Brave in `/Applications`. A profile is never moved to an older Brave.
 
-`./brave-profile-update.sh --check` says what a run would do. It changes nothing.
+## Update now
 
-## The daily run
+In [the app](app.md#updates), open Updates. "Check Now" only asks for the latest version. "Update Now" downloads and checks it.
 
 ```
-./brave-profile-update-install.sh
+psplit update --check
+psplit update
 ```
 
-- It copies the updater to `~/Library/Application Support/BraveProfiles/`.
-- It gives every launcher in `~/Applications` the current launch script.
-- It writes `~/Library/LaunchAgents/local.brave-profiles.update.plist` and loads it.
+`psplit update --check` says what a run would do. It changes nothing.
 
-macOS then runs the updater at once, at 11:17 each day and at login. It shows a "background item added" notice. That is expected.
+## The daily check
 
-Run the script again after you change the updater or the launch script.
-
-### The same with `psplit`
-
-`psplit` is the Swift program that will replace the scripts. Both exist for now. These three commands have only passed their tests.
+In the app, turn on "Check for a new Brave every day". With `psplit`:
 
 ```
 psplit autoupdate on
@@ -38,26 +33,24 @@ psplit autoupdate off
 `psplit autoupdate on` does these things.
 
 - It copies `psplit`, `Launcher` and `LinkRouter` to `~/Library/Application Support/BraveProfiles/bin/`. Each copy is compared with its original by SHA-256.
-- It writes the install time to `bin/installed-at`.
 - It gives every launcher in `~/Applications` the `Launcher` program.
-- It writes the same file in `~/Library/LaunchAgents`, with the same name and the same times, and loads it.
-- The daily run is then `psplit update`. Login Items shows it as `psplit`.
+- It writes `~/Library/LaunchAgents/local.brave-profiles.update.plist` and loads it.
 
-It takes over a daily run that the script installed. The old `brave-profile-update.sh` in the `BraveProfiles` folder is removed once the new run is loaded.
+macOS then runs `psplit update` at once, at 11:17 each day and at login. It shows a "background item added" notice. Login Items shows the job as `psplit`.
 
-Run `psplit autoupdate on` again after you get a new `psplit`. `psplit profile renew` only gives the launchers the new `Launcher` program.
+Run `psplit autoupdate on` again after you build a new `psplit`. `psplit profile renew` only gives the launchers the new `Launcher` program.
 
-`psplit autoupdate status` says if the daily run is on, and how the last check went. It also lists installed parts that differ from the `psplit` you run.
+`psplit autoupdate status` says if the daily check is on, and how the last check went. It also lists installed parts that differ from the `psplit` you run.
 
-`psplit autoupdate off` stops the daily run. It changes nothing while an update runs. It removes the `bin` folder, the status files, the `notices` folder and the temp folder. The master and `update.log` stay.
+`psplit autoupdate off` stops the daily check. It changes nothing while an update runs. It removes the `bin` folder, the status files, the `notices` folder and the temp folder. The master and `update.log` stay.
 
 The `notices` folder holds the marks for message boxes already shown. Without it a message box can appear once more.
-
-`./brave-profile-update-uninstall.sh` removes the `notices` folder too.
 
 ## What is checked
 
 Every request uses HTTPS only, with time limits, a size limit and no redirects.
+
+Signatures are checked through Apple's Security framework, inside the program. The requirement is fixed in the code. It names Apple's certificate chain, a Developer ID certificate and Brave's team id.
 
 | Check | What must hold |
 | --- | --- |
@@ -65,11 +58,11 @@ Every request uses HTTPS only, with time limits, a size limit and no redirects.
 | Download address | It matches one fixed pattern on `updates-cdn.bravesoftware.com`. |
 | Size | The file has exactly the size the feed gives. The limit is 1 GB. |
 | Disk image signature | Signed by team `KL8N8XSYF4` and notarized by Apple. Checked before the image is opened. |
-| App folder | A real folder named `Brave Browser.app`, not a link. |
+| App folder | A real folder named `Brave Browser.app`, not a link, that holds only `Contents`. |
 | Gatekeeper | `spctl` accepts the app as notarized Developer ID software from that team. |
-| Code signature | `codesign --verify --deep` passes, with Apple's root and Brave's Developer ID. |
-| Team id and bundle id | Exactly `KL8N8XSYF4` and `com.brave.Browser`. Both are fixed in the script. |
-| Version | The app holds the announced version and is newer than the master. |
+| Code signature | Valid, with all nested code, under Apple's root and Brave's Developer ID, and notarized. |
+| Team id and bundle id | Exactly `KL8N8XSYF4` and `com.brave.Browser`. Both are fixed in the code. |
+| Version | The app holds the announced version and build, and is newer than the master. |
 
 The app checks run twice. First on the app inside the disk image, then on the copy.
 
@@ -83,5 +76,9 @@ A message box titled "Brave profiles" tells you about it, at most once a day.
 
 - After a failed check, it appears at the next profile start.
 - When Brave cannot be reached, it appears only after 3 days without a successful check.
-- "The Brave updater is missing" means the daily run has no program. Run `psplit autoupdate on`, or `./brave-profile-update-install.sh`.
+- "The Brave updater is missing" means the daily check has no program. Turn the daily check on again.
 - The details are in `update.log`. See [Troubleshooting](troubleshooting.md#where-things-are).
+
+## An older setup
+
+A daily check installed by the older shell scripts is taken over. `psplit autoupdate on` loads the new job first. Then it removes the old `brave-profile-update.sh` from the `BraveProfiles` folder.

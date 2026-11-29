@@ -21,8 +21,15 @@
 - Nothing private in the repository: no personal names, no home paths, no company names or logos. Examples use "Work", "Personal" and "Client A".
 - User-facing text is plain English in short sentences, with British spelling ("colour").
 
+## Commands
+
+- `make build` builds the programs in `.build/release/`.
+- `make test` runs the tests in `Tests/`.
+- `make app` builds the app in `dist/`.
+- `make dmg` builds the app and its disk image in `dist/`.
+
 ## Before you finish
 
-- Run the tests in `tests/` and say what you ran and what passed.
+- Run `make test` and say what you ran and what passed.
 - Say plainly what you could not verify.
 - Update the page in `docs/` that covers what you changed.

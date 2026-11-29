@@ -2,13 +2,19 @@
 
 "Brave Link Router" is a small app without a window. Set it as your default browser. It then passes each clicked link to a Brave profile.
 
+![The switcher panel with three profiles, number keys and a countdown bar](screenshots/switcher.png)
+
 ## Install
 
+In [the app](app.md#links), open Links and turn on "Open links with Brave Link Router". Then click "Make Default…".
+
+With `psplit`:
+
 ```
-./router/install.sh
+psplit router on
 ```
 
-This builds the router and puts it in `~/Applications`. It is signed for your Mac only.
+This puts the router in `~/Applications`. It compiles nothing. It takes the `LinkRouter` program next to `psplit` and signs the app ad hoc, for your Mac only.
 
 1. Quit System Settings if it is open, then open it again.
 2. Go to Desktop & Dock, then "Default web browser".
@@ -18,22 +24,15 @@ This builds the router and puts it in `~/Applications`. It is signed for your Ma
 
 If you refuse in step 5, links still open, in a slower way. Change the answer under Privacy & Security, then Automation.
 
-### The same with `psplit`
-
-`psplit` is the Swift program that will replace the scripts. Both exist for now. These two commands have only passed their tests.
-
 ```
-psplit router on
 psplit router status
 psplit router off
 ```
 
-- `psplit router on` makes the same app in the same place. The steps above follow it.
-- It compiles nothing. It takes the `LinkRouter` program that sits next to `psplit`, and signs the app for your Mac only.
-- Run it again to replace the router with a newer one. A running router is quit first.
+- Run `psplit router on` again to replace the router with a newer one. A running router is quit first.
 - `psplit router status` says if the router is installed, running and the default browser. It says when the installed router differs from the `LinkRouter` next to `psplit`.
 - `psplit router off` removes the app. It stops while the router is the default browser.
-- `psplit router off` keeps the `router` folder. Your configuration files and the click log stay.
+- `psplit router off` keeps the `router` folder. Your settings and the click log stay.
 
 ## Which profile gets the link
 
@@ -42,7 +41,7 @@ With a Brave running, the link goes to the Brave you brought to the front last.
 With no Brave running, the router starts one in this order.
 
 1. The profile you used last.
-2. The profile named in `default-copy`, a file you may create.
+2. The profile named in `default-copy`.
 3. The regular Brave in `/Applications`.
 
 Only `http`, `https` and `file` links are accepted. Anything else is dropped and logged.
@@ -63,9 +62,9 @@ A small panel appears when a link is clicked and more than one Brave is running.
 | Return, Enter or Space | The link opens in the default at once. |
 | Escape | The link is not opened. |
 
-## Configuration files
+## Settings
 
-All three are optional. You create them yourself in `~/Library/Application Support/BraveProfiles/router/`.
+The Links pane of the app sets all three. They are small text files in `~/Library/Application Support/BraveProfiles/router/`. You can also write them by hand.
 
 | File | What it holds |
 | --- | --- |

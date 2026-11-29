@@ -2,14 +2,16 @@
 
 "Browser Profile Splitter.app" sets everything up in a window. You need no Terminal for it.
 
-The app is written in Swift and runs no scripts. It brings its own copies of `psplit`, `Launcher` and `LinkRouter`.
+The app brings its own copies of `psplit`, `Launcher` and `LinkRouter`. It runs no shell.
 
 ## What has been seen on a real Mac
 
 The app was built with `make dmg` and opened on macOS 26.6, on a Mac with profiles already set up.
 
 - Seen: the main window with the existing profiles, and the Links, Updates and Advanced panes.
-- Not yet seen: adding, changing and removing a profile, updating, and uninstalling through the app.
+- Seen: the "Update Installed Parts" button replaced the installed programs.
+- Not yet seen: adding, changing and removing a profile, and uninstalling, through the app's sheets.
+- Not yet seen: the first open of a downloaded disk image.
 
 Those parts have only passed their tests. See [Project status](project-status.md).
 
@@ -59,7 +61,7 @@ Without a profile, the app shows a welcome screen with two steps.
 
 "Skip" goes to the main window.
 
-With a profile on the Mac, the app opens its main window at once. It takes over what the scripts or `psplit` set up. Nothing is installed again, and profile data is not touched.
+With a profile on the Mac, the app opens its main window at once. It takes over what `psplit` or the older shell scripts set up. Nothing is installed again, and profile data is not touched.
 
 ## What macOS asks
 
@@ -133,7 +135,7 @@ So you can delete the app, and everything installed keeps working.
 
 Each copy is written as a new file and compared with its original by SHA-256. A new file carries no download mark of macOS, so a copy starts even when the app came from a downloaded disk image.
 
-When a copy differs from the one in the app, a bar offers "Update Installed Parts". This happens after you get a newer app. It also happens for parts the scripts installed. One click replaces them with the app's copies.
+When a copy differs from the one in the app, a bar offers "Update Installed Parts". This happens after you get a newer app. It also happens for parts the older shell scripts installed. One click replaces them with the app's copies.
 
 ## Advanced: uninstall
 
@@ -147,7 +149,7 @@ See [Uninstall](uninstall.md) for what "removed" means.
 
 ## Where things are stored
 
-The app uses the same places as the scripts and `psplit`. The Advanced pane shows them.
+The app uses the same places as `psplit`. The Advanced pane shows them.
 
 | Place | What it holds |
 | --- | --- |
@@ -172,4 +174,4 @@ See [Troubleshooting](troubleshooting.md#where-things-are) for each folder.
 - `psplit`, `Launcher` and `LinkRouter` sit in `Contents/Helpers`. The app's own program sits in `Contents/MacOS`.
 - `make app` signs the three programs first and the app last, all ad hoc.
 - The version is one constant, `ProductVersion.text` in `SplitterCore`. `psplit --version`, the `Info.plist` and the About window show it.
-- There is no app icon yet. Put one at `packaging/AppIcon.icns`. `make app` then copies it into the app and names it in the `Info.plist`.
+- The app icon is `packaging/AppIcon.icns`. `make app` copies it into the app and names it in the `Info.plist`.

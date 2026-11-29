@@ -11,7 +11,8 @@ Launchers and the link router are in `~/Applications`. Everything else is in `~/
 | `data/<Name>/` | The profile's logins, history and bookmarks. Back it up while the profile is closed. |
 | `apps.noindex/` | The app copy of each profile. |
 | `master.noindex/` | The checked Brave that copies are made from. |
-| `launcher.log` | What each profile start did. It is never trimmed, so delete it when it gets large. |
+| `bin/` | The programs of the daily check: `psplit`, `Launcher` and `LinkRouter`. |
+| `launcher.log` | What each profile start did, and what was added, changed and removed. |
 | `update.log` | One line per step of each updater run. |
 | `update-status` | The time of the last check, the last success and the last error. |
 | `router/last-click` | How the newest link was handled. `router/router.log` holds all of them. |
@@ -20,14 +21,14 @@ Launchers and the link router are in `~/Applications`. Everything else is in `~/
 
 | Message | What to do |
 | --- | --- |
-| `Stopped: no Brave app passed its signature check. ...` | Run `./brave-profile-update.sh` to fetch Brave. |
-| `Stopped: "..." already exists. ...` | That profile is set up already. Remove it first with `brave-profile-remove.sh`. |
-| `Stopped: see the list above. Nothing was changed.` | The uninstall found a reason to stop. Read the lines under "This stops the run:". |
-| `Another update run is in progress. Nothing was done.` | Wait. If it stays for over 2 hours, restart the Mac. |
+| `Stopped: no Brave app passed its signature check. ...` | Fetch Brave: "Update Now" in the app, or `psplit update`. |
+| `Stopped: a profile named "..." already exists: ...` | That profile is set up already. Remove it first, or choose another name. |
+| `Stopped: see the list above. Nothing was changed.` | The removal found a reason to stop. Read the lines under "This stops the run:". |
+| `Another update run is in progress. Nothing was done.` | Wait. If it stays for hours, restart the Mac. |
 | `Failed: the downloaded Brave was refused. Failed checks: ...` | Nothing was installed. Read `update.log` and report it. |
-| Message box: "The Brave updater is missing" | Run `psplit autoupdate on`. With the scripts, run `./brave-profile-update-install.sh` again. |
+| Message box: "The Brave updater is missing" | Turn the daily check on again, in the app or with `psplit autoupdate on`. |
 | Links open in the wrong profile | Read `router/last-click`. The `found` field says how the profile was chosen. |
-| `outcome=failed-no-brave-found` | No Brave was running and none was named. Create `router/default-copy`. |
+| `outcome=failed-no-brave-found` | No Brave was running and none was named. Choose a profile to start in the Links pane of the app. |
 
 ## Known limitations
 
@@ -41,10 +42,10 @@ Launchers and the link router are in `~/Applications`. Everything else is in `~/
 ## FAQ
 
 **Do I need the regular Brave at all?**
-No. The router's last fallback does use it, so create `router/default-copy`.
+No. The router's last fallback does use it, so choose a profile to start in the Links pane.
 
 **Can I rename a profile?**
-There is no rename script. Set up a new profile under the new name.
+There is no rename. Set up a new profile under the new name.
 
 **Is this allowed by Brave's terms?**
 That is for you to check. See [Your responsibility](disclaimer.md#your-responsibility).
