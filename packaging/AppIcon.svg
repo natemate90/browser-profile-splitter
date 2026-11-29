@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<defs>
+<linearGradient id="r4-01b-plate" gradientUnits="userSpaceOnUse" x1="0" y1="100" x2="0" y2="924"><stop offset="0" stop-color="#1e293b"/><stop offset="1" stop-color="#0f172a"/></linearGradient>
+<linearGradient id="r4-01b-face" gradientUnits="userSpaceOnUse" x1="0" y1="242" x2="0" y2="622"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e2e8f0"/></linearGradient>
+</defs>
+<rect x="100" y="100" width="824" height="824" rx="186" fill="url(#r4-01b-plate)"/>
+<rect x="312" y="400" width="400" height="392" rx="70" fill="#2563eb"/>
+<rect x="282" y="340" width="460" height="392" rx="80" fill="#60a5fa"/>
+<rect x="252" y="232" width="520" height="440" rx="92" fill="#bfdbfe"/>
+<rect x="272" y="242" width="480" height="380" rx="74" fill="url(#r4-01b-face)"/>
+<path d="M411.2,324 L588.3,324 L612.8,348.5 L612.8,416.2 L597,432 L612.8,447.8 L612.8,515.5 L588.3,540 L411.2,540 L411.2,502.6 L432.8,502.6 L432.8,361.4 L411.2,361.4 Z M489,361.4 L553.8,361.4 L565.3,373 L565.3,401.8 L553.8,413.3 L489,413.3 Z M489,450.7 L553.8,450.7 L565.3,462.2 L565.3,491 L553.8,502.6 L489,502.6 Z" fill="#2563eb" fill-rule="evenodd"/>
+</svg>
