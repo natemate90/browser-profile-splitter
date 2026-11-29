@@ -10,19 +10,19 @@ struct IconChange {
     let output: Output
     let now: () -> Date
 
-    func apply(_ request: IconRequest) throws {
+    func apply(_ request: IconRequest, launcher launcherProgram: URL) throws {
         let profile = request.name
-        let program = try installer.requireLauncherProgram()
+        let program = try installer.launcherProgram(at: launcherProgram)
         let brave = BraveToCopy(locations: locations, bundleCheck: installer.bundleCheck)
         let braveIcon = try brave.icon(of: brave.newestThatPassesItsSignatureCheck())
         let launcher = try launcherOfQuitProfile(profile)
         let colour = try request.colour ?? storedColour(of: profile)
-        let logo = try trimmedLogo(of: profile, replacedBy: request.newLogo)
-        let label = request.label ?? IconLabel(startOf: profile)
+        let label = request.label ?? IconLabel.stored(in: locations.label(of: profile)) ?? IconLabel(startOf: profile)
+        let logo = try trimmedLogo(of: profile, after: request.logo)
         let picture = try picture(from: braveIcon, colour: colour, label: label, logo: logo)
         let iconFile = try IconFile.bytes(showing: picture)
-        if let newLogo = request.newLogo { try storedLogo.store(newLogo, for: profile) }
-        try store(picture, colour, for: profile)
+        try storedLogo.apply(request.logo, for: profile)
+        try store(picture, colour, label, for: profile)
         try launcher.replaceIcon(with: iconFile)
         try launcher.replaceProgram(with: program)
         launcher.markAsChanged(at: now())
@@ -58,11 +58,16 @@ struct IconChange {
         return try IconPainter.picture(from: original, colour: colour, label: label, logo: logo)
     }
 
-    private func trimmedLogo(of profile: ProfileName, replacedBy newLogo: Logo?) throws -> CGImage? {
-        if newLogo != nil { try storedLogo.requireNone(for: profile) }
-        guard let bytes = try newLogo?.png ?? storedLogo.file(of: profile).map({ try Data(contentsOf: $0) }) else {
-            return nil
+    private func logoBytes(of profile: ProfileName, after change: LogoChange) throws -> Data? {
+        switch change {
+        case .keep: return try storedLogo.file(of: profile).map { try Data(contentsOf: $0) }
+        case .replace(let logo): return logo.png
+        case .remove: return nil
         }
+    }
+
+    private func trimmedLogo(of profile: ProfileName, after change: LogoChange) throws -> CGImage? {
+        guard let bytes = try logoBytes(of: profile, after: change) else { return nil }
         let file = locations.logo(of: profile)
         output.line("Adding the logo from \(file.path). The label is left out.")
         guard let logo = PNGPicture(bytes) else {
@@ -71,12 +76,13 @@ struct IconChange {
         return try IconPainter.trimmed(logo.image)
     }
 
-    private func store(_ picture: CGImage, _ colour: IconColour, for profile: ProfileName) throws {
+    private func store(_ picture: CGImage, _ colour: IconColour, _ label: IconLabel, for profile: ProfileName) throws {
         guard let png = PNGPicture(picture).bytes else {
             throw Problem("cannot build the new icon.")
         }
-        try FileManager.default.createDirectory(at: locations.icons, withIntermediateDirectories: true)
-        try Files.replace(locations.icon(of: profile), with: png, permissions: 0o600)
+        try Files.makeFolder(locations.icons)
+        try Files.replace(locations.icon(of: profile), with: png)
         try colour.store(in: locations.colour(of: profile))
+        try label.store(in: locations.label(of: profile))
     }
 }

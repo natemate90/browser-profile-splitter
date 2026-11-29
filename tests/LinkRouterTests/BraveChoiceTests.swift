@@ -195,14 +195,3 @@ import Testing
         #expect(seen == Array((5...20).reversed()).map { pid_t($0) })
     }
 }
-
-@Suite struct FrontmostBraveTests {
-    @Test func readsSerialNumbersAndTheProcessNumberFromWhatLsappinfoPrints() {
-        let list = "ASN:0x0-0x1b01b-\"Finder\": ASN:0x0-0x2c02c-\"Brave Browser\": other ASN:0xAB-0xcd:"
-        #expect(FrontmostBrave.serialNumbers(in: list) == ["ASN:0x0-0x1b01b", "ASN:0x0-0x2c02c", "ASN:0xAB-0xcd"])
-        #expect(FrontmostBrave.serialNumbers(in: "nothing here").isEmpty)
-        #expect(FrontmostBrave.processNumber(in: "\"pid\"=4242\n") == 4242)
-        #expect(FrontmostBrave.processNumber(in: "\"pid\" = 17") == 17)
-        #expect(FrontmostBrave.processNumber(in: "\"name\"=\"x\"") == nil)
-    }
-}

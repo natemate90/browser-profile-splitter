@@ -2,7 +2,7 @@ import Foundation
 
 public struct RouterSettings {
     public static let usualSwitcherSeconds = 5.0
-    public static let switcherSecondsRule = "switcher time is a number from 0 to 5, with three decimals at most."
+    public static let switcherSecondsRule = "switcher time is a number from 0 to 5."
 
     let folder: URL
 
@@ -31,11 +31,10 @@ public struct RouterSettings {
     }
 
     public func setSwitcherSeconds(_ seconds: Double) throws {
-        let thousandths = (seconds * 1000).rounded()
-        guard seconds >= 0, seconds <= 5, abs(seconds * 1000 - thousandths) < 0.000_001 else {
+        guard seconds >= 0, seconds <= 5 else {
             throw Problem("the \(RouterSettings.switcherSecondsRule)")
         }
-        try SmallTextFile.replace(secondsFile, with: RouterSettings.text(ofThousandths: Int(thousandths)) + "\n")
+        try SmallTextFile.replace(secondsFile, with: RouterSettings.text(of: seconds) + "\n")
     }
 
     public func setProfileOrder(_ profiles: [ProfileName]) throws {
@@ -46,10 +45,9 @@ public struct RouterSettings {
         try store(profile.map { $0.text + "\n" } ?? "", in: defaultProfileFile)
     }
 
-    static func text(ofThousandths thousandths: Int) -> String {
-        let whole = thousandths / 1000
-        let decimals = String(format: "%03d", thousandths % 1000).replacing(#/0+$/#, with: "")
-        return decimals.isEmpty ? String(whole) : "\(whole).\(decimals)"
+    static func text(of seconds: Double) -> String {
+        seconds.formatted(.number.precision(.fractionLength(0...3)).grouping(.never)
+            .locale(Locale(identifier: "en_US_POSIX")))
     }
 
     private var secondsFile: URL { folder.appendingPathComponent("switcher-seconds") }

@@ -1,0 +1,99 @@
+import Foundation
+import SplitterCore
+
+struct LinkDelivery {
+    let places: RouterPlaces
+    let system: BraveSystem
+    let log: ClickLog
+    let tracker: Tracker
+
+    func deliver(_ link: Link) {
+        let (running, found) = findRunning()
+        guard let running else {
+            return startStopped(link)
+        }
+        hand(link, to: running, found: found, picked: "none")
+    }
+
+    func deliver(_ links: [Link], to target: SwitcherChoice, found: String, picked: String) {
+        if let running = liveInstance(of: target) {
+            for link in links { hand(link, to: running, found: found, picked: picked) }
+            return
+        }
+        let problem = start(target.copy, links)
+        for link in links {
+            record(link, copy: target.copy.label, found: found, way: "start",
+                   outcome: problem.map { "failed-" + $0 } ?? "started", picked: picked)
+        }
+    }
+
+    func findRunning() -> (RunningBrave?, String) {
+        if let recorded = tracker.newestLive(system.stillRuns) { return (recorded, "record") }
+        let braves = system.runningBraves()
+        let choice = BraveToUse.amongRunning(braves.map(\.live), frontmost: system.frontmost) {
+            SmallTextFile.firstLine(of: places.lastUsed)
+        }
+        guard let choice else { return (nil, "none-running") }
+        return (braves.first { $0.pid == choice.brave.pid }, choice.found)
+    }
+
+    func record(_ link: Link, copy: String, found: String, way: String, outcome: String, picked: String) {
+        log.record(Click(link: link.summary, copy: copy, found: found, way: way, outcome: outcome, picked: picked))
+    }
+
+    func recordDropped(_ raw: String) {
+        log.record(Click(link: Link.schemeOnly(raw) + ":", copy: "-", found: "-", way: "none",
+                         outcome: "dropped-not-http-https-or-file", picked: "none"))
+    }
+
+    private func liveInstance(of target: SwitcherChoice) -> RunningBrave? {
+        if let pid = target.pid,
+           let live = system.stillRuns(LiveBrave(pid: pid, appPath: target.copy.appPath)) { return live }
+        return system.runningBraves().first { $0.copy.appPath == target.copy.appPath }
+    }
+
+    private func hand(_ link: Link, to running: RunningBrave, found: String, picked: String) {
+        let permission = permissionToSendEvents()
+        let handover = handover(of: link, to: running, allowedWith: permission.status)
+        record(link, copy: running.copy.label, found: found, way: handover.way,
+               outcome: handover.outcome(afterAsking: permission.wasAsked), picked: picked)
+    }
+
+    private func permissionToSendEvents() -> (status: OSStatus, wasAsked: Bool) {
+        let silent = system.permissionToSendEvents(asking: false)
+        guard silent == OSStatus(errAEEventWouldRequireUserConsent) else { return (silent, false) }
+        return (system.permissionToSendEvents(asking: true), true)
+    }
+
+    private func handover(of link: Link, to running: RunningBrave, allowedWith status: OSStatus) -> Handover {
+        guard status == noErr else {
+            return startInstead(link, in: running, because: .eventsNotAllowed(status: status))
+        }
+        switch system.sendGetURL(link.text, to: running.pid) {
+        case .sent: return .sent(front: system.bringForward(running.pid))
+        case .noAnswer: return .sentWithoutAnswer(front: system.bringForward(running.pid))
+        case .failed(let code): return startInstead(link, in: running, because: .eventFailed(code: code))
+        }
+    }
+
+    private func startInstead(_ link: Link, in running: RunningBrave,
+                              because reason: Handover.ReasonToStartInstead) -> Handover {
+        let problem = start(running.copy, [link])
+        return .startedInstead(reason, problem: problem, front: system.bringForward(running.pid))
+    }
+
+    private func startStopped(_ link: Link) {
+        guard let (copy, found) = BraveToUse.whenNoneRuns(in: places) else {
+            return record(link, copy: "-", found: "none", way: "none", outcome: "failed-no-brave-found", picked: "none")
+        }
+        let problem = start(copy, [link])
+        record(link, copy: copy.label, found: found, way: "start",
+               outcome: problem.map { "failed-" + $0 } ?? "started", picked: "none")
+    }
+
+    private func start(_ copy: BraveCopy, _ links: [Link]) -> String? {
+        let profile = copy.dataPath.map { ["--user-data-dir=" + $0] } ?? []
+        return system.start(URL(fileURLWithPath: copy.appPath, isDirectory: true),
+                            arguments: profile + ["--"] + links.map(\.text))
+    }
+}

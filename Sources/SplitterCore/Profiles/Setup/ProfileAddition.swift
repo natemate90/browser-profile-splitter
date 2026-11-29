@@ -8,23 +8,24 @@ struct ProfileAddition {
     let apps: Apps
     let log: LogFile
 
-    func add(_ request: NewProfile) throws -> AddedProfile {
+    func add(_ request: NewProfile, launcher: URL) throws -> AddedProfile {
         let profile = request.name
         let label = request.label ?? IconLabel(startOf: profile)
         try storedLogo.requireFolderThatIsNoLink()
         try installer.requireNoTrace(of: profile, usingExistingData: request.usesExistingData)
         if request.newLogo != nil { try storedLogo.requireNone(for: profile) }
         _ = try storedLogo.file(of: profile)
-        try installer.install(profile, usingExistingData: request.usesExistingData)
-        let icon = IconRequest(name: profile, colour: request.colour, label: label, newLogo: request.newLogo)
+        try installer.install(profile, usingExistingData: request.usesExistingData, launcher: launcher)
+        let icon = IconRequest(name: profile, colour: request.colour, label: label,
+                               logo: request.newLogo.map(LogoChange.replace) ?? .keep)
         return AddedProfile(name: profile, launcher: locations.launcher(of: profile),
                             dataFolder: locations.data(of: profile), label: label,
-                            reasonTheIconWasNotMade: reasonTheIconWasNotMade(for: icon), wasOpened: open(profile))
+                            reasonTheIconWasNotMade: reasonTheIconWasNotMade(for: icon, launcher), wasOpened: open(profile))
     }
 
-    private func reasonTheIconWasNotMade(for request: IconRequest) -> String? {
+    private func reasonTheIconWasNotMade(for request: IconRequest, _ launcher: URL) -> String? {
         do {
-            try iconChange.apply(request)
+            try iconChange.apply(request, launcher: launcher)
             return nil
         } catch {
             log.record("The icon of \"\(request.name.text)\" could not be made: \(error.localizedDescription)")

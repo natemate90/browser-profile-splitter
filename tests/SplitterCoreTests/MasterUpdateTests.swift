@@ -288,12 +288,7 @@ import Testing
         secondBrave.image = scene.brave.image
         secondBrave.version = scene.brave.version
         secondBrave.feed = scene.brave.feed
-        let secondTools = FakeMacTools(images: home.root.appendingPathComponent("images", isDirectory: true))
-        let secondRun = MasterUpdate(
-            mode: .update, locations: locations, fetcher: secondBrave, verifier: TeamFileVerifier(), tools: secondTools,
-            apps: RecordingApps(),
-            system: UpdaterSystem(userID: getuid(), now: Date.init, pause: { _ in }, freeBytes: { _ in 800_000_000_000 }),
-            output: Output(line: { _ in }, warning: { _ in }, downloadProgress: { _, _ in }), stop: StopRequest())
+        let secondRun = scene.anotherUpdate(asking: secondBrave)
         let firstRun = scene.makeUpdate()
         DispatchQueue.concurrentPerform(iterations: 2) { index in
             _ = index == 0 ? firstRun.run() : secondRun.run()
@@ -310,7 +305,7 @@ import Testing
         let before = try everyFile(under: home.root)
         #expect(scene.run(.checkOnly) == 0)
         #expect(scene.output.hasPrefix("Check only. Nothing will be changed."))
-        #expect(scene.output.contains("A run without --check would download \(UpdateScene.downloadAddress) (0 MB), "
+        #expect(scene.output.contains("An update would download \(UpdateScene.downloadAddress) (0 MB), "
                 + "check it and make it the master."))
         #expect(scene.output.hasSuffix("Check only. Nothing was changed."))
         #expect(scene.brave.imageRequests == 0)
@@ -346,7 +341,7 @@ import Testing
         let otherRun = try #require(try UpdaterRunLock.take(at: locations.updateRunLock))
         defer { otherRun.release() }
         #expect(scene.run(.checkOnly) == 0)
-        #expect(scene.output.contains("A run without --check would download"))
+        #expect(scene.output.contains("An update would download"))
         #expect(!home.exists(locations.updateBusySince))
     }
 
@@ -518,7 +513,7 @@ import Testing
         try scene.oldMaster()
         scene.userID = 0
         #expect(scene.run(mode) == 2)
-        #expect(scene.warnings == ["Stopped: do not run this with sudo."])
+        #expect(scene.warnings == ["Stopped: this must not run as root."])
         #expect(scene.brave.requests.isEmpty)
         #expect(home.names(in: locations.base) == ["apps.noindex", "data", "master.noindex"])
     }
@@ -526,12 +521,12 @@ import Testing
     @Test func refusesToStartWithoutAValidHomeFolder() throws {
         defer { home.remove() }
         let missing = Locations(home: home.root.appendingPathComponent("missing", isDirectory: true))
-        #expect(scene.makeUpdate(in: missing).run() == 2)
+        #expect(scene.makeUpdate(in: missing).run().code == 2)
         #expect(scene.warnings == ["Stopped: the home folder is not valid."])
         #expect(!home.exists(missing.home))
         let file = home.root.appendingPathComponent("file")
         try home.write("not a folder", to: file)
-        #expect(scene.makeUpdate(.checkOnly, in: Locations(home: file)).run() == 2)
+        #expect(scene.makeUpdate(.checkOnly, in: Locations(home: file)).run().code == 2)
         #expect(scene.brave.requests.isEmpty)
     }
 
@@ -580,7 +575,7 @@ import Testing
         let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("Sources", isDirectory: true)
         let files = try #require(FileManager.default.subpaths(atPath: sources.path)).filter { $0.hasSuffix(".swift") }
-        try #require(files.contains("SplitterCore/Updater/MasterUpdate.swift") && files.contains("psplit/main.swift"))
+        try #require(files.contains("SplitterCore/Updates/MasterUpdate/MasterUpdate.swift") && files.contains("psplit/main.swift"))
         for file in files {
             let code = try String(contentsOf: sources.appendingPathComponent(file), encoding: .utf8)
             #expect(!code.contains("environment"), "\(file)")

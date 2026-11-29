@@ -6,6 +6,7 @@ struct ProfileRunner {
     static let failed: Int32 = 1
 
     let profiles: Profiles
+    let launcher: URL
     let console: Console
 
     func run(_ command: ProfileCommand) -> Int32 {
@@ -34,10 +35,8 @@ struct ProfileRunner {
         }
     }
 
-    private var talk: RemovalTalk { RemovalTalk(console: console) }
-
     private func renewLaunchers() throws {
-        let launchers = try profiles.renewLaunchers()
+        let launchers = try profiles.renewLaunchers(with: launcher)
         launchers.renewed.forEach { console.line("Gave the new Launcher program to: \($0.path)") }
         launchers.leftAlone.forEach { console.line("Left alone, not a launcher made by the installer: \($0.path)") }
         console.line(launchers.renewed.isEmpty ? "There is no launcher to renew." : "Done.")
@@ -68,7 +67,7 @@ struct ProfileRunner {
 
     private func add(_ given: ProfileWizard.Given) throws {
         let request = try ProfileWizard(profiles: profiles, console: console).request(from: given)
-        let added = try profiles.add(request)
+        let added = try profiles.add(request, launcher: launcher)
         if let reason = added.reasonTheIconWasNotMade {
             console.warning("The icon could not be made: \(reason)")
             console.line("The profile is set up, but its icon could not be made. It has Brave's own icon.")
@@ -89,8 +88,8 @@ struct ProfileRunner {
 
     private func changeIcon(_ request: IconRequest, logoSource: String?) throws {
         var request = request
-        request.newLogo = try logoSource.map(usableLogo)
-        try profiles.changeIcon(request)
+        request.logo = try logoSource.map { .replace(try usableLogo(from: $0)) } ?? .keep
+        try profiles.changeIcon(request, launcher: launcher)
         console.line("Done. Open Brave \(request.name.text) to see the new icon.")
     }
 
@@ -107,63 +106,8 @@ struct ProfileRunner {
 
     private func remove(_ name: ProfileName, deleteData: Bool, dryRun: Bool, assumeYes: Bool) throws {
         let plan = try profiles.removalPlan(for: name, deletingData: deleteData)
-        show(plan)
-        if dryRun { return console.line("Dry run. Nothing was changed.") }
-        guard plan.reasonsThatStopIt.isEmpty else {
-            throw TerminalStop("see the list above. Nothing was changed.")
+        try RemovalRunner(console: console).run(plan, dryRun: dryRun, assumeYes: assumeYes) { confirmation, _ in
+            try profiles.remove(plan, confirmation: confirmation)
         }
-        if plan.hasNothingToRemove { return console.line("There is nothing to remove.") }
-        guard assumeYes || talk.hears("yes", after: "Type yes to go on, or anything else to stop: ") else {
-            throw TerminalStop("you did not type yes. Nothing was changed.")
-        }
-        let confirmation = try confirmationToDeleteData(listedIn: plan)
-        console.line("")
-        let removed = try profiles.remove(plan, confirmation: confirmation)
-        removed.forEach(talk.report)
-        console.line("")
-        sayWhatIsKept(in: plan)
-        let problems = removed.filter(\.outcome.isProblem).count
-        guard problems == 0 else {
-            throw TerminalStop("\(problems) item(s) could not be removed. See the lines above.")
-        }
-        console.line("Done.")
-    }
-
-    private func confirmationToDeleteData(listedIn plan: RemovalPlan) throws -> DataDeletionConfirmation? {
-        guard plan.deletesData, let folder = plan.dataFolder else { return nil }
-        console.line("")
-        console.line("This profile data folder will be removed. It holds logins, history and bookmarks.")
-        console.line("  \(plan.profile.text)  \(size(of: plan))  \(folder.path)")
-        console.line("It goes to the Trash when macOS allows it. Otherwise it is deleted for good.")
-        guard talk.hears("delete", after: "Type delete to remove it, or anything else to stop: ") else {
-            throw TerminalStop("you did not type delete. Nothing was changed. "
-                + "Run it without --delete-data to keep the data.")
-        }
-        return DataDeletionConfirmation(userConfirmedDeletingTheDataListedIn: plan)
-    }
-
-    private func size(of plan: RemovalPlan) -> String {
-        plan.dataBytes.map { ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) } ?? "size unknown"
-    }
-
-    private func show(_ plan: RemovalPlan) {
-        let kept = plan.keptDataFolder.map {
-            "Profile data of \(plan.profile.text), with its logins, history and bookmarks: \($0.path)"
-        }
-        talk.list("Moved to the Trash, or deleted for good when the Trash does not take it:",
-                  plan.placesToRemove.map(\.path))
-        talk.list("Kept:",
-                  [kept, "The regular Brave in /Applications and its own data. They are never touched."].compactMap { $0 })
-        talk.list("Left alone:", plan.leftAlone.map { "\($0.place.path) (\($0.reason))" })
-        talk.list("This stops the run:", plan.reasonsThatStopIt)
-        console.line("")
-    }
-
-    private func sayWhatIsKept(in plan: RemovalPlan) {
-        if let kept = plan.keptDataFolder {
-            console.line("Kept the profile data. It holds logins, history and bookmarks:")
-            console.line("  \(kept.path)")
-        }
-        console.line("Empty the Trash to free the disk space.")
     }
 }

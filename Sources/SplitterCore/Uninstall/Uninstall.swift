@@ -1,37 +1,31 @@
 import Foundation
 
 public struct Uninstall {
-    let tools: SystemTools
+    let mac: Mac
+    let output: Output
 
-    public init() {
-        tools = .onThisMac
+    public init(messages: @escaping MessageSink = { _ in }) {
+        self.init(mac: .real, output: Output(sendingTo: messages))
     }
 
-    init(tools: SystemTools) {
-        self.tools = tools
+    init(mac: Mac, output: Output = .silent) {
+        self.mac = mac
+        self.output = output
     }
 
-    public func plan(deletingData: Bool) throws -> UninstallPlan {
-        try tools.ordinaryUser.require()
-        return try planner.plan(deletingData: deletingData)
+    public func plan(deletingData: Bool) throws -> RemovalPlan {
+        try mac.ordinaryUser.require()
+        return try UninstallPlanner(mac: mac).plan(deletingData: deletingData)
     }
 
-    public func perform(_ plan: UninstallPlan, confirmation: DataDeletionConfirmation?,
-                        userSaysAnotherBrowserIsTheDefault: Bool) throws -> Uninstalled {
-        try tools.ordinaryUser.require()
-        let updateJob = UpdateJob(locations: locations, agent: tools.updaterAgent, pause: tools.pause)
-        let routerRemoval = RouterRemoval(locations: locations, tools: tools.tools, processes: tools.routerProcesses,
-                                          pause: tools.pause)
-        return try UninstallRun(locations: locations, planner: planner, updateJob: updateJob,
-                                routerRemoval: routerRemoval, now: tools.now)
+    public func perform(_ plan: RemovalPlan, confirmation: DataDeletionConfirmation?,
+                        userSaysAnotherBrowserIsTheDefault: Bool) throws -> RemovalResult {
+        try mac.ordinaryUser.require()
+        guard plan.subject == .everything else {
+            throw Problem("this plan does not remove everything. Nothing was changed.")
+        }
+        return try UninstallRun(mac: mac, output: output)
             .perform(plan, confirmation: confirmation,
                      userSaysAnotherBrowserIsTheDefault: userSaysAnotherBrowserIsTheDefault)
-    }
-
-    private var locations: Locations { tools.locations }
-
-    private var planner: UninstallPlanner {
-        UninstallPlanner(locations: locations, apps: tools.apps, routerProcesses: tools.routerProcesses,
-                         defaultBrowser: tools.defaultBrowser)
     }
 }

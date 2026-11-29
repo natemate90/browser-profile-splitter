@@ -1,12 +1,10 @@
 import Foundation
 
 struct RouterInstall {
-    let locations: Locations
-    let tools: ToolRunner
-    let verifier: SignatureVerifier
-    let processes: RouterProcesses
-    let pause: (TimeInterval) -> Void
+    let mac: Mac
     private let files = FileManager.default
+
+    private var locations: Locations { mac.locations }
 
     func install(_ program: URL) throws -> RouterTurnedOn {
         guard Files.isFile(program) else {
@@ -17,11 +15,11 @@ struct RouterInstall {
         let staging = locations.routerStagingFolder(madeByProcess: ProcessInfo.processInfo.processIdentifier)
         defer { try? files.removeItem(at: staging) }
         let staged = try signedApp(holding: program, in: staging)
-        guard processes.quit(app, waitingWith: pause) else {
-            throw Problem("the router is still running. Quit it in Activity Monitor and run this again.")
+        guard mac.routerProcesses.quit(app, waitingWith: mac.pause) else {
+            throw Problem("the router is still running and did not quit. Quit it in Activity Monitor, then try again.")
         }
-        try swap(staged, intoPlaceOf: app, keepingTheOldIn: staging)
-        try requireValidSignature(of: app, or: "the installed app failed its signature check.")
+        let old = try swap(staged, intoPlaceOf: app, keepingTheOldIn: staging)
+        try requireValidSignatureOrPutBack(old, inPlaceOf: app)
         try makeSettingsFolder()
         return RouterTurnedOn(app: app, settingsFolder: locations.router,
                               lastClick: RouterPlaces(locations: locations).lastClick, isRegistered: register(app))
@@ -29,26 +27,24 @@ struct RouterInstall {
 
     private func signedApp(holding program: URL, in staging: URL) throws -> URL {
         let staged = staging.appendingPathComponent(RouterApp.fileName, isDirectory: true)
-        let contents = staged.appendingPathComponent("Contents", isDirectory: true)
-        let programFolder = contents.appendingPathComponent("MacOS", isDirectory: true)
+        let folders = [staged, RouterApp.contents(of: staged), RouterApp.programFolder(in: staged),
+                       RouterApp.resources(in: staged)]
         try? files.removeItem(at: staging)
-        try files.createDirectory(at: programFolder, withIntermediateDirectories: true)
-        try [staged, contents, programFolder].forEach { try setPermissions(RouterApp.folderPermissions, of: $0) }
+        try Files.makeFolder(staging)
+        try folders.forEach { try Files.makeFolder($0, permissions: RouterApp.folderPermissions) }
         try files.copyItem(at: program, to: RouterApp.program(in: staged))
-        try setPermissions(RouterApp.programPermissions, of: RouterApp.program(in: staged))
+        try Files.setPermissions(RouterApp.programPermissions, of: RouterApp.program(in: staged))
         let list = try PropertyListSerialization.data(fromPropertyList: RouterApp.facts, format: .xml, options: 0)
         try Files.replace(InfoPlist.file(ofApp: staged), with: list, permissions: RouterApp.filePermissions)
+        try Files.replace(RouterApp.sourceDigest(in: staged), with: Data(try FileDigest.sha256(of: program).utf8),
+                          permissions: RouterApp.filePermissions)
         try sign(staged)
         try requireValidSignature(of: staged, or: "the built app failed its signature check.")
         return staged
     }
 
-    private func setPermissions(_ permissions: Int, of place: URL) throws {
-        try files.setAttributes([.posixPermissions: permissions], ofItemAtPath: place.path)
-    }
-
     private func sign(_ app: URL) throws {
-        let result = try tools.run(RouterApp.codesign, ["--force", "--sign", "-", app.path])
+        let result = try mac.tools.run(RouterApp.codesign, ["--force", "--sign", "-", app.path])
         guard result.exitStatus == 0 else {
             throw Problem("the router could not be signed. codesign said: \(PrintableText.cleaned(result.output))")
         }
@@ -56,16 +52,16 @@ struct RouterInstall {
 
     private func requireValidSignature(of app: URL, or complaint: String) throws {
         do {
-            try verifier.verify(app, meeting: RouterApp.adHocSignature)
+            try mac.verifier.verify(app, meeting: RouterApp.adHocSignature)
         } catch {
             throw Problem("\(complaint) \(error.localizedDescription)")
         }
     }
 
-    private func swap(_ staged: URL, intoPlaceOf app: URL, keepingTheOldIn staging: URL) throws {
+    private func swap(_ staged: URL, intoPlaceOf app: URL, keepingTheOldIn staging: URL) throws -> URL? {
         let retired = staging.appendingPathComponent("previous.app", isDirectory: true)
         let hadApp = Files.existsEvenAsLink(app)
-        try files.createDirectory(at: locations.launchers, withIntermediateDirectories: true)
+        try Files.makeFolder(locations.launchers)
         if hadApp { try files.moveItem(at: app, to: retired) }
         do {
             try files.moveItem(at: staged, to: app)
@@ -73,15 +69,30 @@ struct RouterInstall {
             if hadApp { try? files.moveItem(at: retired, to: app) }
             throw error
         }
+        return hadApp ? retired : nil
+    }
+
+    private func requireValidSignatureOrPutBack(_ old: URL?, inPlaceOf app: URL) throws {
+        do {
+            try requireValidSignature(of: app, or: "the installed app failed its signature check.")
+        } catch {
+            try? files.removeItem(at: app)
+            guard let old else {
+                throw Problem("\(error.localizedDescription) It was removed again.")
+            }
+            let isBack = (try? files.moveItem(at: old, to: app)) != nil
+            throw Problem(error.localizedDescription
+                + (isBack ? " The router that was there before was put back." : " The router is gone now."))
+        }
     }
 
     private func makeSettingsFolder() throws {
-        try files.createDirectory(at: locations.router, withIntermediateDirectories: true)
+        try Files.makeFolder(locations.router)
         guard Files.isOwnFolderNotLink(locations.router) else { return }
-        try setPermissions(SmallTextFile.folderPermissions, of: locations.router)
+        try Files.setPermissions(Permissions.folder, of: locations.router)
     }
 
     private func register(_ app: URL) -> Bool {
-        (try? tools.run(RouterApp.launchServicesRegister, ["-f", app.path]))?.exitStatus == 0
+        (try? mac.tools.run(RouterApp.launchServicesRegister, ["-f", app.path]))?.exitStatus == 0
     }
 }

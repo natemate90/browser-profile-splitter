@@ -29,11 +29,11 @@ struct UpdateWatch {
 
     private var details: String { "Details: \(locations.updateLog.path)" }
 
-    private var updater: InstalledUpdater? { InstalledUpdater.found(in: locations) }
+    private var updater: DailyJobProgram? { DailyJobProgram.found(in: locations) }
 
     private var updaterAge: Int {
-        let lastChange = updater.flatMap { Files.lastChange(of: $0.program) }
-        return lastChange.map { now - Timestamp.wholeSeconds($0) } ?? 0
+        let installed = updater.flatMap { $0.installTime(in: locations) }
+        return installed.map { now - Timestamp.wholeSeconds($0) } ?? 0
     }
 
     private func problem(in status: UpdateStatus) -> DailyNotice? {
@@ -51,7 +51,7 @@ struct UpdateWatch {
     }
 
     private var updaterMissing: DailyNotice {
-        notice("The Brave updater is missing, so Brave gets no updates. Run psplit updates on.")
+        notice("The Brave updater is missing, so Brave gets no updates. Turn the automatic updates on again.")
     }
 
     private func noRecentSuccess(_ status: UpdateStatus) -> DailyNotice {

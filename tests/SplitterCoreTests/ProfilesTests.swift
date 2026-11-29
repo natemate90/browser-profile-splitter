@@ -29,18 +29,20 @@ import Testing
     @Test func listsAddsChangesAnIconPlansARemovalAndRemovesWithoutAnyQuestion() throws {
         defer { scene.remove() }
         #expect(try profiles.list().isEmpty)
-        let added = try profiles.add(NewProfile(name: work, colour: blue))
+        let added = try profiles.add(NewProfile(name: work, colour: blue), launcher: scene.launcherProgram)
         #expect(added.launcher == profiles.launcher(of: work) && added.dataFolder == profiles.dataFolder(of: work))
         #expect(added.label.text == "Work" && added.reasonTheIconWasNotMade == nil && added.wasOpened)
-        #expect(try profiles.list() == [ProfileSummary(name: work, braveVersion: ProfileScene.masterVersion,
-                                                       isRunning: false, missingParts: [])])
-        try profiles.changeIcon(IconRequest(name: work, colour: IconColour("#22AA44"), label: IconLabel("Lab")))
+        #expect(try profiles.list() == [ProfileSummary(
+            name: work, braveVersion: ProfileScene.masterVersion, isRunning: false, missingParts: [], colour: blue,
+            label: IconLabel("Work"), icon: scene.locations.icon(of: work), hasLogo: false)])
+        try profiles.changeIcon(IconRequest(name: work, colour: IconColour("#22AA44"), label: IconLabel("Lab")),
+                                launcher: scene.launcherProgram)
         let plan = try profiles.removalPlan(for: work, deletingData: false)
-        #expect(plan.placesToRemove.count == 4 && plan.placesToRemove.contains(added.launcher))
+        #expect(plan.placesToRemove.count == 5 && plan.placesToRemove.contains(added.launcher))
         #expect(plan.keptDataFolder == added.dataFolder && !plan.deletesData && plan.dataBytes != nil)
         #expect(plan.reasonsThatStopIt.isEmpty && plan.leftAlone.isEmpty && !plan.hasNothingToRemove)
-        let removed = try profiles.remove(plan, confirmation: nil)
-        #expect(removed.count == 4 && removed.allSatisfy { !$0.outcome.isProblem })
+        let removed = try profiles.remove(plan, confirmation: nil).removed
+        #expect(removed.count == 5 && removed.allSatisfy { !$0.outcome.isProblem })
         #expect(try profiles.list() == [ProfileSummary(name: work, braveVersion: nil, isRunning: false,
                                                        missingParts: [.launcher, .appCopy])])
         #expect(Files.isFolderNotLink(added.dataFolder))
@@ -62,7 +64,8 @@ import Testing
         scene.apps.running = [scene.locations.appCopy(of: work)]
         #expect(try profiles.list().first?.isRunning == true)
         let plan = try profiles.removalPlan(for: work, deletingData: false)
-        #expect(plan.reasonsThatStopIt == ["Brave Work is running. Quit it first."])
+        #expect(plan.reasonsThatStopIt == [.profileIsRunning(work)])
+        #expect(plan.reasonsThatStopIt.map(\.sentence) == ["Brave Work is running. Quit it first."])
         #expect(!scene.exists(scene.locations.launcherLog))
     }
 
@@ -75,19 +78,19 @@ import Testing
             return
         }
         #expect(try profiles.storedLogo(of: work) == nil)
-        _ = try profiles.add(NewProfile(name: work, colour: blue, newLogo: logo))
+        _ = try profiles.add(NewProfile(name: work, colour: blue, newLogo: logo), launcher: scene.launcherProgram)
         #expect(try profiles.storedLogo(of: work) == scene.locations.logo(of: work))
         let second = try #require(ProfileName("Personal"))
         try scene.write(try TestPicture.png(width: 200, height: 200), to: scene.locations.logo(of: second))
-        #expect(refusal { _ = try profiles.add(NewProfile(name: second, colour: blue, newLogo: logo)) }
+        #expect(refusal { _ = try profiles.add(NewProfile(name: second, colour: blue, newLogo: logo), launcher: scene.launcherProgram) }
             == "a logo for \"Personal\" already exists: \(scene.locations.logo(of: second).path). Delete that file first.")
         #expect(refusal { try profiles.requireNoProfile(named: second) } == nil)
     }
 
     @Test func whatIsDoneAndWhatFailsIsWrittenToTheLauncherLog() throws {
         defer { scene.remove() }
-        _ = try profiles.add(NewProfile(name: work, colour: blue))
-        #expect(refusal { _ = try profiles.add(NewProfile(name: work, colour: blue)) } != nil)
+        _ = try profiles.add(NewProfile(name: work, colour: blue), launcher: scene.launcherProgram)
+        #expect(refusal { _ = try profiles.add(NewProfile(name: work, colour: blue), launcher: scene.launcherProgram) } != nil)
         _ = try profiles.remove(try profiles.removalPlan(for: work, deletingData: false), confirmation: nil)
         #expect(scene.log.contains("Adding the profile \"Work\" finished."))
         #expect(scene.log.contains("Adding the profile \"Work\" failed: a profile named \"Work\" already exists"))
@@ -98,7 +101,7 @@ import Testing
     @Test func aWarningFromAFailedAddIsShownAndLogged() throws {
         defer { scene.remove() }
         try scene.write("not a picture", to: scene.locations.masterApp.appendingPathComponent("Contents/Resources/app.icns"))
-        let added = try profiles.add(NewProfile(name: work, colour: blue))
+        let added = try profiles.add(NewProfile(name: work, colour: blue), launcher: scene.launcherProgram)
         #expect(added.reasonTheIconWasNotMade?.hasPrefix("cannot read ") == true)
         #expect(scene.log.contains("The icon of \"Work\" could not be made: cannot read "))
     }
@@ -140,7 +143,7 @@ import Testing
         let plan = try profiles.removalPlan(for: work, deletingData: true)
         #expect(plan.deletesData && plan.dataFolder == locations.data(of: work) && plan.keptDataFolder == nil)
         #expect(refusal { _ = try profiles.remove(plan, confirmation: nil) }
-            == "the data folder of \"Work\" is only removed after that was confirmed. Nothing was changed.")
+            == "profile data is only removed after that was confirmed. Nothing was changed.")
         #expect(scene.everyPathButTheLog() == before && bookmarksKept(work))
     }
 
@@ -148,10 +151,10 @@ import Testing
         defer { scene.remove() }
         let plan = try profiles.removalPlan(for: work, deletingData: true)
         let confirmation = try #require(DataDeletionConfirmation(userConfirmedDeletingTheDataListedIn: plan))
-        let removed = try profiles.remove(plan, confirmation: confirmation)
+        let removed = try profiles.remove(plan, confirmation: confirmation).removed
         #expect(removed.allSatisfy { !$0.outcome.isProblem })
         #expect(!scene.exists(locations.data(of: work)))
-        #expect(scene.namesInTrash(startingWith: "BraveProfiles data Work ").count == 1)
+        #expect(scene.names(in: scene.trash).contains("Work"))
         #expect(bookmarksKept(clientA))
     }
 
@@ -205,7 +208,7 @@ import Testing
         try FileManager.default.createDirectory(at: scene.outside, withIntermediateDirectories: true)
         try FileManager.default.moveItem(at: locations.data(of: work), to: movedData)
         try FileManager.default.createSymbolicLink(at: locations.data(of: work), withDestinationURL: movedData)
-        let removed = try profiles.remove(plan, confirmation: confirmation)
+        let removed = try profiles.remove(plan, confirmation: confirmation).removed
         #expect(removed.last == RemovedItem(place: locations.data(of: work), outcome: .changedSinceListed))
         #expect(removed.filter(\.outcome.isProblem).count == 1)
         #expect(scene.text(of: movedData.appendingPathComponent("Default/Bookmarks")) == "bookmarks of Work\n")
@@ -232,10 +235,9 @@ import Testing
         try FileManager.default.createSymbolicLink(at: alias, withDestinationURL: scene.root)
         let throughLink = Locations(home: alias.appendingPathComponent("home", isDirectory: true),
                                     systemApplications: scene.locations.systemApplications)
-        let tools = scene.tools
-        let linked = Profiles(tools: ProfileTools(locations: throughLink, launcherProgram: tools.launcherProgram,
-                                                  userID: tools.userID, verifier: tools.verifier, icons: tools.icons,
-                                                  apps: tools.apps, sites: tools.sites, output: tools.output, now: tools.now))
+        var mac = scene.mac
+        mac.locations = throughLink
+        let linked = Profiles(mac: mac)
         let before = scene.everyPathButTheLog()
         #expect(refusal { _ = try linked.removalPlan(for: work, deletingData: true) }
             == "the path of the home folder holds a link: \(throughLink.home.path)")

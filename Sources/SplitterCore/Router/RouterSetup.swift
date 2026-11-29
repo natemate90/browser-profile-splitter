@@ -5,6 +5,7 @@ public struct RouterState: Equatable {
     public let isInstalled: Bool
     public let isRunning: Bool
     public let defaultBrowser: DefaultBrowserState
+    public let differsFromShipped: Bool
 }
 
 public struct RouterTurnedOn: Equatable {
@@ -21,61 +22,60 @@ public struct RouterTurnedOff: Equatable {
 }
 
 public struct RouterSetup {
-    let tools: SystemTools
+    let mac: Mac
+    let output: Output
 
-    public init() {
-        tools = .onThisMac
+    public init(messages: @escaping MessageSink = { _ in }) {
+        self.init(mac: .real, output: Output(sendingTo: messages))
     }
 
-    init(tools: SystemTools) {
-        self.tools = tools
+    init(mac: Mac, output: Output = .silent) {
+        self.mac = mac
+        self.output = output
     }
 
     public var settings: RouterSettings { RouterSettings(folder: locations.router) }
 
-    public func state() throws -> RouterState {
-        try tools.ordinaryUser.require()
+    public func state(comparedWith shippedLinkRouter: URL? = nil) throws -> RouterState {
+        try mac.ordinaryUser.require()
         let app = locations.routerApp
-        return RouterState(app: app, isInstalled: RouterApp.isRouter(app), isRunning: tools.routerProcesses.isRunning(app),
-                           defaultBrowser: tools.defaultBrowser.state)
+        let isInstalled = RouterApp.isRouter(app)
+        let isCurrent = shippedLinkRouter.map { RouterApp.isBuilt(app, from: $0) } ?? true
+        return RouterState(app: app, isInstalled: isInstalled, isRunning: mac.routerProcesses.isRunning(app),
+                           defaultBrowser: mac.defaultBrowser.state, differsFromShipped: isInstalled && !isCurrent)
     }
 
-    public func turnOn(installing program: URL) throws -> RouterTurnedOn {
+    public func turnOn(installing linkRouter: URL) throws -> RouterTurnedOn {
         try requireOrdinaryUserAndOwnFolders()
-        return try tools.deedLog.logged("Installing the link router") {
-            try RouterInstall(locations: locations, tools: tools.tools, verifier: tools.verifier,
-                              processes: tools.routerProcesses, pause: tools.pause).install(program)
+        return try mac.operationLog.logged("Installing the link router") {
+            output.line("Building and signing the router app.")
+            return try RouterInstall(mac: mac).install(linkRouter)
         }
     }
 
     public func turnOff(userSaysAnotherBrowserIsTheDefault: Bool) throws -> RouterTurnedOff {
         try requireOrdinaryUserAndOwnFolders()
-        return try tools.deedLog.logged("Removing the link router") {
+        return try mac.operationLog.logged("Removing the link router") {
             if Files.existsEvenAsLink(locations.routerApp) {
                 try requireAnotherDefaultBrowser(confirmedByUser: userSaysAnotherBrowserIsTheDefault)
             }
-            let wasFound = try removal.removeApp()
+            let wasFound = try RouterRemoval(mac: mac).removeApp()
             let settings = Files.existsEvenAsLink(locations.router) ? locations.router : nil
             return RouterTurnedOff(app: locations.routerApp, appWasFound: wasFound, keptSettingsFolder: settings)
         }
     }
 
-    private var locations: Locations { tools.locations }
-
-    private var removal: RouterRemoval {
-        RouterRemoval(locations: locations, tools: tools.tools, processes: tools.routerProcesses, pause: tools.pause)
-    }
+    private var locations: Locations { mac.locations }
 
     private func requireOrdinaryUserAndOwnFolders() throws {
-        try tools.ordinaryUser.require()
-        try OwnFolders(locations: locations).require()
+        try mac.ordinaryUser.require()
+        try mac.ownFolders.require()
     }
 
     private func requireAnotherDefaultBrowser(confirmedByUser isConfirmed: Bool) throws {
-        switch tools.defaultBrowser.state {
+        switch mac.defaultBrowser.state {
         case .router:
-            throw Problem("Brave Link Router is still the default browser. Open System Settings, then Desktop & Dock. "
-                + "Set \"Default web browser\" to another browser. Nothing was changed.")
+            throw Problem("\(StopReason.routerIsDefaultBrowser.sentence) Nothing was changed.")
         case .unknown where !isConfirmed:
             throw Problem("the default browser could not be read and was not confirmed. Nothing was changed.")
         case .unknown, .anotherBrowser:

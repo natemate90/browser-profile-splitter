@@ -15,32 +15,29 @@ struct Launch {
     private let locations: Locations
     private let apps: Apps
     private let copyUpdater: CopyUpdater
-    private let updaterAgent: UpdaterAgent
+    private let dailyJobService: DailyJobService
     private let board: NoticeBoard
     private let log: LogFile
     private let now: Date
 
-    init(profile: ProfileName, mode: Mode, locations: Locations, verifier: SignatureVerifier,
-         icons: IconApplier, apps: Apps, tools: ToolRunner, now: Date = Date()) {
-        let log = LogFile(locations.launcherLog)
+    init(profile: ProfileName, mode: Mode, mac: Mac) {
+        let log = LogFile(mac.locations.launcherLog)
         self.profile = profile
         self.mode = mode
-        self.locations = locations
-        self.apps = apps
-        self.copyUpdater = CopyUpdater(locations: locations, bundleCheck: BraveBundleCheck(verifier: verifier),
-                                       icons: icons, log: log)
-        self.updaterAgent = UpdaterAgent(tools: tools)
-        self.board = NoticeBoard(locations: locations, log: log)
+        self.locations = mac.locations
+        self.apps = mac.apps
+        self.copyUpdater = CopyUpdater(locations: mac.locations, bundleCheck: mac.bundleCheck, icons: mac.icons, log: log)
+        self.dailyJobService = mac.dailyJobService
+        self.board = NoticeBoard(locations: mac.locations, log: log)
         self.log = log
-        self.now = now
+        self.now = mac.now()
     }
 
-    static func onThisMac(executable: URL?, mode: Mode, locations: Locations) throws -> Launch {
-        guard getuid() != 0 else { throw Problem("do not run this with sudo.") }
+    static func onThisMac(executable: URL?, mode: Mode) throws -> Launch {
+        let mac = Mac.real
+        try mac.ordinaryUser.require()
         guard let executable else { throw Problem("the launcher has no profile name.") }
-        return Launch(profile: try ProfileName.ofLauncher(executable: executable), mode: mode, locations: locations,
-                      verifier: CodeSignatureVerifier(), icons: WorkspaceIconApplier(), apps: WorkspaceApps(),
-                      tools: ProcessToolRunner())
+        return Launch(profile: try ProfileName.ofLauncher(executable: executable), mode: mode, mac: mac)
     }
 
     func run() throws -> [Notice] {
@@ -66,7 +63,7 @@ struct Launch {
 
     private func requireInstalledProfile() throws {
         guard Files.isFolder(copy) else {
-            throw Problem("the Brave copy for \(quotedName) is missing. Run the installer again.")
+            throw Problem("the Brave copy for \(quotedName) is missing. Add the profile again.")
         }
         guard Files.isOwnFolderNotLink(data) else {
             throw Problem("the data folder for \(quotedName) is missing or is not yours.")
@@ -135,7 +132,7 @@ struct Launch {
     private func askUpdaterToCheck(unlessAskedWithin pause: Int) -> DailyNotice? {
         guard board.recordUpdaterStart(unlessWithin: pause, at: now) else { return nil }
         do {
-            try updaterAgent.askToCheckNow()
+            try dailyJobService.askToCheckNow()
             log.record("Asked the daily updater to check now.")
             return nil
         } catch {
@@ -146,7 +143,7 @@ struct Launch {
 
     private var updaterDidNotAnswer: DailyNotice {
         let text = "The daily Brave updater could not be asked to check for updates. "
-            + "Run psplit updates on again. Details: \(locations.launcherLog.path)"
+            + "Turn the automatic updates on again. Details: \(locations.launcherLog.path)"
         return DailyNotice(text: text, stampName: "updater-start", identity: text)
     }
 

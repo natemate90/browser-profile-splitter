@@ -30,6 +30,7 @@ struct LauncherApp {
     }
 
     var identifier: String? { InfoPlist.text("CFBundleIdentifier", ofApp: app) }
+    var hasOwnProgramFolder: Bool { Files.isOwnFolderNotLink(programFolder) }
 
     var profile: ProfileName? {
         guard [app, contents, resources].allSatisfy(Files.isOwnFolderNotLink),

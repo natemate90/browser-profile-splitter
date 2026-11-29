@@ -194,8 +194,8 @@ final class StubServer: URLProtocol {
         let stalls = try address("stalls")
         let file = home.root.appendingPathComponent("image.dmg")
         let started = Date()
-        DispatchQueue.global().asyncAfter(deadline: .now() + 0.2) { [stop] in stop.request(bySignal: SIGTERM) }
-        #expect(throws: StopRequested(signal: SIGTERM)) {
+        OwnThread.run(after: 0.2) { [stop] in stop.request() }
+        #expect(throws: StopRequested()) {
             try fetcher.download(stalls, to: file, atMost: 100) { _ in }
         }
         #expect(Date().timeIntervalSince(started) < 10)
@@ -204,9 +204,9 @@ final class StubServer: URLProtocol {
 
     @Test func asksNothingOnceAStopWasRequested() throws {
         defer { home.remove() }
-        stop.request(bySignal: SIGINT)
+        stop.request()
         let feed = try address("never-asked")
-        #expect(throws: StopRequested(signal: SIGINT)) { _ = try fetcher.smallAnswer(from: feed, atMost: 100) }
+        #expect(throws: StopRequested()) { _ = try fetcher.smallAnswer(from: feed, atMost: 100) }
         #expect(!StubServer.wasAsked(for: "\(folder)/never-asked"))
     }
 }
@@ -263,8 +263,8 @@ final class StubServer: URLProtocol {
 
     @Test func doesNotAskAgainWhenAStopIsRequestedDuringAWait() {
         let count = Count()
-        let retries = Retries(pause: { _ in throw StopRequested(signal: SIGTERM) })
-        #expect(throws: StopRequested(signal: SIGTERM)) {
+        let retries = Retries(pause: { _ in throw StopRequested() })
+        #expect(throws: StopRequested()) {
             try retries.attempt(sayingBeforeEachWait: { _ in }) {
                 count.asked += 1
                 throw FetchFailure.noAnswer(reason: "down")

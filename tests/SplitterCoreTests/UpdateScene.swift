@@ -2,6 +2,17 @@ import Foundation
 @testable import SplitterCore
 @testable import SplitterTestSupport
 
+extension UpdateOutcome {
+    var code: Int32 {
+        switch self {
+        case .updated, .nothingToDo, .updateAvailable, .anotherRunIsInProgress: return 0
+        case .failed(.refusedToStart): return 2
+        case .failed(.stopped): return 143
+        case .failed: return 1
+        }
+    }
+}
+
 final class FakeBrave: Fetcher {
     var version = ""
     var feed = ""
@@ -246,18 +257,45 @@ final class UpdateScene {
     }
 
     func makeUpdate(_ mode: MasterUpdate.Mode = .update, in locations: Locations? = nil) -> MasterUpdate {
-        let system = UpdaterSystem(userID: userID, now: { self.now }, pause: { self.pauses.append($0) },
-                                   freeBytes: { _ in self.freeBytes })
-        let output = Output(line: { self.printed.append($0) }, warning: { self.warnings.append($0) },
-                            downloadProgress: { self.progress.append([$0, $1]) })
-        return MasterUpdate(mode: mode, locations: locations ?? self.locations, fetcher: brave, verifier: verifier,
-                            tools: tools, apps: apps, system: system, output: output, stop: stop)
+        var mac = self.mac
+        mac.locations = locations ?? self.locations
+        return MasterUpdate(mode: mode, mac: mac, output: sink, stop: stop)
     }
 
-    func run(_ mode: MasterUpdate.Mode = .update) -> Int32 {
+    var sink: Output {
+        Output(line: { self.printed.append($0) }, warning: { self.warnings.append($0) },
+               downloadProgress: { self.progress.append([$0, $1]) })
+    }
+
+    var mac: Mac {
+        var mac = home.mac
+        mac.userID = userID
+        mac.verifier = verifier
+        mac.tools = tools
+        mac.apps = apps
+        mac.fetcher = { [brave] _ in brave }
+        mac.now = { self.now }
+        mac.wait = { seconds, _ in self.pauses.append(Int(seconds)) }
+        mac.freeBytes = { _ in self.freeBytes }
+        return mac
+    }
+
+    func anotherUpdate(asking brave: Fetcher) -> MasterUpdate {
+        var mac = home.mac
+        mac.fetcher = { _ in brave }
+        mac.tools = FakeMacTools(images: home.root.appendingPathComponent("images", isDirectory: true))
+        mac.now = Date.init
+        return MasterUpdate(mode: .update, mac: mac, output: .silent, stop: StopRequest())
+    }
+
+    func outcome(_ mode: MasterUpdate.Mode = .update) -> UpdateOutcome {
         printed = []
         warnings = []
         return makeUpdate(mode).run()
+    }
+
+    func run(_ mode: MasterUpdate.Mode = .update) -> Int32 {
+        outcome(mode).code
     }
 
     static func feed(listing items: [String]) -> String {

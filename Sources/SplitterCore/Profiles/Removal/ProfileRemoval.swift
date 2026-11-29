@@ -1,28 +1,16 @@
 import Foundation
 
 struct ProfileRemoval {
-    let locations: Locations
-    let planner: RemovalPlanner
+    let mac: Mac
     let log: LogFile
-    let now: () -> Date
 
-    func remove(_ plan: RemovalPlan, confirmation: DataDeletionConfirmation?) throws -> [RemovedItem] {
-        try planner.requireFoldersThatAreOwnAndNoLinks()
-        if let reason = planner.reasonsThatStopRemoval(of: plan.profile).first {
-            throw Problem("\(reason) Nothing was changed.")
-        }
-        if plan.deletesData {
-            guard let confirmation, confirmation.covers(plan) else {
-                throw Problem("the data folder of \"\(plan.profile.text)\" is only removed after that was confirmed. "
-                    + "Nothing was changed.")
-            }
-        }
-        let trash = Trash(locations: locations, stamp: Timestamp.compact(now()))
-        return plan.items.map { item in
-            let removed = RemovedItem(place: item.place, outcome: trash.remove(item))
-            record(removed)
-            return removed
-        }
+    func remove(_ plan: RemovalPlan, of profile: ProfileName, confirmation: DataDeletionConfirmation?) throws -> RemovalResult {
+        let planner = ProfileRemovalPlanner(locations: mac.locations, apps: mac.apps)
+        let gate = RemovalGate(ownFolders: mac.ownFolders) { planner.reasonsThatStopRemoval(of: profile) }
+        try gate.requireOpen(for: plan, confirmation: confirmation)
+        let removed = plan.items.map(Trash(can: mac.trash).remove)
+        removed.forEach(record)
+        return RemovalResult(removed: removed, notDeleted: [], reasonTheRouterStays: nil)
     }
 
     private func record(_ item: RemovedItem) {

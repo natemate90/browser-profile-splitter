@@ -25,8 +25,12 @@ import Testing
     }
 
     private func launchAndShow(_ mode: Launch.Mode = .startProfile, after seconds: TimeInterval = 0) throws -> [String] {
-        let notices = try Launch(profile: work, mode: mode, locations: home.locations, verifier: TeamFileVerifier(),
-                                 icons: icons, apps: apps, tools: tools, now: home.now.addingTimeInterval(seconds)).run()
+        var mac = home.mac
+        mac.icons = icons
+        mac.apps = apps
+        mac.tools = tools
+        mac.now = { [home] in home.now.addingTimeInterval(seconds) }
+        let notices = try Launch(profile: work, mode: mode, mac: mac).run()
         let board = NoticeBoard(locations: home.locations, log: LogFile(home.locations.launcherLog))
         notices.compactMap(\.stampToWriteWhenShown).forEach { board.record($0) }
         return notices.map(\.text)
@@ -166,7 +170,7 @@ import Testing
 
     @Test func refreshStopsWhenThereIsNothingToCopyFrom() {
         defer { home.remove() }
-        #expect(stopMessage(.refreshCopyOnly) == "there is no Brave app to copy from. Run psplit update first.")
+        #expect(stopMessage(.refreshCopyOnly) == "there is no Brave app to copy from. Fetch Brave with an update first.")
     }
 
     @Test func refreshStopsWhenEverySourceFailsItsCheck() throws {
@@ -188,7 +192,7 @@ import Testing
     @Test func stopsWhenTheCopyIsMissing() throws {
         defer { home.remove() }
         try FileManager.default.removeItem(at: copy)
-        #expect(stopMessage() == "the Brave copy for \"Work\" is missing. Run the installer again.")
+        #expect(stopMessage() == "the Brave copy for \"Work\" is missing. Add the profile again.")
         #expect(apps.starts.isEmpty)
     }
 
@@ -263,7 +267,7 @@ import Testing
         try home.writeStatus(result: "ok", checkAge: 90_000, successAge: 90_000, error: "")
         tools.result = ToolResult(exitStatus: 113, output: "Could not find service.\n")
         #expect(try launchAndShow() == ["The daily Brave updater could not be asked to check for updates. "
-                + "Run psplit updates on again. Details: \(home.locations.launcherLog.path)"])
+                + "Turn the automatic updates on again. Details: \(home.locations.launcherLog.path)"])
         #expect(apps.starts.count == 1)
         #expect(home.launcherLog.contains("ended with status 113. Could not find service."))
         #expect(try launchAndShow(after: 3_600).isEmpty)
@@ -293,7 +297,7 @@ import Testing
         try home.writeStatus(result: "ok", checkAge: 60, successAge: 60, error: "")
         try FileManager.default.removeItem(at: home.locations.installedPsplit)
         #expect(try launchAndShow()
-            == ["The Brave updater is missing, so Brave gets no updates. Run psplit updates on."])
+            == ["The Brave updater is missing, so Brave gets no updates. Turn the automatic updates on again."])
     }
 
     @Test func saysWhenTheUpdaterNeverFinishedACheckInThreeDays() throws {

@@ -30,25 +30,30 @@ Run the script again after you change the updater or the launch script.
 `psplit` is the Swift program that will replace the scripts. Both exist for now. These three commands have only passed their tests.
 
 ```
-psplit updates on
-psplit updates status
-psplit updates off
+psplit autoupdate on
+psplit autoupdate status
+psplit autoupdate off
 ```
 
-`psplit updates on` does these things.
+`psplit autoupdate on` does these things.
 
-- It copies `psplit` and `Launcher` to `~/Library/Application Support/BraveProfiles/bin/`. Each copy is compared with its original by SHA-256.
+- It copies `psplit`, `Launcher` and `LinkRouter` to `~/Library/Application Support/BraveProfiles/bin/`. Each copy is compared with its original by SHA-256.
+- It writes the install time to `bin/installed-at`.
 - It gives every launcher in `~/Applications` the `Launcher` program.
 - It writes the same file in `~/Library/LaunchAgents`, with the same name and the same times, and loads it.
 - The daily run is then `psplit update`. Login Items shows it as `psplit`.
 
 It takes over a daily run that the script installed. The old `brave-profile-update.sh` in the `BraveProfiles` folder is removed once the new run is loaded.
 
-Run `psplit updates on` again after you get a new `psplit`. `psplit profile renew` only gives the launchers the new `Launcher` program.
+Run `psplit autoupdate on` again after you get a new `psplit`. `psplit profile renew` only gives the launchers the new `Launcher` program.
 
-`psplit updates status` says if the daily run is on, and how the last check went.
+`psplit autoupdate status` says if the daily run is on, and how the last check went. It also lists installed parts that differ from the `psplit` you run.
 
-`psplit updates off` stops the daily run. It removes the `bin` folder, the status files and the temp folder. The master and `update.log` stay.
+`psplit autoupdate off` stops the daily run. It removes the `bin` folder, the status files, the `notices` folder and the temp folder. The master and `update.log` stay.
+
+The `notices` folder holds the marks for message boxes already shown. Without it a message box can appear once more.
+
+`./brave-profile-update-uninstall.sh` removes the `notices` folder too.
 
 ## What is checked
 
@@ -78,4 +83,5 @@ A message box titled "Brave profiles" tells you about it, at most once a day.
 
 - After a failed check, it appears at the next profile start.
 - When Brave cannot be reached, it appears only after 3 days without a successful check.
+- "The Brave updater is missing" means the daily run has no program. Run `psplit autoupdate on`, or `./brave-profile-update-install.sh`.
 - The details are in `update.log`. See [Troubleshooting](troubleshooting.md#where-things-are).

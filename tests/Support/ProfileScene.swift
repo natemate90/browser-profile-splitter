@@ -18,6 +18,7 @@ final class ProfileScene {
     let root: URL
     let locations: Locations
     let apps = RecordingApps()
+    let system = FakeLaunchdAndRouter()
     let icons: RecordingIcons
     let unreachableSites = UnreachableSites()
     let now = Date(timeIntervalSince1970: 1_900_000_000)
@@ -49,20 +50,20 @@ final class ProfileScene {
     var launcherProgram: URL { root.appendingPathComponent("bin/Launcher") }
     var outside: URL { root.appendingPathComponent("outside", isDirectory: true) }
 
-    var tools: ProfileTools {
-        tools(showingOn: Output(line: { self.shown.append($0) }, warning: { self.warned.append($0) }))
+    var trash: URL { locations.home.appendingPathComponent(".Trash", isDirectory: true) }
+    var output: Output { Output(line: { self.shown.append($0) }, warning: { self.warned.append($0) }) }
+
+    var mac: Mac {
+        Mac(locations: locations, userID: userID, verifier: verifier, icons: icons, apps: apps, tools: system,
+            trash: FolderTrash(folder: trash), webLinkOpeners: system, routerProcesses: system,
+            fetcher: { _ in NoFetcher() }, sites: { [sites] _ in sites }, now: { self.now },
+            wait: { [system] seconds, _ in system.pauses.append(seconds) }, freeBytes: { _ in 800_000_000_000 })
     }
 
-    func tools(showingOn output: Output) -> ProfileTools {
-        ProfileTools(locations: locations, launcherProgram: launcherProgram, userID: userID, verifier: verifier,
-                     icons: icons, apps: apps, sites: sites, output: output, now: { self.now })
-    }
-
-    var profiles: Profiles { Profiles(tools: tools) }
+    var profiles: Profiles { Profiles(mac: mac, output: output) }
 
     var installer: ProfileInstaller {
-        ProfileInstaller(locations: locations, bundleCheck: BraveBundleCheck(verifier: verifier),
-                         launcherProgram: launcherProgram, output: tools.output)
+        ProfileInstaller(locations: locations, bundleCheck: BraveBundleCheck(verifier: verifier), output: output)
     }
     var log: String { text(of: locations.launcherLog) ?? "" }
 
@@ -150,7 +151,7 @@ final class ProfileScene {
     }
 
     func namesInTrash(startingWith start: String) -> [String] {
-        names(in: locations.trash).filter { $0.hasPrefix(start) }
+        names(in: trash).filter { $0.hasPrefix(start) }
     }
 }
 #endif

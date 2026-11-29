@@ -27,10 +27,26 @@ struct StoredLogo {
         }
     }
 
-    func store(_ logo: Logo, for profile: ProfileName) throws {
+    func apply(_ change: LogoChange, for profile: ProfileName) throws {
+        switch change {
+        case .keep: return
+        case .replace(let logo): try store(logo, for: profile)
+        case .remove: try remove(for: profile)
+        }
+    }
+
+    private func store(_ logo: Logo, for profile: ProfileName) throws {
+        try requireFolderThatIsNoLink()
+        _ = try self.file(of: profile)
         let file = locations.logo(of: profile)
-        try FileManager.default.createDirectory(at: locations.logos, withIntermediateDirectories: true)
-        try Files.replace(file, with: logo.png, permissions: 0o600)
+        try Files.makeFolder(locations.logos)
+        try Files.replace(file, with: logo.png)
         output.line("Stored the logo at \(file.path)")
+    }
+
+    private func remove(for profile: ProfileName) throws {
+        guard let file = try self.file(of: profile) else { return }
+        try FileManager.default.removeItem(at: file)
+        output.line("Removed the logo at \(file.path)")
     }
 }

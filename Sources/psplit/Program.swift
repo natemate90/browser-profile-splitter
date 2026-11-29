@@ -28,23 +28,28 @@ struct Program {
         switch command {
         case .update(let checkOnly):
             return update(checkOnly)
-        case .updates(let command):
-            return status { try UpdatesRunner(updates: updates(), programs: programs, console: console).run(command) }
+        case .autoupdate(let command):
+            return status { try AutoupdateRunner(updates: updates(), programs: programs, console: console).run(command) }
         case .profile(let command):
-            return ProfileRunner(profiles: profiles(), console: console).run(command)
+            return ProfileRunner(profiles: profiles(), launcher: programs.launcher, console: console).run(command)
         case .router(let command):
             return status { try RouterRunner(router: router(), programs: programs, console: console).run(command) }
         case .uninstall(let deleteData, let dryRun, let assumeYes):
-            return status {
-                try UninstallRunner(uninstall: uninstall(), console: console)
-                    .run(deleteData: deleteData, dryRun: dryRun, assumeYes: assumeYes)
-            }
+            return status { try removeEverything(deletingData: deleteData, dryRun: dryRun, assumeYes: assumeYes) }
         case .help:
             console.line(Command.helpText)
             return Program.succeeded
         case .version:
             console.line(Command.versionText)
             return Program.succeeded
+        }
+    }
+
+    private func removeEverything(deletingData: Bool, dryRun: Bool, assumeYes: Bool) throws {
+        let uninstall = uninstall()
+        let plan = try uninstall.plan(deletingData: deletingData)
+        try RemovalRunner(console: console).run(plan, dryRun: dryRun, assumeYes: assumeYes) { confirmation, anotherBrowser in
+            try uninstall.perform(plan, confirmation: confirmation, userSaysAnotherBrowserIsTheDefault: anotherBrowser)
         }
     }
 

@@ -1,14 +1,16 @@
 import Foundation
 
 public struct Profiles {
-    let tools: ProfileTools
+    let mac: Mac
+    let given: Output
 
-    public init(launcherProgram: URL, showLine: @escaping (String) -> Void, showWarning: @escaping (String) -> Void) {
-        tools = .onThisMac(launcherProgram: launcherProgram, output: Output(line: showLine, warning: showWarning))
+    public init(messages: @escaping MessageSink = { _ in }) {
+        self.init(mac: .real, output: Output(sendingTo: messages))
     }
 
-    init(tools: ProfileTools) {
-        self.tools = tools
+    init(mac: Mac, output: Output = .silent) {
+        self.mac = mac
+        given = output
     }
 
     public func launcher(of name: ProfileName) -> URL {
@@ -20,94 +22,81 @@ public struct Profiles {
     }
 
     public func list() throws -> [ProfileSummary] {
-        try requireOrdinaryUserWithOwnHome()
-        return ProfileLister(locations: locations, apps: tools.apps).summaries
+        try mac.ordinaryUser.require()
+        return ProfileLister(locations: locations, apps: mac.apps).summaries
     }
 
     public func requireNoProfile(named name: ProfileName, usingExistingData: Bool = false) throws {
-        try requireOrdinaryUserWithOwnHome()
+        try mac.ordinaryUser.require()
         try installer.requireNoTrace(of: name, usingExistingData: usingExistingData)
     }
 
     public func dataKeptWithoutProfile(named name: ProfileName) throws -> URL? {
-        try requireOrdinaryUserWithOwnHome()
+        try mac.ordinaryUser.require()
         let apps = [locations.launcher(of: name), locations.appCopy(of: name)]
         return apps.contains(where: Files.existsEvenAsLink) ? nil : installer.existingData(of: name)
-    }
-
-    public func renewLaunchers() throws -> RenewedLaunchers {
-        try logged("Renewing the launchers") {
-            try OwnFolders(locations: locations).require()
-            return try LauncherRenewal(locations: locations).renew(with: tools.launcherProgram)
-        }
     }
 
     public func storedLogo(of name: ProfileName) throws -> URL? {
         try storedLogo.file(of: name)
     }
 
-    public func findLogo(_ source: String) throws -> LogoSearchOutcome {
-        try requireOrdinaryUserWithOwnHome()
-        let search = SiteLogoSearch(fetcher: tools.sites, output: output)
+    public func findLogo(_ source: String, stop: StopRequest = StopRequest()) throws -> LogoSearchOutcome {
+        try mac.ordinaryUser.require()
+        let search = SiteLogoSearch(fetcher: mac.sites(stop), output: output)
         return try LogoSource(home: locations.home, search: search).logo(from: source)
     }
 
-    public func add(_ request: NewProfile) throws -> AddedProfile {
+    public func add(_ request: NewProfile, launcher: URL) throws -> AddedProfile {
         try logged("Adding the profile \"\(request.name.text)\"") {
             try ProfileAddition(locations: locations, installer: installer, storedLogo: storedLogo,
-                                iconChange: iconChange, apps: tools.apps, log: log).add(request)
+                                iconChange: iconChange, apps: mac.apps, log: log).add(request, launcher: launcher)
         }
     }
 
-    public func changeIcon(_ request: IconRequest) throws {
+    public func changeIcon(_ request: IconRequest, launcher: URL) throws {
         try logged("Changing the icon of \"\(request.name.text)\"") {
-            try iconChange.apply(request)
+            try iconChange.apply(request, launcher: launcher)
+        }
+    }
+
+    public func renewLaunchers(with launcher: URL) throws -> RenewedLaunchers {
+        try logged("Renewing the launchers") {
+            try LauncherRenewal(locations: locations).renew(with: launcher)
         }
     }
 
     public func removalPlan(for name: ProfileName, deletingData: Bool) throws -> RemovalPlan {
-        try requireOrdinaryUserWithOwnHome()
-        return try planner.plan(for: name, deletingData: deletingData)
+        try mac.ordinaryUser.require()
+        return try ProfileRemovalPlanner(locations: locations, apps: mac.apps).plan(for: name, deletingData: deletingData)
     }
 
-    public func remove(_ plan: RemovalPlan, confirmation: DataDeletionConfirmation?) throws -> [RemovedItem] {
-        try logged("Removing the profile \"\(plan.profile.text)\"") {
-            try ProfileRemoval(locations: locations, planner: planner, log: log, now: tools.now)
-                .remove(plan, confirmation: confirmation)
+    public func remove(_ plan: RemovalPlan, confirmation: DataDeletionConfirmation?) throws -> RemovalResult {
+        guard case .profile(let profile) = plan.subject else {
+            throw Problem("this plan does not remove one profile. Nothing was changed.")
+        }
+        return try logged("Removing the profile \"\(profile.text)\"") {
+            try ProfileRemoval(mac: mac, log: log).remove(plan, of: profile, confirmation: confirmation)
         }
     }
 
-    private var locations: Locations { tools.locations }
+    private var locations: Locations { mac.locations }
     private var log: LogFile { LogFile(locations.launcherLog) }
-    private var planner: RemovalPlanner { RemovalPlanner(locations: locations, apps: tools.apps) }
+    private var output: Output { given.alsoRecordingWarnings(in: log) }
     private var storedLogo: StoredLogo { StoredLogo(locations: locations, output: output) }
-
-    private var output: Output {
-        Output(line: tools.output.line, warning: { [tools, log] text in
-            tools.output.warning(text)
-            log.record(text)
-        })
-    }
-
     private var installer: ProfileInstaller {
-        ProfileInstaller(locations: locations, bundleCheck: BraveBundleCheck(verifier: tools.verifier),
-                         launcherProgram: tools.launcherProgram, output: output)
+        ProfileInstaller(locations: locations, bundleCheck: mac.bundleCheck, output: output)
     }
 
     private var iconChange: IconChange {
-        let copyUpdater = CopyUpdater(locations: locations, bundleCheck: BraveBundleCheck(verifier: tools.verifier),
-                                      icons: tools.icons, log: log)
-        return IconChange(locations: locations, installer: installer, storedLogo: storedLogo, apps: tools.apps,
+        let copyUpdater = CopyUpdater(locations: locations, bundleCheck: mac.bundleCheck, icons: mac.icons, log: log)
+        return IconChange(locations: locations, installer: installer, storedLogo: storedLogo, apps: mac.apps,
                           copyRefresh: CopyRefresh(locations: locations, copyUpdater: copyUpdater), output: output,
-                          now: tools.now)
-    }
-
-    private func requireOrdinaryUserWithOwnHome() throws {
-        try OrdinaryUser(userID: tools.userID, home: locations.home).require()
+                          now: mac.now)
     }
 
     private func logged<Outcome>(_ deed: String, _ work: () throws -> Outcome) throws -> Outcome {
-        try requireOrdinaryUserWithOwnHome()
-        return try DeedLog(log: log, now: tools.now).logged(deed, work)
+        try mac.ordinaryUser.require()
+        return try mac.operationLog.logged(deed, work)
     }
 }

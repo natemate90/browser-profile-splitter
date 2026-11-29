@@ -1,6 +1,6 @@
 enum Command: Equatable {
     case update(checkOnly: Bool)
-    case updates(UpdatesCommand)
+    case autoupdate(AutoupdateCommand)
     case profile(ProfileCommand)
     case router(RouterCommand)
     case uninstall(deleteData: Bool, dryRun: Bool, assumeYes: Bool)
@@ -11,14 +11,14 @@ enum Command: Equatable {
 
     static let usage = """
         usage: psplit update [--check]
-               psplit updates on | off | status
+               psplit autoupdate on | off | status
                psplit profile add [<Name>] [--colour <#RRGGBB>] [--label <text>] [--logo <PNG file or site>]
                                   [--use-existing-data] [--yes]
                psplit profile icon <Name> [--colour <#RRGGBB>] [--label <text>] [--logo <PNG file or site>]
                psplit profile remove <Name> [--delete-data] [--dry-run] [--yes]
                psplit profile list
                psplit profile renew
-               psplit router on | off
+               psplit router on | off | status
                psplit uninstall [--delete-data] [--dry-run] [--yes]
                psplit --help
                psplit --version
@@ -31,11 +31,13 @@ enum Command: Equatable {
 
         update           Ask Brave for the latest version, download it, check it and make it the master.
         update --check   Say what an update would do. Nothing is changed.
-        updates on       Run "psplit update" each day at 11:17 and at login.
-                         It copies psplit and Launcher to the BraveProfiles folder, so the daily run needs no build folder.
+        autoupdate on    Run "psplit update" each day at 11:17 and at login.
+                         It copies psplit, Launcher and LinkRouter to the BraveProfiles folder,
+                         so the daily run needs no build folder.
                          It gives every launcher the current Launcher program. Run it again after you get a new psplit.
-        updates off      Stop the daily run and remove its installed parts. The master and the update log stay.
-        updates status   Say if the daily run is on, and how the last check went.
+        autoupdate off   Stop the daily run and remove its installed parts. The master and the update log stay.
+        autoupdate status
+                         Say if the daily run is on, how the last check went and if the installed parts are current.
         profile add      Set up a new profile with an empty data folder, its own app and its own icon.
                          It asks for what you leave out, then waits for you to type yes.
                          Without a terminal it needs the name, --colour and --yes.
@@ -52,6 +54,7 @@ enum Command: Equatable {
         profile renew    Give every launcher the Launcher program that sits next to psplit.
         router on        Install the link router app, or replace it with the current one.
         router off       Remove the link router app. Its settings stay. It stops while the router is the default browser.
+        router status    Say if the router is installed, running, the default browser and current.
         uninstall        Remove everything: the daily run, the router with its settings, every launcher, the app copies,
                          the master, the icons, the logos and the logs. Profile data is kept.
                          --dry-run, --yes and --delete-data work as for "profile remove".
@@ -76,12 +79,12 @@ enum Command: Equatable {
         switch arguments.first {
         case "update":
             return try update(rest)
-        case "updates":
-            return try OneWordCommand.parsed(rest, after: "updates").map(Command.updates) ?? .help
+        case "autoupdate":
+            return try SubcommandWord.parsed(rest, after: "autoupdate").map(Command.autoupdate) ?? .help
         case "profile":
             return try ProfileCommand.parsed(rest).map(Command.profile) ?? .help
         case "router":
-            return try OneWordCommand.parsed(rest, after: "router").map(Command.router) ?? .help
+            return try SubcommandWord.parsed(rest, after: "router").map(Command.router) ?? .help
         case "uninstall":
             return try uninstall(rest)
         case "help", "--help", "-h":

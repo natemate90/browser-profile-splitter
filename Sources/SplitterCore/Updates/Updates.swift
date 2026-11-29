@@ -1,0 +1,64 @@
+import Foundation
+
+public struct Updates {
+    let mac: Mac
+    let output: Output
+
+    public init(messages: @escaping MessageSink = { _ in }) {
+        self.init(mac: .real, output: Output(sendingTo: messages))
+    }
+
+    init(mac: Mac, output: Output = .silent) {
+        self.mac = mac
+        self.output = output
+    }
+
+    public func state(comparedWith shipped: ShippedPrograms? = nil) throws -> UpdatesState {
+        try mac.ordinaryUser.require()
+        let status = UpdateStatus.read(from: locations.updateStatus)
+        return UpdatesState(jobIsLoaded: mac.dailyJobService.isLoaded,
+                            installedUpdater: DailyJobProgram.found(in: locations).flatMap { $0.canRun ? $0.kind : nil },
+                            lastCheck: date(status.lastCheck), lastResult: status.result.map(result),
+                            lastMessage: status.message, lastSuccess: date(status.lastSuccess),
+                            latestVersion: status.latestVersion.isEmpty ? nil : status.latestVersion,
+                            masterVersion: BraveVersion.ofApp(at: locations.masterApp)?.description,
+                            installedPartsThatDiffer: shipped.map(partsThatDiffer) ?? [])
+    }
+
+    public func turnOn(installing shipped: ShippedPrograms) throws -> UpdatesTurnedOn {
+        try mac.ordinaryUser.require()
+        return try mac.operationLog.logged("Turning the daily update on") {
+            try DailyJob(mac: mac).turnOn(installing: shipped)
+        }
+    }
+
+    public func turnOff() throws -> UpdatesTurnedOff {
+        try mac.ordinaryUser.require()
+        return try mac.operationLog.logged("Turning the daily update off") {
+            try DailyJob(mac: mac).turnOff()
+        }
+    }
+
+    public func updateNow(checkOnly: Bool = false, stop: StopRequest = StopRequest()) -> UpdateOutcome {
+        MasterUpdate(mode: checkOnly ? .checkOnly : .update, mac: mac, output: output, stop: stop).run()
+    }
+
+    private var locations: Locations { mac.locations }
+
+    private func partsThatDiffer(from shipped: ShippedPrograms) -> [URL] {
+        InstalledPrograms(locations: locations).places(differingFrom: shipped)
+            + LauncherRenewal(locations: locations).launchers(differingFrom: shipped.launcher)
+    }
+
+    private func date(_ seconds: Int) -> Date? {
+        seconds > 0 ? Date(timeIntervalSince1970: TimeInterval(seconds)) : nil
+    }
+
+    private func result(_ result: UpdateStatus.Result) -> UpdateResult {
+        switch result {
+        case .ok: return .succeeded
+        case .failed: return .failed
+        case .network: return .couldNotReachBrave
+        }
+    }
+}

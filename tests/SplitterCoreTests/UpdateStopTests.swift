@@ -15,7 +15,7 @@ import Testing
     private var home: TestHome { scene.home }
 
     private func expectACleanStop(bySignal signal: Int32, at place: SourceLocation = #_sourceLocation) {
-        #expect(scene.run() == 128 + signal, sourceLocation: place)
+        #expect(scene.outcome() == .failed(.stopped), sourceLocation: place)
         #expect(scene.masterMarker == "old master", sourceLocation: place)
         #expect(scene.masterVersion == UpdateScene.oldApp, sourceLocation: place)
         #expect(masterPassesEveryCheck, sourceLocation: place)
@@ -23,9 +23,9 @@ import Testing
         #expect(scene.hasNoLeftovers, sourceLocation: place)
         #expect(home.names(in: scene.locations.master) == [Brave.appFileName], sourceLocation: place)
         #expect(scene.statusValue("last_result") == "failed", sourceLocation: place)
-        #expect(scene.statusValue("last_error") == "the updater was stopped before it finished (signal \(signal)).",
+        #expect(scene.statusValue("last_error") == "the updater was stopped before it finished.",
                 sourceLocation: place)
-        #expect(scene.output.contains("Failed: the updater was stopped before it finished (signal \(signal))."),
+        #expect(scene.output.contains("Failed: the updater was stopped before it finished."),
                 sourceLocation: place)
         #expect(scene.lockIsFree, sourceLocation: place)
     }
@@ -44,14 +44,14 @@ import Testing
 
     @Test func aStopBeforeAnythingIsAskedChangesNothing() {
         defer { home.remove() }
-        scene.stop.request(bySignal: SIGTERM)
+        scene.stop.request()
         expectACleanStop(bySignal: SIGTERM)
         #expect(scene.brave.requests.isEmpty)
     }
 
     @Test func aStopBetweenTheTwoQuestionsToBraveEndsTheRun() {
         defer { home.remove() }
-        scene.brave.beforeAnswering = { [stop = scene.stop] _ in stop.request(bySignal: SIGHUP) }
+        scene.brave.beforeAnswering = { [stop = scene.stop] _ in stop.request() }
         expectACleanStop(bySignal: SIGHUP)
         #expect(scene.brave.requests.count == 1)
     }
@@ -59,7 +59,7 @@ import Testing
     @Test func aStopDuringTheDownloadLeavesTheOldMasterAndNothingElse() {
         defer { home.remove() }
         scene.brave.beforeAnswering = { [stop = scene.stop] address in
-            if address.pathExtension == "dmg" { stop.request(bySignal: SIGTERM) }
+            if address.pathExtension == "dmg" { stop.request() }
         }
         expectACleanStop(bySignal: SIGTERM)
         #expect(scene.tools.imageActions.isEmpty)
@@ -68,7 +68,7 @@ import Testing
     @Test func aStopAfterTheImageIsAttachedDetachesIt() {
         defer { home.remove() }
         scene.tools.afterRunning = { [stop = scene.stop] call in
-            if call.arguments.first == "attach" { stop.request(bySignal: SIGINT) }
+            if call.arguments.first == "attach" { stop.request() }
         }
         expectACleanStop(bySignal: SIGINT)
         #expect(scene.tools.imageActions == ["attach", "detach"])
@@ -78,7 +78,7 @@ import Testing
     @Test func aStopJustBeforeTheSwapLeavesTheOldMasterInPlace() {
         defer { home.remove() }
         scene.verifier.afterVerifying = { [scene] code in
-            if code == scene.incomingCopy { scene.stop.request(bySignal: SIGTERM) }
+            if code == scene.incomingCopy { scene.stop.request() }
         }
         expectACleanStop(bySignal: SIGTERM)
         #expect(scene.tools.imageActions == ["attach", "detach"])
@@ -87,8 +87,8 @@ import Testing
     @Test func aSecondSignalDoesNotChangeTheFirst() {
         defer { home.remove() }
         scene.brave.beforeAnswering = { [stop = scene.stop] _ in
-            stop.request(bySignal: SIGINT)
-            stop.request(bySignal: SIGTERM)
+            stop.request()
+            stop.request()
         }
         expectACleanStop(bySignal: SIGINT)
     }
@@ -97,7 +97,7 @@ import Testing
         defer { home.remove() }
         let masterFolder = MasterFolder(locations: scene.locations, messages: silentMessages)
         try scene.makeBrave(at: masterFolder.placeForIncomingCopy, version: UpdateScene.announcedApp, build: "201.5")
-        scene.stop.request(bySignal: SIGTERM)
+        scene.stop.request()
         try masterFolder.replaceMaster(with: masterFolder.placeForIncomingCopy)
         #expect(scene.masterVersion == UpdateScene.announcedApp)
         #expect(home.names(in: scene.locations.master) == [Brave.appFileName])
@@ -105,7 +105,7 @@ import Testing
 
     @Test func aStopInCheckModeWritesNothing() {
         defer { home.remove() }
-        scene.brave.beforeAnswering = { [stop = scene.stop] _ in stop.request(bySignal: SIGTERM) }
+        scene.brave.beforeAnswering = { [stop = scene.stop] _ in stop.request() }
         #expect(scene.run(.checkOnly) == 143)
         #expect(!home.exists(scene.locations.updateStatus))
         #expect(!home.exists(scene.locations.updateLog))
@@ -115,15 +115,10 @@ import Testing
     @Test func aRunAfterAStoppedOneUpdatesAsUsual() {
         defer { home.remove() }
         scene.tools.afterRunning = { [stop = scene.stop] call in
-            if call.arguments.first == "attach" { stop.request(bySignal: SIGTERM) }
+            if call.arguments.first == "attach" { stop.request() }
         }
         #expect(scene.run() == 143)
-        let next = MasterUpdate(
-            mode: .update, locations: scene.locations, fetcher: scene.brave, verifier: TeamFileVerifier(),
-            tools: FakeMacTools(images: home.root.appendingPathComponent("images", isDirectory: true)), apps: RecordingApps(),
-            system: UpdaterSystem(userID: getuid(), now: Date.init, pause: { _ in }, freeBytes: { _ in 800_000_000_000 }),
-            output: Output(line: { _ in }, warning: { _ in }, downloadProgress: { _, _ in }), stop: StopRequest())
-        #expect(next.run() == 0)
+        #expect(scene.anotherUpdate(asking: scene.brave).run().code == 0)
         #expect(scene.masterVersion == UpdateScene.announcedApp)
         #expect(scene.statusValue("last_result") == "ok")
     }
@@ -142,17 +137,17 @@ import Testing
     @Test func aRequestEndsAWaitAtOnce() {
         let stop = StopRequest()
         let started = Date()
-        DispatchQueue.global().asyncAfter(deadline: .now() + 0.1) { stop.request(bySignal: SIGTERM) }
-        #expect(throws: StopRequested(signal: SIGTERM)) { try stop.pause(seconds: 45) }
+        OwnThread.run(after: 0.1) { stop.request() }
+        #expect(throws: StopRequested()) { try stop.pause(seconds: 45) }
         #expect(Date().timeIntervalSince(started) < 10)
     }
 
     @Test func aRequestCancelsTheWorkThatIsUnderWay() {
         let stop = StopRequest()
         let cancelled = DispatchSemaphore(value: 0)
-        #expect(throws: StopRequested(signal: SIGHUP)) {
+        #expect(throws: StopRequested()) {
             try stop.cancelling(with: { cancelled.signal() }) {
-                DispatchQueue.global().async { stop.request(bySignal: SIGHUP) }
+                OwnThread.run(after: 0) { stop.request() }
                 cancelled.wait()
             }
         }
@@ -160,9 +155,9 @@ import Testing
 
     @Test func workStartedAfterARequestIsCancelledAtOnce() {
         let stop = StopRequest()
-        stop.request(bySignal: SIGINT)
+        stop.request()
         var cancellations = 0
-        #expect(throws: StopRequested(signal: SIGINT)) {
+        #expect(throws: StopRequested()) {
             try stop.cancelling(with: { cancellations += 1 }) {}
         }
         #expect(cancellations == 1)

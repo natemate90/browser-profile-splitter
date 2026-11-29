@@ -20,7 +20,7 @@ public struct IconColour: Equatable {
     }
 
     func store(in file: URL) throws {
-        try Files.replace(file, with: Data((text + "\n").utf8), permissions: 0o600)
+        try Files.replace(file, with: Data((text + "\n").utf8))
     }
 
     private func part(at offset: Int) -> Double {

@@ -17,6 +17,7 @@ struct RemovableItem: Equatable {
     }
 
     var isPresent: Bool { Files.existsEvenAsLink(place) }
+    var isFound: Bool { isPresent && isSpelledAsOnDisk }
 
     var isSpelledAsOnDisk: Bool {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: parent.path)) ?? []

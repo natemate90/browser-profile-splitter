@@ -38,8 +38,29 @@ enum RouterApp {
         ]
     }
 
+    static func contents(of app: URL) -> URL {
+        app.appendingPathComponent("Contents", isDirectory: true)
+    }
+
+    static func programFolder(in app: URL) -> URL {
+        contents(of: app).appendingPathComponent("MacOS", isDirectory: true)
+    }
+
+    static func resources(in app: URL) -> URL {
+        contents(of: app).appendingPathComponent("Resources", isDirectory: true)
+    }
+
     static func program(in app: URL) -> URL {
-        app.appendingPathComponent("Contents/MacOS/\(programName)")
+        programFolder(in: app).appendingPathComponent(programName)
+    }
+
+    static func sourceDigest(in app: URL) -> URL {
+        resources(in: app).appendingPathComponent("built-from-sha256")
+    }
+
+    static func isBuilt(_ app: URL, from program: URL) -> Bool {
+        guard let shipped = try? FileDigest.sha256(of: program) else { return false }
+        return isRouter(app) && Files.firstLine(of: sourceDigest(in: app)) == shipped
     }
 
     static func isRouter(_ app: URL) -> Bool {

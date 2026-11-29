@@ -39,7 +39,7 @@ struct CopyUpdater {
         try bundleCheck.requireGenuineBrave(at: source)
         let fresh = locations.incomingCopy(of: profile, madeByProcess: ProcessInfo.processInfo.processIdentifier)
         do {
-            try files.createDirectory(at: locations.appCopies, withIntermediateDirectories: true)
+            try Files.makeFolder(locations.appCopies)
             try files.copyItem(at: source, to: fresh)
             try bundleCheck.requireGenuineBrave(at: fresh)
             try refuseDowngrade(of: profile, to: fresh)
@@ -90,7 +90,7 @@ struct CopyUpdater {
     private func swap(_ fresh: URL, intoPlaceOf profile: ProfileName, at time: Date) throws {
         let current = locations.appCopy(of: profile)
         let retired = locations.retiredCopy(of: profile, at: time)
-        try files.createDirectory(at: locations.retiredCopies, withIntermediateDirectories: true)
+        try Files.makeFolder(locations.retiredCopies)
         try files.moveItem(at: current, to: retired)
         do {
             try files.moveItem(at: fresh, to: current)

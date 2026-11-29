@@ -1,4 +1,5 @@
 import Foundation
+import SplitterCore
 
 struct BuiltPrograms {
     let psplit: URL
@@ -10,6 +11,7 @@ struct BuiltPrograms {
 
     var launcher: URL { neighbour("Launcher") }
     var linkRouter: URL { neighbour("LinkRouter") }
+    var shipped: ShippedPrograms { ShippedPrograms(psplit: psplit, launcher: launcher, linkRouter: linkRouter) }
 
     private func neighbour(_ name: String) -> URL {
         psplit.deletingLastPathComponent().appendingPathComponent(name)

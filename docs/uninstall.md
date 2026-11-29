@@ -62,8 +62,10 @@ Profile data is kept unless you add `--delete-data`.
 psplit uninstall
 ```
 
-- It stops for the same reasons as the script, and removes the same things in the same way.
-- It also removes what `psplit` made: the `bin` folder and the launchers of `psplit profile add`.
+- It stops while a profile or an update runs, and while the router is the default browser.
+- A running router does not stop it. It quits the router itself.
+- It removes the same things as the script. It also removes what `psplit` made: the `bin` folder and the launchers of `psplit profile add`.
+- Its list names every file and folder that is deleted for good.
 - `--dry-run`, `--yes` and `--delete-data` work as for `psplit profile remove`. `--yes` never answers the `delete` question.
 - It asks macOS for the default browser. If macOS gives no answer, you must type `yes` at a terminal to say another browser is the default.
 - It leaves alone what it does not know, and lists it.
@@ -72,7 +74,8 @@ Kept data can be used again. See [Use kept data again](install.md#use-kept-data-
 
 ## What "removed" means
 
-- Most items are moved to the Trash under a name that starts with `BraveProfiles`.
+- Most items are moved to the Trash. The scripts give them a name that starts with `BraveProfiles`.
+- `psplit` uses the Trash of macOS. An item keeps its own name there, for example `Brave Work.app` or `Work`. `psplit` prints where each item went. "Put Back" in Finder works for it.
 - An item the Trash does not take is deleted for good.
 - The daily run, the installed updater, its status files and the router app are deleted for good.
 
@@ -88,4 +91,4 @@ The regular Brave and its data are never touched.
 
 `psplit router off` removes only the link router app. It stops while the router is the default browser. It keeps the `router` folder with your configuration files. Only `psplit uninstall` removes that folder.
 
-`psplit updates off` removes only the daily run. See [Updates](updates.md#the-same-with-psplit).
+`psplit autoupdate off` removes only the daily run. See [Updates](updates.md#the-same-with-psplit).

@@ -25,7 +25,7 @@ import Testing
 
     private func stopMessage(installing profile: ProfileName) -> String? {
         do {
-            try scene.installer.install(profile)
+            try scene.installer.install(profile, launcher: scene.launcherProgram)
             return nil
         } catch {
             return error.localizedDescription
@@ -57,7 +57,7 @@ import Testing
     @Test func theLauncherIsBuiltAroundTheLauncherProgram() throws {
         defer { scene.remove() }
         try scene.makeMaster()
-        try scene.installer.install(work)
+        try scene.installer.install(work, launcher: scene.launcherProgram)
         #expect(try Data(contentsOf: launcher.program) == ProfileScene.launcherProgramBytes)
         #expect(launcher.program.lastPathComponent == "launch")
         #expect(scene.permissions(of: launcher.program) == 0o755)
@@ -76,7 +76,7 @@ import Testing
         defer { scene.remove() }
         let clientA = try scene.name("Client A")
         try scene.makeMaster()
-        try scene.installer.install(clientA)
+        try scene.installer.install(clientA, launcher: scene.launcherProgram)
         let facts = try facts(of: locations.launcher(of: clientA))
         #expect(facts.keys.sorted() == ["CFBundleExecutable", "CFBundleIconFile", "CFBundleIdentifier", "CFBundleName",
                                         "CFBundlePackageType", "CFBundleVersion", "LSUIElement"])
@@ -95,7 +95,7 @@ import Testing
         defer { scene.remove() }
         try scene.makeMaster("159.1.101.5")
         try scene.makeBrave(at: locations.installedBrave, version: "159.1.101.9")
-        try scene.installer.install(work)
+        try scene.installer.install(work, launcher: scene.launcherProgram)
         #expect(Version.ofApp(at: locations.appCopy(of: work))?.description == "159.1.101.9")
     }
 
@@ -103,7 +103,7 @@ import Testing
         defer { scene.remove() }
         try scene.makeMaster("159.1.101.9", team: "EVILTEAM99")
         try scene.makeBrave(at: locations.installedBrave, version: "159.1.101.5")
-        try scene.installer.install(work)
+        try scene.installer.install(work, launcher: scene.launcherProgram)
         #expect(Version.ofApp(at: locations.appCopy(of: work))?.description == "159.1.101.5")
     }
 

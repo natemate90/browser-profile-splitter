@@ -93,7 +93,7 @@ psplit profile add Work --colour "#3366CC" --use-existing-data
 
 ### Renew the launchers
 
-`psplit profile renew` gives every launcher the `Launcher` program that sits next to `psplit`. Run it after you get a new `psplit`. `psplit updates on` does the same as one of its steps.
+`psplit profile renew` gives every launcher the `Launcher` program that sits next to `psplit`. Run it after you get a new `psplit`. `psplit autoupdate on` does the same as one of its steps.
 
 ## Copy an existing profile
 

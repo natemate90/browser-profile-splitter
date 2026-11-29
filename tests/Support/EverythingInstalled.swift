@@ -19,7 +19,7 @@ extension ProfileScene {
         try makeBrave(at: locations.retiredCopies.appendingPathComponent("Brave Work 20300101-120000.app"),
                       version: "157.1.99.1")
         try makeRouterAsTheBashInstallerDid()
-        try makeUpdateJobAsTheBashInstallerDid()
+        try makeDailyJobAsTheBashInstallerDid()
         for name in ["icon-tool", "update.log", "update.log.1"] {
             try write(name, to: locations.base.appendingPathComponent(name))
         }

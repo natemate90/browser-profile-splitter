@@ -18,6 +18,7 @@ struct SiteLogoSearch {
         output.line("Looking for an icon on \(site.root).")
         let visit = SiteVisit(to: site, with: fetcher)
         let best = largestSquarePicture(among: candidates(startingAt: start, during: visit), during: visit)
+        if visit.wasStopped { throw StopRequested() }
         guard visit.answersReceived > 0 else {
             throw Problem("\(site.root) gave no answer that could be read.")
         }

@@ -5,7 +5,6 @@ import Testing
 
 @Suite struct RouterSetupTests {
     let scene: ProfileScene
-    let mac = FakeMac()
 
     init() throws {
         scene = try ProfileScene()
@@ -13,7 +12,8 @@ import Testing
     }
 
     private var locations: Locations { scene.locations }
-    private var router: RouterSetup { RouterSetup(tools: scene.systemTools(on: mac)) }
+    private var mac: FakeLaunchdAndRouter { scene.system }
+    private var router: RouterSetup { RouterSetup(mac: scene.mac) }
     private var app: URL { locations.routerApp }
     private var program: URL { app.appendingPathComponent("Contents/MacOS/brave-link-router") }
     private var otherBrowser: URL { scene.root.appendingPathComponent("browsers/Other Browser.app", isDirectory: true) }
@@ -51,14 +51,31 @@ import Testing
 
     @Test func theInfoPlistHoldsExactlyWhatTheBashInstallerShipped() throws {
         defer { scene.remove() }
-        let repository = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent()
-        let shipped = try Data(contentsOf: repository.appendingPathComponent("router/Info.plist"))
         _ = try turnOn()
         let built = try Data(contentsOf: InfoPlist.file(ofApp: app))
-        let old = try #require(try PropertyListSerialization.propertyList(from: shipped, format: nil) as? NSDictionary)
         let new = try #require(try PropertyListSerialization.propertyList(from: built, format: nil) as? NSDictionary)
-        #expect(old == new)
+        let pages: (String, String) -> NSDictionary = { name, type in
+            ["CFBundleTypeName": name, "CFBundleTypeRole": "Viewer", "LSTypeIsPackage": 0, "LSItemContentTypes": [type]]
+        }
+        let shipped: NSDictionary = [
+            "CFBundleDevelopmentRegion": "en",
+            "CFBundleDisplayName": "Brave Link Router",
+            "CFBundleExecutable": "brave-link-router",
+            "CFBundleIdentifier": "local.brave-profiles.link-router",
+            "CFBundleInfoDictionaryVersion": "6.0",
+            "CFBundleName": "Brave Link Router",
+            "CFBundlePackageType": "APPL",
+            "CFBundleShortVersionString": "1.0",
+            "CFBundleVersion": "1",
+            "LSMinimumSystemVersion": "14.0",
+            "LSUIElement": true,
+            "NSAppleEventsUsageDescription": "Brave Link Router hands a clicked link to the Brave window you used last.",
+            "CFBundleURLTypes": [["CFBundleTypeRole": "Viewer", "CFBundleURLName": "Web site URL",
+                                  "CFBundleURLSchemes": ["http", "https"]]],
+            "CFBundleDocumentTypes": [pages("HTML Document", "public.html"), pages("XHTML document", "public.xhtml")],
+            "NSUserActivityTypes": ["NSUserActivityTypeBrowsingWeb"],
+        ]
+        #expect(new == shipped)
     }
 
     @Test func signsAdHocThroughCodesignAndRegistersThroughLsregisterWithFixedPaths() throws {
@@ -77,14 +94,44 @@ import Testing
     @Test func anAppThatFailsItsSignatureCheckIsNeverPutInPlace() throws {
         defer { scene.remove() }
         try scene.makeRouterAsTheBashInstallerDid()
-        mac.refusesSignedApps = true
+        scene.verifier.rejectsAdHocApps = true
         #expect(refusal { _ = try turnOn() }?.hasPrefix("the built app failed its signature check.") == true)
         #expect(scene.text(of: program) == "old router" && mac.quitRequests == 0)
-        mac.refusesSignedApps = false
+        scene.verifier.rejectsAdHocApps = false
         mac.refusesToSign = true
         #expect(refusal { _ = try turnOn() }?.hasPrefix("the router could not be signed.") == true)
         #expect(scene.text(of: program) == "old router" && scene.names(in: locations.updateWork).isEmpty)
         #expect(scene.log.contains("Installing the link router failed: the router could not be signed."))
+    }
+
+    @Test func anInstalledAppThatFailsItsCheckIsTakenOutAndTheOldRouterIsPutBack() throws {
+        defer { scene.remove() }
+        try scene.makeRouterAsTheBashInstallerDid()
+        scene.verifier.rejectsAdHocAppsIn = locations.launchers
+        #expect(refusal { _ = try turnOn() } == "the installed app failed its signature check. "
+            + "the fake ad hoc signature is missing. The router that was there before was put back.")
+        #expect(scene.text(of: program) == "old router")
+        #expect(InfoPlist.text("CFBundleIdentifier", ofApp: app) == "local.brave-profiles.link-router")
+        #expect(scene.names(in: locations.updateWork).isEmpty && mac.toolNames == ["codesign"])
+    }
+
+    @Test func anInstalledAppThatFailsItsCheckDoesNotStayWhenThereWasNoRouterBefore() throws {
+        defer { scene.remove() }
+        scene.verifier.rejectsAdHocAppsIn = locations.launchers
+        #expect(refusal { _ = try turnOn() }?.hasSuffix("It was removed again.") == true)
+        #expect(!scene.exists(app) && !scene.exists(locations.router))
+    }
+
+    @Test func theStateSaysWhenTheInstalledRouterWasNotBuiltFromTheShippedProgram() throws {
+        defer { scene.remove() }
+        #expect(try router.state(comparedWith: scene.builtLinkRouter).differsFromShipped == false)
+        try scene.makeRouterAsTheBashInstallerDid()
+        #expect(try router.state(comparedWith: scene.builtLinkRouter).differsFromShipped)
+        #expect(try router.state().differsFromShipped == false)
+        _ = try turnOn()
+        #expect(try router.state(comparedWith: scene.builtLinkRouter).differsFromShipped == false)
+        try scene.write("a newer link router program", to: scene.builtLinkRouter)
+        #expect(try router.state(comparedWith: scene.builtLinkRouter).differsFromShipped)
     }
 
     @Test func replacesABashMadeRouterQuitsARunningOneAndKeepsTheSettings() throws {
@@ -102,7 +149,7 @@ import Testing
         try scene.makeRouterAsTheBashInstallerDid()
         mac.routerIsRunning = true
         mac.routerRefusesToQuit = true
-        let stillRuns = "the router is still running. Quit it in Activity Monitor and run this again."
+        let stillRuns = "the router is still running and did not quit. Quit it in Activity Monitor, then try again."
         #expect(refusal { _ = try turnOn() } == stillRuns)
         #expect(refusal { _ = try router.turnOff(userSaysAnotherBrowserIsTheDefault: true) } == stillRuns)
         #expect(scene.text(of: program) == "old router")
@@ -148,7 +195,8 @@ import Testing
         defer { scene.remove() }
         try scene.makeRouterAsTheBashInstallerDid()
         try setDefaultBrowser(app)
-        #expect(try router.state() == RouterState(app: app, isInstalled: true, isRunning: false, defaultBrowser: .router))
+        #expect(try router.state() == RouterState(app: app, isInstalled: true, isRunning: false, defaultBrowser: .router,
+                                                  differsFromShipped: false))
         let reason = try #require(refusal { _ = try router.turnOff(userSaysAnotherBrowserIsTheDefault: true) })
         #expect(reason.hasPrefix("Brave Link Router is still the default browser."))
         #expect(scene.exists(program) && mac.calls.isEmpty)
@@ -223,19 +271,20 @@ import Testing
         #expect(settings.switcherSeconds == 5 && settings.profileOrder.isEmpty && settings.defaultProfile == nil)
     }
 
-    @Test(arguments: [(0.0, "0\n"), (5.0, "5\n"), (1.5, "1.5\n"), (0.125, "0.125\n"), (2.250, "2.25\n")])
+    @Test(arguments: [(0.0, "0\n"), (5.0, "5\n"), (1.5, "1.5\n"), (0.125, "0.125\n"), (2.250, "2.25\n"),
+                      (1.23456, "1.235\n"), (4.9996, "5\n"), (0.0004, "0\n"), (1.0 / 3, "0.333\n")])
     func writesSwitcherSecondsInTheFormTheRouterReads(_ seconds: Double, _ text: String) throws {
         defer { scene.remove() }
         try settings.setSwitcherSeconds(seconds)
         #expect(scene.text(of: folder.appendingPathComponent("switcher-seconds")) == text)
-        #expect(settings.switcherSeconds == seconds)
+        #expect(abs(settings.switcherSeconds - seconds) < 0.0006)
     }
 
-    @Test(arguments: [-0.5, 5.001, 6, 1.2345, Double.nan, Double.infinity])
+    @Test(arguments: [-0.5, 5.001, 6, Double.nan, Double.infinity])
     func refusesSwitcherSecondsOutsideTheRule(_ seconds: Double) throws {
         defer { scene.remove() }
         #expect(refusal { try settings.setSwitcherSeconds(seconds) }
-            == "the switcher time is a number from 0 to 5, with three decimals at most.")
+            == "the switcher time is a number from 0 to 5.")
         #expect(!scene.exists(folder))
     }
 

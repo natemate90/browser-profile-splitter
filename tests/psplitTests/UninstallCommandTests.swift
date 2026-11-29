@@ -18,7 +18,7 @@ import Testing
     }
 
     private var scene: ProfileScene { terminal.scene }
-    private var mac: FakeMac { terminal.mac }
+    private var mac: FakeLaunchdAndRouter { terminal.mac }
     private var locations: Locations { terminal.locations }
     private var base: String { locations.base.path }
     private var launchers: String { locations.launchers.path }
@@ -49,8 +49,10 @@ import Testing
         #expect(terminal.printed("Dry run. Nothing was changed.") && unchanged)
         #expect(terminal.printed("  \(launchers)/Brave Work.app"))
         #expect(terminal.printed("  \(base)/master.noindex"))
-        #expect(terminal.printed("  The link router: \(launchers)/Brave Link Router.app"))
+        #expect(terminal.printed("  \(launchers)/Brave Link Router.app"))
         #expect(terminal.printed("  \(locations.updateAgent.path)"))
+        #expect(terminal.printed("  \(base)/brave-profile-update.sh") && terminal.printed("  \(base)/tmp.noindex"))
+        #expect(terminal.printed("  \(base)/notices") && terminal.printed("  \(base)/update-status"))
         #expect(terminal.printed("  Profile data of Work, with its logins, history and bookmarks: \(base)/data/Work"))
         #expect(terminal.printed("  \(launchers)/Brave Lab (old shortcut).app (not a launcher made by the installer)"))
         #expect(terminal.printed("  \(base)/my-notes.txt (not made by this tool)"))
@@ -70,11 +72,10 @@ import Testing
         #expect(scene.bookmarksAreKept(of: "Work") && scene.bookmarksAreKept(of: "Client A"))
         #expect(terminal.printed("  \(base)/data/Client A"))
         #expect(mac.launchctlActions.first == "bootout" && !mac.jobIsLoaded)
-        #expect(scene.namesInTrash(startingWith: "BraveProfiles launcher Brave Work ").count == 1)
-        #expect(scene.namesInTrash(startingWith: "BraveProfiles master.noindex ").count == 1)
-        #expect(scene.namesInTrash(startingWith: "BraveProfiles router ").count == 1)
-        #expect(terminal.printed("Removed the daily update run and the installed programs."))
-        #expect(terminal.printed("Removed the link router."))
+        #expect(["Brave Work.app", "master.noindex", "router"].allSatisfy(scene.names(in: scene.trash).contains))
+        #expect(terminal.printed("Deleted: \(locations.updateAgent.path)"))
+        #expect(terminal.printed("Deleted: \(locations.routerApp.path)"))
+        #expect(terminal.printed("Stopping the daily update run."))
         #expect(terminal.printed("Moved to the Trash: \(base)/apps.noindex"))
         #expect(terminal.count(ofLinesHolding: "Deleted for good, the Trash did not take it") == 0)
         #expect(terminal.printed("Done."))
@@ -140,16 +141,14 @@ import Testing
         #expect(uninstall("--delete-data", typing: ["yes", "delete"]) == 0)
         #expect(scene.everythingOfOursIsGone && scene.strangersAreKept)
         #expect(!scene.exists(locations.profileData))
-        let trashed = scene.namesInTrash(startingWith: "BraveProfiles data Client A ")
-        #expect(trashed.count == 1)
-        #expect(scene.text(of: locations.trash.appendingPathComponent("\(trashed.first ?? "")/Default/Bookmarks"))
+        #expect(scene.text(of: scene.trash.appendingPathComponent("Client A/Default/Bookmarks"))
             == "bookmarks of Client A\n")
         #expect(scene.exists(scene.unknownFile))
     }
 
     @Test func whatTheTrashDoesNotTakeIsDeletedForGood() throws {
         defer { terminal.remove() }
-        try FileManager.default.removeItem(at: locations.trash)
+        try FileManager.default.removeItem(at: scene.trash)
         #expect(uninstall(typing: ["yes"]) == 0)
         #expect(scene.everythingOfOursIsGone && scene.bookmarksAreKept(of: "Work"))
         #expect(terminal.printed("Deleted for good, the Trash did not take it: \(base)/apps.noindex"))
@@ -177,7 +176,7 @@ import Testing
         #expect(terminal.printed("  \(base)/apps.noindex (a link, not yours, or not a plain folder)"))
         #expect(!scene.exists(locations.data(of: try scene.name("Work"))))
         #expect(scene.exists(outside.appendingPathComponent("keep-me")))
-        #expect(scene.namesInTrash(startingWith: "BraveProfiles data Client A").isEmpty)
+        #expect(!scene.names(in: scene.trash).contains("Client A"))
     }
 
     @Test func aLinkInPlaceOfTheWholeFolderStopsIt() throws {
@@ -201,11 +200,12 @@ import Testing
         #expect(terminal.questionsAsked == 0)
     }
 
-    @Test func aRunningRouterStopsIt() {
+    @Test func aRunningRouterIsQuitAndRemoved() {
         defer { terminal.remove() }
         mac.routerIsRunning = true
-        #expect(uninstall("--yes") == 1)
-        #expect(terminal.count(ofLinesHolding: "Brave Link Router is running.") == 1 && unchanged)
+        #expect(uninstall("--yes") == 0)
+        #expect(mac.quitRequests == 1 && scene.everythingOfOursIsGone)
+        #expect(terminal.printed("Quitting and removing the link router."))
     }
 
     @Test func anUpdateRunInProgressStopsIt() throws {
@@ -258,12 +258,12 @@ import Testing
 
     @Test func aRouterThatCannotBeRemovedMakesTheRunFailAfterTheRestIsGone() {
         defer { terminal.remove() }
-        mac.afterRunning = { [mac] call in
-            if call.arguments.first == "bootout" { mac.routerIsRunning = true; mac.routerRefusesToQuit = true }
-        }
+        mac.routerIsRunning = true
+        mac.routerRefusesToQuit = true
         #expect(uninstall(typing: ["yes"]) == 1)
-        #expect(terminal.count(ofLinesHolding: "The link router could not be removed: the router is still running.") == 1)
-        #expect(terminal.stopped(because: "1 item(s) could not be removed. See the lines above."))
+        #expect(terminal.count(ofLinesHolding: "The link router could not be removed: the router is still running") == 1)
+        #expect(terminal.printed("Could not delete: \(locations.routerApp.path)"))
+        #expect(terminal.stopped(because: "2 item(s) could not be removed. See the lines above."))
         #expect(!scene.exists(locations.appCopies) && scene.exists(locations.routerApp))
     }
 }

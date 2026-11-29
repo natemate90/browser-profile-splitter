@@ -25,7 +25,7 @@ Launchers and the link router are in `~/Applications`. Everything else is in `~/
 | `Stopped: see the list above. Nothing was changed.` | The uninstall found a reason to stop. Read the lines under "This stops the run:". |
 | `Another update run is in progress. Nothing was done.` | Wait. If it stays for over 2 hours, restart the Mac. |
 | `Failed: the downloaded Brave was refused. Failed checks: ...` | Nothing was installed. Read `update.log` and report it. |
-| Message box: "The Brave updater is missing" | Run `./brave-profile-update-install.sh` again. |
+| Message box: "The Brave updater is missing" | Run `psplit autoupdate on`. With the scripts, run `./brave-profile-update-install.sh` again. |
 | Links open in the wrong profile | Read `router/last-click`. The `found` field says how the profile was chosen. |
 | `outcome=failed-no-brave-found` | No Brave was running and none was named. Create `router/default-copy`. |
 

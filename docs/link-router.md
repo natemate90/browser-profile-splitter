@@ -24,12 +24,14 @@ If you refuse in step 5, links still open, in a slower way. Change the answer un
 
 ```
 psplit router on
+psplit router status
 psplit router off
 ```
 
 - `psplit router on` makes the same app in the same place. The steps above follow it.
 - It compiles nothing. It takes the `LinkRouter` program that sits next to `psplit`, and signs the app for your Mac only.
 - Run it again to replace the router with a newer one. A running router is quit first.
+- `psplit router status` says if the router is installed, running and the default browser. It says when the installed router differs from the `LinkRouter` next to `psplit`.
 - `psplit router off` removes the app. It stops while the router is the default browser.
 - `psplit router off` keeps the `router` folder. Your configuration files and the click log stay.
 

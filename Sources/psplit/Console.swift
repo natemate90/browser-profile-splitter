@@ -1,4 +1,5 @@
 import Foundation
+import SplitterCore
 
 final class Console {
     static let barWidth = 30
@@ -45,6 +46,14 @@ final class Console {
     func warning(_ text: String) {
         endProgressLine()
         writeWarning(text + "\n")
+    }
+
+    func show(_ message: OperationMessage) {
+        switch message {
+        case .note(let text): line(text)
+        case .warning(let text): warning(text)
+        case .downloaded(let bytes, let total): progress(bytes, of: total)
+        }
     }
 
     func progress(_ bytes: Int, of total: Int) {

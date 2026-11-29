@@ -110,20 +110,15 @@ import Testing
         #expect(terminal.lines.suffix(2) == ["Done.", ""])
     }
 
-    @Test func removedItemsGoToTheTrashUnderANameThatSaysWhatTheyWere() throws {
+    @Test func removedItemsGoToTheTrashAndTheRunSaysWhereEachOneIsNow() throws {
         defer { terminal.remove() }
         #expect(remove("Work", typing: ["yes"]) == 0)
-        let stamp = Timestamp.compact(scene.now)
-        #expect(scene.names(in: locations.trash) == [
-            "BraveProfiles apps.noindex Brave Work \(stamp).app",
-            "BraveProfiles icons Work.colour \(stamp)",
-            "BraveProfiles icons Work.png \(stamp)",
-            "BraveProfiles launcher Brave Work \(stamp).app",
-            "BraveProfiles logos Work.png \(stamp)",
-            "BraveProfiles notices restart-Work \(stamp)",
-            "BraveProfiles previous.noindex Brave Work 20300101-120000 \(stamp).app",
+        #expect(scene.names(in: scene.trash) == [
+            "2 Brave Work.app", "2 Work.png", "Brave Work 20300101-120000.app", "Brave Work.app", "Work.colour",
+            "Work.png", "restart-Work",
         ])
         #expect(terminal.printed("Moved to the Trash: \(locations.appCopy(of: work).path)"))
+        #expect(terminal.printed("  It is now: \(scene.trash.path)/2 Brave Work.app"))
         #expect(terminal.count(ofLinesHolding: "Deleted for good") == 0)
     }
 
@@ -139,8 +134,8 @@ import Testing
         defer { terminal.remove() }
         #expect(remove("Work", "--delete-data", typing: ["yes", "delete"]) == 0)
         #expect(!scene.exists(locations.data(of: work)))
-        let inTrash = try #require(scene.namesInTrash(startingWith: "BraveProfiles data Work ").first)
-        #expect(scene.text(of: locations.trash.appendingPathComponent(inTrash + "/Default/Bookmarks")) == "bookmarks of Work\n")
+        let inTrash = try #require(scene.namesInTrash(startingWith: "Work").first)
+        #expect(scene.text(of: scene.trash.appendingPathComponent(inTrash + "/Default/Bookmarks")) == "bookmarks of Work\n")
         #expect(bookmarksKept(clientA))
         #expect(terminal.count(ofLinesHolding: "  Work  ") == 1)
     }
@@ -210,7 +205,7 @@ import Testing
                     terminal.isAtTerminal = atTerminal
                     _ = terminal.run(["profile", "remove", "Work"] + choice, typing: typed)
                     #expect(bookmarksKept(work), "data was deleted by \(choice) with \(typed) typed")
-                    #expect(scene.namesInTrash(startingWith: "BraveProfiles data").isEmpty)
+                    #expect(scene.names(in: scene.trash).allSatisfy { $0 != "Work" })
                 }
             }
         }
@@ -226,14 +221,14 @@ import Testing
         terminal.isAtTerminal = true
         #expect(remove("Work", "--delete-data", "--yes", typing: ["delete"]) == 0)
         #expect(!scene.exists(locations.data(of: work)))
-        #expect(scene.namesInTrash(startingWith: "BraveProfiles data Work ").count == 1)
+        #expect(scene.names(in: scene.trash).contains("Work"))
         #expect(terminal.questionsAsked == 1)
     }
 
     @Test func whenTheTrashDoesNotTakeAnItemItIsDeletedForGood() throws {
         defer { terminal.remove() }
-        try FileManager.default.removeItem(at: locations.trash)
-        try scene.write("not a folder", to: locations.trash)
+        try FileManager.default.removeItem(at: scene.trash)
+        try scene.write("not a folder", to: scene.trash)
         #expect(remove("Work", typing: ["yes"]) == 0)
         #expect(!scene.exists(locations.appCopy(of: work)))
         #expect(terminal.printed("Deleted for good, the Trash did not take it: \(locations.appCopy(of: work).path)"))

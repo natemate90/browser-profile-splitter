@@ -63,13 +63,13 @@ A rewrite in Swift is in progress on this branch. It will give one `psplit` comm
 
 `psplit update` and `psplit profile add`, `icon`, `remove` and `list` exist next to the scripts. They were run on one real Mac.
 
-`psplit updates on`, `off` and `status` install and remove the daily run. `psplit updates on` makes `psplit update` the daily run in place of the bash updater.
+`psplit autoupdate on`, `off` and `status` install and remove the daily run. `psplit autoupdate on` makes `psplit update` the daily run in place of the bash updater. `psplit autoupdate on`, `psplit router on` and the switcher were run on one real Mac.
 
-`psplit router on` and `off` install and remove the link router. `psplit uninstall` removes everything.
+`psplit router on`, `off` and `status` install and remove the link router. `psplit uninstall` removes everything.
 
 `psplit profile add --use-existing-data` and `psplit profile renew` are new too.
 
-These newer commands have only passed their tests. They have not been seen in real use.
+The other newer commands have only passed their tests. They have not been seen in real use.
 
 The link router is now built from `Sources/LinkRouter`. `router/main.swift` is the older copy that `router/install.sh` still builds.
 

@@ -16,4 +16,13 @@ public struct IconLabel: Equatable {
         while start.last == " " || start.last == "-" { start.removeLast() }
         text = String(start)
     }
+
+    static func stored(in file: URL) -> IconLabel? {
+        guard Files.isFileNotLink(file) else { return nil }
+        return Files.firstLine(of: file).flatMap { IconLabel($0) }
+    }
+
+    func store(in file: URL) throws {
+        try Files.replace(file, with: Data((text + "\n").utf8))
+    }
 }

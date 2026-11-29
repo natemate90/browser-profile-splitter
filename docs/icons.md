@@ -52,9 +52,9 @@ psplit profile icon <Name> [--colour <#hex>] [--label <text>] [--logo <path or a
 
 - The profile must exist and must not be running.
 - Without `--colour`, the colour stored for the profile is used again. No colour window opens.
-- Without `--label`, the first 12 characters of the name are used.
+- Without `--label`, the label stored for the profile is used again. It is kept in `icons/<Name>.label`. With none stored, the first 12 characters of the name are used.
 - `--logo` takes a PNG file or a website address, as `psplit profile add` does. It stores the logo at the path above.
-- `--logo` is refused when a logo is already there. Delete that file first.
+- `psplit profile icon --logo` replaces a logo that is already there. `psplit profile add --logo` is refused when one is there.
 - A logo that cannot be used stops the command. Nothing is changed then.
 
 It also replaces the program inside the launcher with the Swift `Launcher`. A profile made by the scripts has the bash launch script there until then. The launcher keeps its name, its app id and its place in the Dock.

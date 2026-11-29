@@ -52,6 +52,15 @@ struct TestHome {
         try installUpdater(at: locations.installedPsplit, lastChanged: lastChanged)
     }
 
+    var mac: Mac {
+        Mac(locations: locations, userID: getuid(), verifier: TeamFileVerifier(),
+            icons: RecordingIcons(watching: root.appendingPathComponent("no-live-copy")), apps: RecordingApps(),
+            tools: RecordingTools(), trash: FolderTrash(folder: root.appendingPathComponent("trash", isDirectory: true)),
+            webLinkOpeners: FakeLaunchdAndRouter(), routerProcesses: FakeLaunchdAndRouter(),
+            fetcher: { _ in NoFetcher() }, sites: { _ in UnreachableSites() }, now: { [now] in now },
+            wait: { _, _ in }, freeBytes: { _ in 800_000_000_000 })
+    }
+
     func installUpdater(at program: URL, lastChanged: Date? = nil) throws {
         try write("placeholder\n", to: program)
         var facts: [FileAttributeKey: Any] = [.posixPermissions: 0o700]
@@ -88,8 +97,13 @@ struct TestHome {
 
 struct TeamFileVerifier: SignatureVerifier {
     var rejectsFreshCopies = false
+    var rejectsAdHocApps = false
+    var rejectsAdHocAppsIn: URL?
 
     func verify(_ code: URL, meeting requirement: SigningRequirement) throws {
+        if requirement == RouterApp.adHocSignature {
+            return try verifyAdHoc(code)
+        }
         if Files.isFile(code) {
             return try verifyImage(code, meeting: requirement)
         }
@@ -98,6 +112,14 @@ struct TeamFileVerifier: SignatureVerifier {
         guard [Brave.developerIDApp, Brave.notarizedApp].contains(requirement), fact("team", of: code) == Brave.teamIdentifier,
               !isMarked(code, "bad-signature"), !lacksNotarization, !(rejectsFreshCopies && isFreshCopy) else {
             throw Problem("the fake signature is not from Brave.")
+        }
+    }
+
+    private func verifyAdHoc(_ app: URL) throws {
+        let isSigned = Files.isFile(app.appendingPathComponent("Contents/signed-ad-hoc"))
+        let isInRefusedPlace = app.deletingLastPathComponent().path == rejectsAdHocAppsIn?.path
+        guard isSigned, !rejectsAdHocApps, !isInRefusedPlace else {
+            throw Problem("the fake ad hoc signature is missing.")
         }
     }
 

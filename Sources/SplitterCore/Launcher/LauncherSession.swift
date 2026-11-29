@@ -13,7 +13,7 @@ public final class LauncherSession {
         let locations = Locations.ofCurrentUser
         let mode = Launch.Mode(arguments: arguments)
         self.init(mode: mode, locations: locations, show: show) {
-            try Launch.onThisMac(executable: executable, mode: mode, locations: locations).run()
+            try Launch.onThisMac(executable: executable, mode: mode).run()
         }
     }
 

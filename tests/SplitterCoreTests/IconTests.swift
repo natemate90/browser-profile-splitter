@@ -230,8 +230,8 @@ import Testing
                              logo source: String? = nil) throws -> String? {
         do {
             var request = IconRequest(name: work, colour: try colour.map(scene.colour), label: label.flatMap(IconLabel.init))
-            if let source, case .found(let logo) = try scene.profiles.findLogo(source) { request.newLogo = logo }
-            try scene.profiles.changeIcon(request)
+            if let source, case .found(let logo) = try scene.profiles.findLogo(source) { request.logo = .replace(logo) }
+            try scene.profiles.changeIcon(request, launcher: scene.launcherProgram)
             return nil
         } catch {
             return error.localizedDescription
@@ -402,15 +402,49 @@ import Testing
         #expect(nothingChanged(since: before))
     }
 
-    @Test func aNewLogoIsRefusedWhenOneIsAlreadyStored() throws {
+    @Test func aNewLogoReplacesTheOneThatIsStored() throws {
         defer { scene.remove() }
         let mine = scene.root.appendingPathComponent("net/mine.png")
         try scene.write(try TestPicture.png(width: 300, height: 300), to: mine)
         try scene.write("logo\n", to: locations.logo(of: work))
-        let before = scene.everyPathButTheLog()
-        #expect(try stopMessage(logo: mine.path)
-            == "a logo for \"Work\" already exists: \(locations.logo(of: work).path). Delete that file first.")
-        #expect(scene.text(of: locations.logo(of: work)) == "logo\n" && nothingChanged(since: before))
+        #expect(try stopMessage(logo: mine.path) == nil)
+        #expect(PNGPicture(try Data(contentsOf: locations.logo(of: work)))?.width == 300)
+        #expect(try scene.profiles.list().first?.hasLogo == true)
+    }
+
+    @Test func aStoredLogoCanBeRemovedAndTheLabelShowsAgain() throws {
+        defer { scene.remove() }
+        let mine = scene.root.appendingPathComponent("net/mine.png")
+        try scene.write(try TestPicture.png(width: 300, height: 300), to: mine)
+        #expect(try stopMessage(logo: mine.path) == nil)
+        let withLogo = try Data(contentsOf: locations.icon(of: work))
+        try scene.profiles.changeIcon(IconRequest(name: work, logo: .remove), launcher: scene.launcherProgram)
+        #expect(!scene.exists(locations.logo(of: work)))
+        #expect(try Data(contentsOf: locations.icon(of: work)) != withLogo)
+        #expect(try scene.profiles.list().first?.hasLogo == false)
+        try scene.profiles.changeIcon(IconRequest(name: work, logo: .remove), launcher: scene.launcherProgram)
+    }
+
+    @Test func changingOnlyTheColourKeepsTheLabelAndTheLogo() throws {
+        defer { scene.remove() }
+        let lab = try #require(IconLabel("Lab"))
+        try scene.profiles.changeIcon(IconRequest(name: work, colour: try scene.colour("#22AA44"), label: lab),
+                                      launcher: scene.launcherProgram)
+        #expect(scene.text(of: locations.label(of: work)) == "Lab\n")
+        let labelled = try Data(contentsOf: locations.icon(of: work))
+        try scene.profiles.changeIcon(IconRequest(name: work, colour: try scene.colour("#AA2244")),
+                                      launcher: scene.launcherProgram)
+        let summary = try #require(try scene.profiles.list().first)
+        #expect(summary.label == lab && summary.colour?.text == "#AA2244" && summary.icon == locations.icon(of: work))
+        try scene.profiles.changeIcon(IconRequest(name: work, colour: try scene.colour("#22AA44")),
+                                      launcher: scene.launcherProgram)
+        #expect(try Data(contentsOf: locations.icon(of: work)) == labelled)
+        let mine = scene.root.appendingPathComponent("net/mine.png")
+        try scene.write(try TestPicture.png(width: 300, height: 300), to: mine)
+        #expect(try stopMessage(logo: mine.path) == nil)
+        let logo = try Data(contentsOf: locations.logo(of: work))
+        #expect(try stopMessage(changingIconTo: "#AA2244") == nil)
+        #expect(try Data(contentsOf: locations.logo(of: work)) == logo && scene.text(of: locations.label(of: work)) == "Lab\n")
     }
 
     @Test func stopsWhenTheAppCopyCannotBeReplaced() throws {
