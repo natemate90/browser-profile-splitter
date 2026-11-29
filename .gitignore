@@ -7,11 +7,11 @@
 .fseventsd
 
 .claude/
-logos/
-previews/
-reports/
-dist/
-research_notes/
+/logos/
+/previews/
+/reports/
+/dist/
+/research_notes/
 make-brave-apps.sh
 *.private.*
 
