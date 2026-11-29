@@ -54,10 +54,13 @@ Only allow the app if you trust where the disk image came from. Compare the chec
 
 ## The first screen
 
-Without a profile, the app shows a welcome screen with two steps.
+Without a profile, the app shows a welcome screen with three steps.
 
 1. "Fetch Brave" downloads Brave from Brave's servers and checks it. A bar shows the download. "Cancel" stops it.
-2. "New Profile…" asks for a name and a colour. Then it sets the profile up and opens it.
+2. "Check for a new Brave every day" is on. Leave it on, or turn it off. Without the daily check, Brave gets no updates.
+3. "New Profile…" asks for a name and a colour. Then it sets the profile up and opens it.
+
+The daily check is turned on when you click "New Profile…". macOS then shows its "background item added" notice.
 
 "Skip" goes to the main window.
 
@@ -125,7 +128,9 @@ See [Updates](updates.md) for what is checked.
 
 The app runs one change at a time. While one runs, a bar at the bottom names it. Buttons that would start another change are off until it has finished.
 
-"Refresh" in the View menu, Command-R, reads everything from the disk again.
+"Refresh" in the View menu, Command-R, reads everything from the disk again. The Updates pane also reads the result of the last check again every few seconds while it is shown.
+
+"Hide Sidebar" is in the View menu too.
 
 ## Installed parts
 
@@ -141,7 +146,7 @@ When a copy differs from the one in the app, a bar offers "Update Installed Part
 
 "Uninstall Everything…" lists every file and folder first. It removes the profile apps, the link router, the daily check and the fetched Brave.
 
-- Profile data is kept. To remove it too, turn on "Also delete the profile data" and type `delete`.
+- Profile data is kept, and so are the link settings. To remove both, turn on "Also delete the profile data and the link settings" and type `delete`.
 - It stops while a profile or an update runs, and while the router is the default browser.
 - The app itself stays. Drag it to the Trash afterwards.
 

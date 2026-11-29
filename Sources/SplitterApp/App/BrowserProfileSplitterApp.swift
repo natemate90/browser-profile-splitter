@@ -11,9 +11,9 @@ struct BrowserProfileSplitterApp: App {
     var body: some Scene {
         Window(AppName.text, id: "main") {
             RootView(model: delegate.model)
-                .frame(minWidth: 720, minHeight: 480)
+                .frame(minWidth: 720, minHeight: 640)
         }
-        .defaultSize(width: 820, height: 560)
+        .defaultSize(width: 860, height: 720)
         .commands {
             AppCommands(model: delegate.model)
         }

@@ -132,10 +132,14 @@ import Testing
 
     @Test func everyEndOfAnUpdateHasItsSentence() {
         defer { app.remove() }
-        #expect(UpdatesModel.sentence(for: .nothingToDo(master: "159.1.101.5")) == "Brave 1.101.5 is the latest version.")
-        #expect(UpdatesModel.sentence(for: .nothingToDo(master: nil)) == "There is nothing to do.")
-        #expect(UpdatesModel.sentence(for: .anotherRunIsInProgress) == "Another update is running. Try again in a moment.")
-        #expect(UpdatesModel.sentence(for: .failed(.couldNotReachBrave("no answer.")))
+        #expect(UpdatesModel.sentence(for: .nothingToDo(master: "159.1.101.5"), checkOnly: true)
+            == "Brave 1.101.5 is the latest version.")
+        #expect(UpdatesModel.sentence(for: .nothingToDo(master: "159.1.101.5"), checkOnly: false)
+            == "Nothing was fetched. Brave 1.101.5 is already the latest version.")
+        #expect(UpdatesModel.sentence(for: .nothingToDo(master: nil), checkOnly: false) == "There is nothing to do.")
+        #expect(UpdatesModel.sentence(for: .anotherRunIsInProgress, checkOnly: true)
+            == "Another update is running. Try again in a moment.")
+        #expect(UpdatesModel.sentence(for: .failed(.couldNotReachBrave("no answer.")), checkOnly: true)
             == "Brave could not be reached: no answer.")
     }
 
@@ -144,6 +148,79 @@ import Testing
         script.outcome = .failed(.failed("the downloaded Brave was refused."))
         await model.updateNow()
         #expect(model.activity.problem == "The update failed: the downloaded Brave was refused." && model.outcome == nil)
+        #expect(model.lastCheckText.hasSuffix(". The update failed: the downloaded Brave was refused."))
+    }
+
+    private func modelWithClock(at time: Date) -> UpdatesModel {
+        UpdatesModel(services: app.services, longWork: app.longWork, now: { time })
+    }
+
+    @Test func aCheckFromTheWindowShowsAsTheLastCheckAndTheLatestVersionAtOnce() async throws {
+        defer { app.remove() }
+        let later = app.scene.now.addingTimeInterval(7200)
+        let model = modelWithClock(at: later)
+        try app.scene.makeMaster()
+        let status = UpdateStatus(text: "").recording(.ok, "checked", at: app.scene.now, latestVersion: "1.101.5",
+                                                      masterVersion: "159.1.101.5")
+        #expect(status.replace(app.locations.updateStatus))
+        script.outcome = .updateAvailable(version: "1.101.6")
+        await model.refresh()
+        #expect(model.latestText == "Brave 1.101.5")
+        await model.checkNow()
+        #expect(model.latestText == "Brave 1.101.6")
+        #expect(model.lastCheckText == "\(later.formatted(date: .abbreviated, time: .shortened)). It succeeded.")
+    }
+
+    @Test func aNewerCheckInTheStatusFileReplacesTheOneFromTheWindow() async throws {
+        defer { app.remove() }
+        let earlier = app.scene.now.addingTimeInterval(-7200)
+        let model = modelWithClock(at: earlier)
+        try app.scene.makeMaster()
+        script.outcome = .updateAvailable(version: "1.101.6")
+        await model.checkNow()
+        let status = UpdateStatus(text: "").recording(.ok, "checked", at: app.scene.now, latestVersion: "1.101.7",
+                                                      masterVersion: "159.1.101.5")
+        #expect(status.replace(app.locations.updateStatus))
+        await model.refresh()
+        #expect(model.latestText == "Brave 1.101.7")
+        #expect(model.lastCheckText == "\(app.scene.now.formatted(date: .abbreviated, time: .shortened)). It succeeded.")
+    }
+
+    @Test func aRefusedOrStoppedRunIsNotCalledACheck() async {
+        defer { app.remove() }
+        #expect(app.longWork.begin("Removing Brave Work"))
+        await model.checkNow()
+        #expect(model.lastCheckText == "Never" && model.checkFromHere == nil)
+    }
+
+    @Test func turningTheDailyCheckOffKeepsWhatIsKnownAboutBrave() async throws {
+        defer { app.remove() }
+        try app.scene.makeMaster()
+        await model.setDailyCheck(true)
+        let status = UpdateStatus(text: "").recording(.ok, "checked", at: app.scene.now, latestVersion: "1.101.5",
+                                                      masterVersion: "159.1.101.5")
+        #expect(status.replace(app.locations.updateStatus))
+        await model.updateNow()
+        await model.setDailyCheck(false)
+        #expect(!model.dailyCheckIsOn && model.latestText == "Brave 1.101.5" && model.lastCheckText != "Never")
+        #expect(model.fetchedText == "Brave 1.101.5" && app.scene.exists(app.locations.updateStatus))
+    }
+
+    @Test func aNewOperationClearsTheNoticeOfTheLastOne() async {
+        defer { app.remove() }
+        await model.setDailyCheck(true)
+        #expect(model.notice == UpdatesModel.noticeAfterTurningOn)
+        await model.checkNow()
+        #expect(model.notice == nil)
+    }
+
+    @Test func updateNowWithNothingToDoSaysSoInItsOwnWords() async {
+        defer { app.remove() }
+        script.outcome = .nothingToDo(master: "159.1.101.5")
+        await model.updateNow()
+        #expect(model.outcome == "Nothing was fetched. Brave 1.101.5 is already the latest version.")
+        await model.checkNow()
+        #expect(model.outcome == "Brave 1.101.5 is the latest version.")
     }
 
     @Test func theDailyCheckIsTurnedOnAndOffWithTheProgramsTheAppShips() async {

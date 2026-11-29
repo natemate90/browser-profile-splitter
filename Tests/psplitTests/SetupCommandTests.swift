@@ -95,8 +95,9 @@ import Testing
         #expect(terminal.run("autoupdate", "off") == 0)
         #expect(terminal.lines == [
             "Stopped the daily run.",
-            "Removed the daily run, the installed programs, the status files and the notices.",
-            "Kept: the master in \(locations.master.path) and the log \(locations.updateLog.path)",
+            "Removed the daily run, the installed programs and the notices.",
+            "Kept: the master in \(locations.master.path), the result of the last check "
+                + "and the log \(locations.updateLog.path)",
             "Profiles keep using the master until you delete that folder by hand.",
             "",
         ])

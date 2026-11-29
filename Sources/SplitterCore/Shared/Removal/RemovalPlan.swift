@@ -15,6 +15,7 @@ public struct RemovalPlan {
     public let subject: Subject
     public let profileData: [ProfileDataFolder]
     public let deletesData: Bool
+    public let keptSettings: [URL]
     public let deletedForGood: [URL]
     public let leftAlone: [LeftAloneItem]
     public let reasonsThatStopIt: [StopReason]
@@ -30,6 +31,7 @@ public struct RemovalPlan {
     public func listsTheSame(as other: RemovalPlan) -> Bool {
         subject == other.subject && items == other.items && deletesData == other.deletesData
             && profileData.map(\.folder) == other.profileData.map(\.folder) && deletedForGood == other.deletedForGood
+            && keptSettings == other.keptSettings
             && leftAlone == other.leftAlone && reasonsThatStopIt == other.reasonsThatStopIt
             && needsWordThatAnotherBrowserIsTheDefault == other.needsWordThatAnotherBrowserIsTheDefault
     }

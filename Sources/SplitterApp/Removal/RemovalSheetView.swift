@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct RemovalSheetView: View {
+    static let timeBetweenLooks = Duration.seconds(2)
+
     @ObservedObject var model: RemovalModel
     @ObservedObject var longWork: LongWork
     let onDone: () async -> Void
@@ -33,6 +35,12 @@ struct RemovalSheetView: View {
         }
         .frame(width: 580)
         .task { await model.showPlan() }
+        .task(id: model.isStopped) {
+            while model.isStopped && !Task.isCancelled {
+                try? await Task.sleep(for: RemovalSheetView.timeBetweenLooks)
+                await model.lookAgainWhileStopped()
+            }
+        }
     }
 
     private var confirm: SheetButtonsView.Confirm {
@@ -44,14 +52,20 @@ struct RemovalSheetView: View {
     @ViewBuilder
     private var choices: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if model.hasDataToDelete || model.wantsToDeleteData {
-                Toggle("Also delete the profile data", isOn: deletesData)
-                Text("It holds logins, history and bookmarks. It is kept unless you turn this on.")
+            if model.offersToDeleteData {
+                Toggle(model.subject == .everything
+                    ? "Also delete the profile data and the link settings" : "Also delete the profile data",
+                    isOn: deletesData)
+                Text(model.subject == .everything
+                    ? "It holds logins, history and bookmarks. It is kept unless you turn this on, and so are the "
+                        + "link settings."
+                    : "It holds logins, history and bookmarks. It is kept unless you turn this on.")
                     .font(.callout).foregroundStyle(.secondary)
             }
             if model.plan?.deletesData == true {
                 TextField("Type \"\(RemovalModel.wordThatDeletesData)\" to delete the data", text: $model.typedWord)
                     .textFieldStyle(.roundedBorder)
+                    .accessibilityLabel("Type \"\(RemovalModel.wordThatDeletesData)\" to delete the data")
                     .autocorrectionDisabled()
                 Text("The data goes to the Trash. What the Trash does not take is deleted for good. "
                     + "Nothing brings it back once the Trash is empty.")

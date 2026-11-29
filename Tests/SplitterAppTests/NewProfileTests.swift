@@ -42,7 +42,8 @@ import Testing
         defer { app.remove() }
         try app.scene.makeProfileAsTheBashInstallerDid("Work")
         await type("Work")
-        #expect(model.nameProblem?.hasPrefix("A profile named \"Work\" already exists: ") == true)
+        #expect(model.nameProblem
+            == "A profile named \"Work\" already exists. Choose another name, or remove that profile first.")
         #expect(!model.canAdd)
         await type("Personal")
         #expect(model.nameProblem == nil && model.canAdd)

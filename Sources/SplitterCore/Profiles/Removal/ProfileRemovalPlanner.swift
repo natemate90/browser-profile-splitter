@@ -16,7 +16,7 @@ struct ProfileRemovalPlanner {
         }
         let data = safeData.map { ProfileDataFolder(profile: profile, folder: $0.place, bytes: FolderSize.bytes(in: $0.place)) }
         return RemovalPlan(subject: .profile(profile), profileData: data, deletesData: deletingData && !data.isEmpty,
-                           deletedForGood: [], leftAlone: leftAlone, reasonsThatStopIt: reasonsThatStopRemoval(of: profile),
+                           keptSettings: [], deletedForGood: [], leftAlone: leftAlone, reasonsThatStopIt: reasonsThatStopRemoval(of: profile),
                            needsWordThatAnotherBrowserIsTheDefault: false, items: toRemove)
     }
 

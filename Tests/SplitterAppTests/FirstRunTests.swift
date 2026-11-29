@@ -56,9 +56,12 @@ import Testing
         await model.start()
         #expect(model.screen == .welcome && model.updates.hasBrave)
         model.pane = .updates
-        model.startAddingProfile()
+        #expect(model.welcomeTurnsDailyCheckOn && !model.updates.dailyCheckIsOn)
+        await model.startAddingProfile()
         let sheet = try #require(model.profiles.newProfile)
         #expect(model.pane == .profiles && model.screen == .welcome)
+        #expect(model.updates.dailyCheckIsOn && app.scene.system.jobIsLoaded)
+        #expect(UpdateWatch(locations: app.locations, now: app.scene.now).advice.problem == nil)
         sheet.name = "Work"
         await sheet.checkName()
         let added = try #require(await sheet.add())
@@ -66,6 +69,34 @@ import Testing
         #expect(model.screen == .main && model.pane == .profiles && model.profiles.selection == "Work")
         #expect(model.profiles.items.map(\.title) == ["Brave Work"] && model.profiles.notice?.contains("Sync") == true)
         #expect(!model.installedParts.needsUpdate)
+    }
+
+    @Test func theWelcomeScreenLeavesTheDailyCheckOffWhenTheUserSaysSo() async throws {
+        defer { app.remove() }
+        let model = AppModel(services: app.services)
+        await model.start()
+        model.welcomeTurnsDailyCheckOn = false
+        await model.startAddingProfile()
+        #expect(model.profiles.newProfile != nil && !model.updates.dailyCheckIsOn && !app.scene.system.jobIsLoaded)
+    }
+
+    @Test func theFirstProfileWaitsWhenTheDailyCheckCannotBeTurnedOn() async throws {
+        defer { app.remove() }
+        app.scene.system.refusesToLoad = true
+        let model = AppModel(services: app.services)
+        await model.start()
+        await model.startAddingProfile()
+        #expect(model.profiles.newProfile == nil && model.screen == .welcome)
+        #expect(model.updates.dailyCheck.problem?.hasPrefix("macOS refused to load the daily run.") == true)
+    }
+
+    @Test func aNewProfileFromTheMainWindowLeavesTheDailyCheckAsItIs() async throws {
+        defer { app.remove() }
+        try app.scene.makeProfileAsTheBashInstallerDid("Work")
+        let model = AppModel(services: app.services)
+        await model.start()
+        await model.startAddingProfile()
+        #expect(model.screen == .main && model.profiles.newProfile != nil && !app.scene.system.jobIsLoaded)
     }
 
     @Test func checkingForUpdatesFromTheMenuShowsTheUpdatesPane() async {

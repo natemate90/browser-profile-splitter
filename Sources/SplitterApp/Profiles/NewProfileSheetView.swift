@@ -34,6 +34,7 @@ struct NewProfileSheetView: View {
                 }
             }
             .formStyle(.grouped)
+            .frame(minHeight: 540)
             SheetButtonsView(activity: model.activity, longWork: longWork, confirm: confirm, cancel: { dismiss() })
         }
         .frame(width: 500)

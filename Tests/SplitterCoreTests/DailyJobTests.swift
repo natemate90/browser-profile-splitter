@@ -227,7 +227,8 @@ import Testing
         #expect(done.jobWasLoaded && done.notRemoved.isEmpty && !system.jobIsLoaded)
         #expect(done.keptMaster == locations.master && done.keptLog == locations.updateLog)
         #expect(scene.names(in: locations.base)
-            == ["apps.noindex", "data", "icons", "launcher.log", "logos", "master.noindex", "update.log"])
+            == ["apps.noindex", "data", "icons", "launcher.log", "logos", "master.noindex", "update-status", "update.log"])
+        #expect(try updates.state().lastResult == .succeeded)
         #expect(!scene.exists(locations.updateAgent))
         #expect(scene.text(of: scene.bookmarks(of: work)) == "bookmarks of Work\n")
         #expect(program(of: work) == "the launcher program")
@@ -363,7 +364,9 @@ import Testing
         defer { home.remove() }
         try home.writeStatus(result: "ok", checkAge: 60, successAge: 60, error: "")
         try FileManager.default.removeItem(at: home.locations.installedPsplit)
-        #expect(problem == "The Brave updater is missing, so Brave gets no updates. Turn the automatic updates on again.")
+        #expect(problem == "The daily check for a new Brave is off, so Brave gets no updates. "
+            + "Turn it on in Browser Profile Splitter, under Updates.")
+        #expect(problem?.contains("again") == false && problem?.contains("psplit") == false)
     }
 
     @Test func anOldBashJobThatNeverFinishedIsStillReported() throws {

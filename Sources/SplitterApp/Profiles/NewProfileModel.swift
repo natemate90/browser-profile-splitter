@@ -75,6 +75,11 @@ final class NewProfileModel: ObservableObject, Identifiable {
     private nonisolated static func facts(about profile: ProfileName,
                                           _ services: Services) throws -> (kept: URL?, logo: URL?) {
         let profiles = services.profiles { _ in }
+        let isSetUp = try profiles.list().contains { $0.name == profile && !ProfileItem(summary: $0).hasOnlyItsData }
+        guard !isSetUp else {
+            throw PlainProblem("A profile named \"\(profile.text)\" already exists. Choose another name, "
+                + "or remove that profile first.")
+        }
         let kept = try profiles.dataKeptWithoutProfile(named: profile)
         try profiles.requireNoProfile(named: profile, usingExistingData: kept != nil)
         return (kept, try profiles.storedLogo(of: profile))

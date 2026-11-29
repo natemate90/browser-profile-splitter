@@ -33,6 +33,7 @@ struct IconEditSheetView: View {
                 }
             }
             .formStyle(.grouped)
+            .frame(minHeight: 400)
             SheetButtonsView(activity: model.activity, longWork: longWork, confirm: confirm, cancel: { dismiss() })
         }
         .frame(width: 500)

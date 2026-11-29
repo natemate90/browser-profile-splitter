@@ -54,9 +54,22 @@ import Testing
         defer { app.remove() }
         try app.makeAnotherBrowserTheDefault()
         await model.setInstalled(true)
+        #expect(model.notice == LinksModel.stepsAfterInstalling)
         await model.makeDefaultBrowser()
         #expect(app.scene.system.askedToOpenWebLinks == [routerApp])
         #expect(model.isDefaultBrowser && model.defaultBrowserText == "Brave Link Router" && model.activity.problem == nil)
+        #expect(model.notice == nil)
+    }
+
+    @Test func theStepsAfterInstallingGoAwayOnceTheRouterIsTheDefaultBrowser() async throws {
+        defer { app.remove() }
+        try app.makeAnotherBrowserTheDefault()
+        await model.setInstalled(true)
+        await model.refresh()
+        #expect(model.notice == LinksModel.stepsAfterInstalling)
+        app.scene.system.appsOpeningWebLinks = ["http": routerApp, "https": routerApp]
+        await model.refresh()
+        #expect(model.isDefaultBrowser && model.notice == nil)
     }
 
     @Test func aUserWhoKeepsTheOtherBrowserSeesThatNothingChanged() async throws {

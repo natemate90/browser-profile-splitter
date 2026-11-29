@@ -143,7 +143,7 @@ struct Launch {
 
     private var updaterDidNotAnswer: DailyNotice {
         let text = "The daily Brave updater could not be asked to check for updates. "
-            + "Turn the automatic updates on again. Details: \(locations.launcherLog.path)"
+            + "Turn the daily check off and on again. Details: \(locations.launcherLog.path)"
         return DailyNotice(text: text, stampName: "updater-start", identity: text)
     }
 

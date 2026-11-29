@@ -36,14 +36,15 @@ struct DailyJob {
                                bashUpdaterLeftBehind: scriptIsGone ? nil : locations.bashUpdater)
     }
 
-    func turnOff() throws -> UpdatesTurnedOff {
+    func turnOff(keepingTheLastCheck: Bool = true) throws -> UpdatesTurnedOff {
         if Files.existsEvenAsLink(locations.base) { try requireOwnBaseFolder() }
         let lock = try lockThatNoUpdateHolds()
         defer { lock?.release() }
         let wasLoaded = service.unload(waitingWith: mac.pause)
-        pieces.forEach { try? files.removeItem(at: $0) }
-        return UpdatesTurnedOff(jobWasLoaded: wasLoaded, notRemoved: piecesPresent, keptMaster: locations.master,
-                                keptLog: locations.updateLog)
+        let removed = pieces.filter { !keepingTheLastCheck || $0 != locations.updateStatus }
+        removed.forEach { try? files.removeItem(at: $0) }
+        return UpdatesTurnedOff(jobWasLoaded: wasLoaded, notRemoved: removed.filter(Files.existsEvenAsLink),
+                                keptMaster: locations.master, keptLog: locations.updateLog)
     }
 
     private func lockThatNoUpdateHolds() throws -> UpdaterRunLock? {

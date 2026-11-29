@@ -51,15 +51,18 @@ final class ProfilesModel: ObservableObject {
     }
 
     func startAdding() {
+        notice = nil
         newProfile = NewProfileModel(services: services, longWork: longWork)
     }
 
     func startChangingIcon(of item: ProfileItem) {
         guard item.canChangeIcon else { return }
+        notice = nil
         iconEdit = IconEditModel(item: item, services: services, longWork: longWork)
     }
 
     func startRemoving(_ item: ProfileItem) {
+        notice = nil
         removal = RemovalModel(of: .profile(item.name), services: services, longWork: longWork)
     }
 

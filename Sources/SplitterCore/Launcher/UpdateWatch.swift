@@ -10,6 +10,8 @@ struct UpdateWatch {
     static let oneDay = 86_400
     static let oneHour = 3_600
     static let quarterHour = 900
+    static let dailyCheckIsOff = "The daily check for a new Brave is off, so Brave gets no updates. "
+        + "Turn it on in Browser Profile Splitter, under Updates."
 
     private let locations: Locations
     private let now: Int
@@ -51,7 +53,7 @@ struct UpdateWatch {
     }
 
     private var updaterMissing: DailyNotice {
-        notice("The Brave updater is missing, so Brave gets no updates. Turn the automatic updates on again.")
+        notice(UpdateWatch.dailyCheckIsOff)
     }
 
     private func noRecentSuccess(_ status: UpdateStatus) -> DailyNotice {

@@ -24,9 +24,12 @@ struct AppCommands: Commands {
             .disabled(longWork.isRunning)
         }
         CommandGroup(replacing: .newItem) {
-            Button("New Profile…", action: model.startAddingProfile)
-                .keyboardShortcut("n")
+            Button("New Profile…") {
+                Task { await model.startAddingProfile() }
+            }
+            .keyboardShortcut("n")
         }
+        SidebarCommands()
         CommandMenu("Profile") {
             Button("Open") {
                 if let selected { Task { await profiles.open(selected) } }

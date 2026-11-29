@@ -72,6 +72,7 @@ final class LinksModel: ObservableObject {
                     LinksModel.settings(stored: router.settings, profiles: profiles))
         }
         if let found { (state, settings) = found }
+        if isDefaultBrowser, notice?.hasPrefix(LinksModel.stepsAfterInstalling) == true { notice = nil }
     }
 
     func setInstalled(_ shouldBeInstalled: Bool) async {
@@ -91,6 +92,7 @@ final class LinksModel: ObservableObject {
 
     func makeDefaultBrowser() async {
         let services = services
+        notice = nil
         _ = await activity.run("Asking macOS for the default browser") { messages, _ in
             try services.router(messages).askToBeTheDefaultBrowser()
         }
@@ -131,6 +133,7 @@ final class LinksModel: ObservableObject {
 
     private func install() async {
         let services = services
+        notice = nil
         let done = await activity.run("Installing the link router") { messages, _ in
             try services.router(messages).turnOn(installing: services.shipped.linkRouter)
         }
@@ -143,6 +146,7 @@ final class LinksModel: ObservableObject {
 
     private func remove(userSaysAnotherBrowserIsTheDefault hasTheWord: Bool) async {
         let services = services
+        notice = nil
         let done = await activity.run("Removing the link router") { messages, _ in
             try services.router(messages).turnOff(userSaysAnotherBrowserIsTheDefault: hasTheWord)
         }

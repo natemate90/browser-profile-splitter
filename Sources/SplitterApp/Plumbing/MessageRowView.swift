@@ -10,8 +10,7 @@ struct MessageRowView: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Image(systemName: symbol).foregroundStyle(tint).accessibilityLabel(meaning)
-            Text(text).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 8)
+            Text(text).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
             if let dismiss {
                 Button(action: dismiss) {
                     Image(systemName: "xmark")

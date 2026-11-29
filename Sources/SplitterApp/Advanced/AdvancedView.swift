@@ -15,15 +15,19 @@ struct AdvancedView: View {
                 LabeledContent("The daily check", value: PlainText.path(services.places.dailyCheck))
             }
             Section {
-                LabeledContent("Remove every profile app, the link router, the daily check and the fetched Brave") {
+                HStack {
+                    Text("Remove every profile app, the link router, the daily check and the fetched Brave")
+                    Spacer()
                     Button("Uninstall Everything…") {
                         removal = RemovalModel(of: .everything, services: services, longWork: longWork)
                     }
+                    .help("Shows the full list first")
                 }
             } header: {
                 Text("Uninstall")
             } footer: {
-                Text("You see the full list first. Profile data is kept unless you choose to delete it. "
+                Text("You see the full list first. Profile data and the link settings are kept unless you choose to "
+                    + "delete the data. "
                     + "This app stays. Drag it to the Trash afterwards.")
             }
             Section {

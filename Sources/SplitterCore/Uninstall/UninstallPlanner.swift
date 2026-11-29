@@ -13,12 +13,14 @@ struct UninstallPlanner {
 
     func plan(deletingData: Bool) throws -> RemovalPlan {
         try mac.ownFolders.require()
-        let found = partsForTheTrash.filter(\.isFound)
+        let found = partsForTheTrash(withTheLinkSettings: deletingData).filter(\.isFound)
         let data = dataFolders(measured: deletingData)
         let dataItems = data.map { RemovableItem($0.profile.text, in: locations.profileData, .folder) }
         let routerIsPresent = Files.existsEvenAsLink(locations.routerApp)
+        let keptSettings = deletingData ? [] : [locations.router].filter(Files.existsEvenAsLink)
         return RemovalPlan(subject: .everything, profileData: data, deletesData: deletingData && !data.isEmpty,
-                           deletedForGood: partsDeletedForGood,
+                           keptSettings: keptSettings,
+                           deletedForGood: partsDeletedForGood(withTheLinkSettings: deletingData),
                            leftAlone: strangers + found.filter { !$0.isOwnAndNoLink }.map(\.leftAlone),
                            reasonsThatStopIt: reasonsThatStopIt(),
                            needsWordThatAnotherBrowserIsTheDefault: routerIsPresent && mac.defaultBrowser.state == .unknown,
@@ -33,13 +35,14 @@ struct UninstallPlanner {
         Files.isLink(routerFolder.place) ? routerFolder.place : nil
     }
 
-    var partsDeletedForGood: [URL] {
+    private func partsDeletedForGood(withTheLinkSettings removesSettings: Bool) -> [URL] {
         let router = [locations.routerApp].filter(Files.existsEvenAsLink)
-        return DailyJob(mac: mac).piecesPresent + router + [routerFolderLink].compactMap { $0 }
+        let link = removesSettings ? [routerFolderLink].compactMap { $0 } : []
+        return DailyJob(mac: mac).piecesPresent + router + link
     }
 
-    private var partsForTheTrash: [RemovableItem] {
-        let settings = routerFolderLink == nil ? [routerFolder] : []
+    private func partsForTheTrash(withTheLinkSettings removesSettings: Bool) -> [RemovableItem] {
+        let settings = removesSettings && routerFolderLink == nil ? [routerFolder] : []
         let launcherApps = launchers.launchers.map { RemovableItem($0.app.lastPathComponent, in: locations.launchers, .folder) }
         let folders = UninstallPlanner.trashedFolders.map { RemovableItem($0, in: locations.base, .folder) }
         let files = UninstallPlanner.trashedFiles.map { RemovableItem($0, in: locations.base, .file) }

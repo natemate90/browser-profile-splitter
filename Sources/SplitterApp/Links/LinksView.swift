@@ -43,12 +43,15 @@ struct LinksView: View {
                 .disabled(longWork.isRunning)
                 .help(longWork.reasonToWait ?? "")
             LabeledContent("Router", value: model.statusText)
-            LabeledContent("Default browser") {
-                Text(model.defaultBrowserText)
+            HStack {
+                Text("Default browser")
+                Spacer()
+                Text(model.defaultBrowserText).foregroundStyle(.secondary)
                 Button("Make Default…") {
                     Task { await model.makeDefaultBrowser() }
                 }
                 .disabled(!model.isInstalled || model.isDefaultBrowser || longWork.isRunning)
+                .help("Asks macOS to open links with Brave Link Router")
             }
         } footer: {
             Text("The router is a small app without a window. As the default browser, it passes each clicked link to "
@@ -89,11 +92,14 @@ struct LinksView: View {
                 }
             }
             .frame(height: LinksView.rowHeight * CGFloat(max(model.settings.order.count, 1)) + 12)
-            LabeledContent("Selected profile") {
+            HStack {
+                Spacer()
                 Button("Move Up") { move(model.selectedInOrder, by: -1) }
                     .disabled(!model.canMove(model.selectedInOrder, by: -1))
+                    .help("Moves the selected profile one place up")
                 Button("Move Down") { move(model.selectedInOrder, by: 1) }
                     .disabled(!model.canMove(model.selectedInOrder, by: 1))
+                    .help("Moves the selected profile one place down")
             }
         } header: {
             Text("Order in the switcher")

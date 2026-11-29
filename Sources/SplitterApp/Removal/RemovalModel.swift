@@ -24,10 +24,12 @@ final class RemovalModel: ObservableObject, Identifiable {
         activity = Activity(longWork: longWork)
     }
 
-    var title: String { RemovalText.title(for: subject) }
+    var title: String { RemovalText.title(for: subject, after: result) }
+    var isStopped: Bool { !isDone && !(plan?.reasonsThatStopIt.isEmpty ?? true) }
     var buttonTitle: String { RemovalText.buttonTitle(for: subject, deletingData: wantsToDeleteData) }
     var hasDataToDelete: Bool { !(plan?.profileData.isEmpty ?? true) }
     var isDone: Bool { result != nil }
+    var offersToDeleteData: Bool { hasDataToDelete || wantsToDeleteData || !(plan?.keptSettings.isEmpty ?? true) }
     var groups: [RemovalText.Group] { plan.map(RemovalText.groups) ?? [] }
     var summary: [String] { result.map { RemovalText.summary(of: $0, after: plan) } ?? [] }
     var hasTheWordThatDeletesData: Bool { typedWord == RemovalModel.wordThatDeletesData }
@@ -48,6 +50,17 @@ final class RemovalModel: ObservableObject, Identifiable {
         let (subject, services) = (subject, services)
         let made = await activity.read { try RemovalModel.plan(of: subject, deletingData: deletingData, services) }
         if asked == plansAsked { plan = made }
+    }
+
+    func lookAgainWhileStopped() async {
+        guard isStopped, !activity.isBusy, let shown = plan else { return }
+        let (asked, subject, services) = (plansAsked, subject, services)
+        let current = try? await Blocking.run {
+            try RemovalModel.plan(of: subject, deletingData: shown.deletesData, services)
+        }
+        guard asked == plansAsked, !activity.isBusy, let current, !current.listsTheSame(as: shown) else { return }
+        plan = current
+        typedWord = ""
     }
 
     func remove() async {

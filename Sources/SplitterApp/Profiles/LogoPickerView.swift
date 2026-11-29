@@ -14,8 +14,10 @@ struct LogoPickerView: View {
     var body: some View {
         Group {
             if let logo = model.logo {
-                LabeledContent("New logo") {
-                    Text(logo.note)
+                HStack {
+                    Text("New logo")
+                    Spacer()
+                    Text(logo.note).foregroundStyle(.secondary)
                     Button("Remove", action: model.forget)
                 }
             } else if search.isBusy {
@@ -26,12 +28,13 @@ struct LogoPickerView: View {
                     Button("Stop", action: model.stopSearch)
                 }
             } else {
-                LabeledContent("From a file") {
+                HStack {
+                    Text("From a file")
+                    Spacer()
                     Button("Choose PNG File…") { isChoosingFile = true }
                 }
-                LabeledContent("From a website") {
-                    TextField("Website", text: $model.website, prompt: Text("example.com"))
-                        .labelsHidden()
+                HStack {
+                    TextField("From a website", text: $model.website, prompt: Text("example.com"))
                         .onSubmit(searchWebsite)
                     Button("Find Logo", action: searchWebsite).disabled(!model.canSearchWebsite)
                 }

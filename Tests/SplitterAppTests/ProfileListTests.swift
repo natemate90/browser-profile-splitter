@@ -120,6 +120,8 @@ import Testing
         #expect(model.selection == "Work" && model.items.map(\.title) == ["Brave Work"])
         #expect(model.notice
             == "Brave Work is set up. In the new Brave window, open Settings, then Sync, and join your sync chain.")
+        model.startRemoving(try #require(model.selected))
+        #expect(model.notice == nil)
     }
 
     @Test func theNoticeAfterAddingNamesWhatWentWrong() throws {

@@ -55,7 +55,8 @@ extension ProfileScene {
 
     var everythingOfOursIsGone: Bool {
         let ours = names(in: locations.launchers).filter { !["Brave Lab (old shortcut).app", "Brave Personal.app", "Other.app"].contains($0) }
-        let inBase = names(in: locations.base).filter { !["data", "my-notes.txt"].contains($0) }
+        let kept = exists(locations.profileData) ? ["data", "my-notes.txt", "router"] : ["my-notes.txt"]
+        let inBase = names(in: locations.base).filter { !kept.contains($0) }
         return ours.isEmpty && inBase.isEmpty && !exists(locations.updateAgent)
     }
 

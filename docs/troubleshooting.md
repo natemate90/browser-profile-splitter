@@ -26,7 +26,7 @@ Launchers and the link router are in `~/Applications`. Everything else is in `~/
 | `Stopped: see the list above. Nothing was changed.` | The removal found a reason to stop. Read the lines under "This stops the run:". |
 | `Another update run is in progress. Nothing was done.` | Wait. If it stays for hours, restart the Mac. |
 | `Failed: the downloaded Brave was refused. Failed checks: ...` | Nothing was installed. Read `update.log` and report it. |
-| Message box: "The Brave updater is missing" | Turn the daily check on again, in the app or with `psplit autoupdate on`. |
+| Message box: "The daily check for a new Brave is off" | Turn the daily check on, in the app or with `psplit autoupdate on`. |
 | Links open in the wrong profile | Read `router/last-click`. The `found` field says how the profile was chosen. |
 | `outcome=failed-no-brave-found` | No Brave was running and none was named. Choose a profile to start in the Links pane of the app. |
 

@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct UpdatesView: View {
+    static let timeBetweenLooks = Duration.seconds(3)
+
     @ObservedObject var model: UpdatesModel
     @ObservedObject var longWork: LongWork
     @ObservedObject private var activity: Activity
@@ -53,6 +55,12 @@ struct UpdatesView: View {
                 }
             }
             .formStyle(.grouped)
+        }
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: UpdatesView.timeBetweenLooks)
+                await model.refresh()
+            }
         }
     }
 

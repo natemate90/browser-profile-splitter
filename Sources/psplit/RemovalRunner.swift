@@ -58,7 +58,8 @@ struct RemovalRunner {
         }
         list("Deleted for good:", plan.deletedForGood.map(\.path))
         list("Moved to the Trash, or deleted for good when the Trash does not take it:", plan.movedToTrash.map(\.path))
-        list("Kept:", kept + ["The regular Brave in /Applications and its own data. They are never touched."])
+        let settings = plan.keptSettings.map { "The link settings and the click log: \($0.path)" }
+        list("Kept:", kept + settings + ["The regular Brave in /Applications and its own data. They are never touched."])
         list("Left alone:", plan.leftAlone.map { "\($0.place.path) (\($0.reason))" })
         if plan.needsWordThatAnotherBrowserIsTheDefault {
             list("Default browser:", ["It could not be read. You are asked to confirm it before the router is removed."])

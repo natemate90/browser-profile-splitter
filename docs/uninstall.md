@@ -41,12 +41,14 @@ It stops while a profile or an update runs, and while the router is the default 
 It removes these things.
 
 - The daily check, the installed programs in `bin`, the status files and the temp folder.
-- The link router and its `router` folder, with your settings.
+- The link router app.
 - Every launcher of a profile.
 - The app copies, the master, the icons, the logos and the logs.
 - What the older shell scripts left: their updater script and their built icon tool.
 
-Profile data is kept unless you add `--delete-data`, or turn on "Also delete the profile data" in the app.
+Profile data is kept unless you add `--delete-data`, or turn on "Also delete the profile data and the link settings" in the app.
+
+The `router` folder, with your link settings and the click log, is kept together with the profile data. It goes when the data goes. The list names it under "Kept".
 
 - `--dry-run`, `--yes` and `--delete-data` work as for `psplit profile remove`.
 - `psplit` asks macOS for the default browser. If macOS gives no answer, you must type `yes` at a terminal to say another browser is the default.

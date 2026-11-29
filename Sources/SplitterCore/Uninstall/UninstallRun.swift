@@ -12,7 +12,7 @@ struct UninstallRun {
         try requireNothingStopsIt(plan, confirmation, userSaysAnotherBrowserIsTheDefault)
         let steps: [(inout Progress) -> Void] = [
             stopAndDeleteTheDailyJob,
-            quitAndDeleteTheRouter,
+            { quitAndDeleteTheRouter(plan, &$0) },
             { moveToTheTrash(plan.items, &$0) },
             removeFoldersLeftEmpty,
         ]
@@ -39,11 +39,11 @@ struct UninstallRun {
 
     private func stopAndDeleteTheDailyJob(_ progress: inout Progress) {
         output.line("Stopping the daily update run.")
-        _ = try? DailyJob(mac: mac).turnOff()
+        _ = try? DailyJob(mac: mac).turnOff(keepingTheLastCheck: false)
     }
 
-    private func quitAndDeleteTheRouter(_ progress: inout Progress) {
-        if let link = planner.routerFolderLink { unlink(link.path) }
+    private func quitAndDeleteTheRouter(_ plan: RemovalPlan, _ progress: inout Progress) {
+        if let link = planner.routerFolderLink, plan.deletedForGood.contains(link) { unlink(link.path) }
         guard Files.existsEvenAsLink(locations.routerApp) else { return }
         output.line("Quitting and removing the link router.")
         do {

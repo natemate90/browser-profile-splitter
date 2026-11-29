@@ -38,7 +38,7 @@ import Testing
         let plan = try uninstall.plan(deletingData: false)
         #expect(plan.subject == .everything)
         #expect(plan.movedToTrash.map(\.lastPathComponent) == [
-            "router", "Brave Client A.app", "Brave Personal 2.app", "Brave Work.app", "apps.noindex", "master.noindex",
+            "Brave Client A.app", "Brave Personal 2.app", "Brave Work.app", "apps.noindex", "master.noindex",
             "icons", "logos", "previous.noindex", "icon-tool", "update.log", "update.log.1",
         ])
         #expect(plan.deletedForGood == [
@@ -180,10 +180,28 @@ import Testing
         let target = scene.outside.appendingPathComponent("router-settings", isDirectory: true)
         try FileManager.default.moveItem(at: locations.router, to: target)
         try FileManager.default.createSymbolicLink(at: locations.router, withDestinationURL: target)
-        let plan = try uninstall.plan(deletingData: false)
+        let keeping = try uninstall.plan(deletingData: false)
+        #expect(!keeping.deletedForGood.contains(locations.router) && keeping.keptSettings == [locations.router])
+        let plan = try uninstall.plan(deletingData: true)
         #expect(plan.deletedForGood.contains(locations.router) && !plan.movedToTrash.contains(locations.router))
-        #expect(try perform(plan).problemCount == 0)
+        #expect(try perform(plan, DataDeletionConfirmation(userConfirmedDeletingTheDataListedIn: plan)).problemCount == 0)
         #expect(!scene.exists(locations.router) && scene.text(of: target.appendingPathComponent("order")) == "Work\n")
+    }
+
+    @Test func theLinkSettingsStayWithKeptDataAndGoWithDeletedData() throws {
+        defer { scene.remove() }
+        let keeping = try uninstall.plan(deletingData: false)
+        #expect(keeping.keptSettings == [locations.router] && !keeping.movedToTrash.contains(locations.router))
+        let deleting = try uninstall.plan(deletingData: true)
+        #expect(deleting.keptSettings.isEmpty && deleting.movedToTrash.contains(locations.router))
+        #expect(!keeping.listsTheSame(as: deleting))
+        #expect(try perform(keeping).problemCount == 0)
+        let settings = RouterSettings(folder: locations.router)
+        #expect(settings.profileOrder.map(\.text) == ["Work"] && settings.switcherSeconds == 1.5)
+        #expect(!scene.exists(locations.routerApp) && scene.everythingOfOursIsGone)
+        let later = try uninstall.plan(deletingData: true)
+        #expect(try perform(later, DataDeletionConfirmation(userConfirmedDeletingTheDataListedIn: later)).problemCount == 0)
+        #expect(!scene.exists(locations.router) && !scene.exists(locations.profileData))
     }
 
     @Test func refusesToRunAsRoot() throws {

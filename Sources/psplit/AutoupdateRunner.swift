@@ -34,8 +34,9 @@ struct AutoupdateRunner {
         let done = try updates.turnOff()
         console.line(done.jobWasLoaded ? "Stopped the daily run." : "The daily run was not loaded.")
         done.notRemoved.forEach { console.warning("Could not remove \($0.path). Restart the Mac, then delete it by hand.") }
-        console.line("Removed the daily run, the installed programs, the status files and the notices.")
-        console.line("Kept: the master in \(done.keptMaster.path) and the log \(done.keptLog.path)")
+        console.line("Removed the daily run, the installed programs and the notices.")
+        console.line("Kept: the master in \(done.keptMaster.path), the result of the last check "
+            + "and the log \(done.keptLog.path)")
         console.line("Profiles keep using the master until you delete that folder by hand.")
         guard done.notRemoved.isEmpty else {
             throw TerminalStop("\(done.notRemoved.count) item(s) could not be removed. See the lines above.")

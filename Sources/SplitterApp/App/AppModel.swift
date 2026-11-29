@@ -11,6 +11,7 @@ final class AppModel: ObservableObject {
 
     @Published private(set) var screen = Screen.loading
     @Published var pane: Pane? = .profiles
+    @Published var welcomeTurnsDailyCheckOn = true
 
     let services: Services
     let longWork = LongWork()
@@ -57,8 +58,12 @@ final class AppModel: ObservableObject {
         screen = .main
     }
 
-    func startAddingProfile() {
+    func startAddingProfile() async {
         pane = .profiles
+        if screen == .welcome && welcomeTurnsDailyCheckOn && !updates.dailyCheckIsOn {
+            await updates.setDailyCheck(true)
+            guard updates.dailyCheckIsOn else { return }
+        }
         profiles.startAdding()
     }
 

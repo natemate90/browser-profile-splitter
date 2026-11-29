@@ -42,7 +42,7 @@ Run `psplit autoupdate on` again after you build a new `psplit`. `psplit profile
 
 `psplit autoupdate status` says if the daily check is on, and how the last check went. It also lists installed parts that differ from the `psplit` you run.
 
-`psplit autoupdate off` stops the daily check. It changes nothing while an update runs. It removes the `bin` folder, the status files, the `notices` folder and the temp folder. The master and `update.log` stay.
+`psplit autoupdate off` stops the daily check. It changes nothing while an update runs. It removes the `bin` folder, the `notices` folder and the temp folder. The master, `update.log` and `update-status` stay. So the app and `psplit autoupdate status` still know the fetched Brave and the last check.
 
 The `notices` folder holds the marks for message boxes already shown. Without it a message box can appear once more.
 
@@ -76,7 +76,7 @@ A message box titled "Brave profiles" tells you about it, at most once a day.
 
 - After a failed check, it appears at the next profile start.
 - When Brave cannot be reached, it appears only after 3 days without a successful check.
-- "The Brave updater is missing" means the daily check has no program. Turn the daily check on again.
+- "The daily check for a new Brave is off" means what it says. Turn it on in the app, under Updates, or with `psplit autoupdate on`.
 - The details are in `update.log`. See [Troubleshooting](troubleshooting.md#where-things-are).
 
 ## An older setup

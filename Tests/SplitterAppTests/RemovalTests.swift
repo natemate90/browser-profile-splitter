@@ -68,6 +68,34 @@ import Testing
         #expect(!app.scene.exists(launcher) && app.scene.bookmarksAreKept(of: "Work"))
         #expect(model.summary == ["Done.", "6 items went to the Trash. Empty the Trash to free the disk space.",
                                   "The profile data is kept: \(PlainText.path(data))"])
+        #expect(model.title == "Brave Work was removed")
+    }
+
+    @Test func theTitleSaysHowTheWorkEnded() {
+        defer { app.remove() }
+        let clean = RemovalResult(removed: [], notDeleted: [], reasonTheRouterStays: nil)
+        let troubled = RemovalResult(removed: [], notDeleted: [launcher], reasonTheRouterStays: nil)
+        #expect(RemovalText.title(for: .profile(app.work), after: troubled) == "Brave Work was not removed completely")
+        #expect(RemovalText.title(for: .everything, after: clean) == "Everything was uninstalled")
+        #expect(RemovalText.title(for: .everything, after: troubled) == "Not everything was uninstalled")
+    }
+
+    @Test func aSheetLeftOpenSeesThatTheProfileHasQuit() async throws {
+        defer { app.remove() }
+        let model = try profileRemoval()
+        app.scene.apps.running = [app.locations.appCopy(of: app.work)]
+        await model.showPlan(deletingData: true)
+        model.typedWord = "delete"
+        #expect(model.isStopped && !model.canRemove)
+        await model.lookAgainWhileStopped()
+        #expect(model.isStopped && model.typedWord == "delete")
+        app.scene.apps.running = []
+        await model.lookAgainWhileStopped()
+        #expect(!model.isStopped && lines(under: RemovalText.stops, in: model).isEmpty)
+        #expect(model.typedWord.isEmpty && model.plan?.deletesData == true && !model.canRemove && nothingWasRemoved)
+        await model.lookAgainWhileStopped()
+        model.typedWord = "delete"
+        #expect(model.canRemove)
     }
 
     @Test func aTypedWordNeverDeletesDataThatThePlanKeeps() async throws {
@@ -223,6 +251,32 @@ import Testing
         #expect(model.summary.contains { $0.hasSuffix("items were deleted for good.") })
         #expect(app.scene.everythingOfOursIsGone && app.scene.strangersAreKept)
         #expect(app.scene.bookmarksAreKept(of: "Work") && app.scene.bookmarksAreKept(of: "Client A"))
+        #expect(model.title == "Everything was uninstalled")
+    }
+
+    @Test func uninstallingKeepsTheLinkSettingsWithTheDataAndSaysSo() async throws {
+        defer { app.remove() }
+        let model = try uninstall()
+        try app.makeAnotherBrowserTheDefault()
+        await model.showPlan()
+        let settings = "\(RemovalText.linkSettings): \(PlainText.path(app.locations.router))"
+        #expect(lines(under: RemovalText.kept, in: model).contains(settings) && model.offersToDeleteData)
+        #expect(!lines(under: RemovalText.trashed, in: model).contains(PlainText.path(app.locations.router)))
+        await model.remove()
+        let stored = RouterSettings(folder: app.locations.router)
+        #expect(model.isDone && stored.profileOrder.map(\.text) == ["Work"] && stored.switcherSeconds == 1.5)
+    }
+
+    @Test func uninstallingWithTheDataAlsoRemovesTheLinkSettings() async throws {
+        defer { app.remove() }
+        let model = try uninstall()
+        try app.makeAnotherBrowserTheDefault()
+        await model.showPlan(deletingData: true)
+        #expect(lines(under: RemovalText.trashed, in: model).contains(PlainText.path(app.locations.router)))
+        #expect(!lines(under: RemovalText.kept, in: model).contains { $0.hasPrefix(RemovalText.linkSettings) })
+        model.typedWord = "delete"
+        await model.remove()
+        #expect(model.isDone && !app.scene.exists(app.locations.router) && !app.scene.exists(app.locations.profileData))
     }
 
     @Test func uninstallingStopsWhileTheRouterIsTheDefaultBrowser() async throws {
