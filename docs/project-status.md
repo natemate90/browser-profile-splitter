@@ -66,6 +66,14 @@ The 787 tests are in `Tests/`. They passed on a Mac with only the command line t
 
 The walkthrough does not choose a colour in the colour window of macOS. The profile gets the usual colour. It does not prove how a screen looks.
 
+## Releases
+
+Every merge into `main` is released. Each pull request raises the version in `Sources/SplitterCore/Shared/ProductVersion.swift`. CI fails when that version already has a tag.
+
+After a merge, CI tests and builds that commit. It then makes the tag and the release. The release holds the disk image from that CI run and its checksum. If any step fails, nothing is released.
+
+When two open pull requests use the same version, the second one to merge is not released. Raise the version in a new pull request to release both changes.
+
 ## Contributing
 
 Issues and pull requests are welcome at https://github.com/natemate90/browser-profile-splitter.

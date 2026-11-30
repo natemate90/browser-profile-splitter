@@ -34,4 +34,5 @@
 
 - Run `make lint` and `make test` and say what you ran and what passed.
 - Say plainly what you could not verify.
+- Raise the version in `Sources/SplitterCore/Shared/ProductVersion.swift` in every pull request. Each merge into `main` is released.
 - Update the page in `docs/` that covers what you changed.
