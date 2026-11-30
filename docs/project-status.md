@@ -22,6 +22,7 @@ A new profile copied from an existing profile folder could not read the browser'
 
 - Adding, editing and removing a profile through the app's sheets.
 - Uninstalling through the app.
+- The app's check for its own new version.
 - The first open of a downloaded disk image.
 - A real new Brave version passing through the updater to the profiles.
 - Any macOS version other than 26.6, and any Intel Mac.

@@ -48,9 +48,12 @@ These are the only network requests the tool itself makes.
 | Latest version number | `versions.brave.com` | An update or a check runs. |
 | Update feed | `updates.bravesoftware.com` | An update or a check runs. |
 | Disk image download | `updates-cdn.bravesoftware.com` | An update finds a newer Brave. |
+| Latest version of this app | `api.github.com` | The main window opens, or you turn this check on. Only while "Check for a new version of this app" is on. It is on at first. |
 | A page, its web manifest and up to 8 icons | The website you name, and its subdomains | You ask for a logo from a website. |
 
 Those hosts see what any web server sees, such as your IP address and the time. Brave itself makes its own requests.
+
+The check for a new version of this app only reads the version number. It asks `https://api.github.com/repos/natemate90/browser-profile-splitter/releases/latest`. "Download" opens the releases page in your browser. The app does not download or install its own updates.
 
 The "Buy me a coffee" link in the switcher opens the author's donation page in your browser. Only a click on it does that.
 

@@ -5,12 +5,14 @@ struct UpdatesView: View {
 
     @ObservedObject var model: UpdatesModel
     @ObservedObject var longWork: LongWork
+    let appRelease: AppReleaseModel
     @ObservedObject private var activity: Activity
     @ObservedObject private var dailyCheck: Activity
 
-    init(model: UpdatesModel, longWork: LongWork) {
+    init(model: UpdatesModel, longWork: LongWork, appRelease: AppReleaseModel) {
         self.model = model
         self.longWork = longWork
+        self.appRelease = appRelease
         activity = model.activity
         dailyCheck = model.dailyCheck
     }
@@ -53,6 +55,7 @@ struct UpdatesView: View {
                     Text("The check runs in the background \(UpdatesModel.schedule). macOS shows a "
                         + "\"background item added\" notice when you turn it on.")
                 }
+                AppReleaseSectionView(model: appRelease)
             }
             .formStyle(.grouped)
         }

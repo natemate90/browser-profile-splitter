@@ -19,6 +19,7 @@ final class AppModel: ObservableObject {
     let links: LinksModel
     let updates: UpdatesModel
     let installedParts: InstalledPartsModel
+    let appRelease: AppReleaseModel
 
     init(services: Services) {
         self.services = services
@@ -26,6 +27,7 @@ final class AppModel: ObservableObject {
         links = LinksModel(services: services, longWork: longWork)
         updates = UpdatesModel(services: services, longWork: longWork)
         installedParts = InstalledPartsModel(services: services, longWork: longWork)
+        appRelease = AppReleaseModel(services: services)
     }
 
     var showsMainWindow: Bool { screen == .main }

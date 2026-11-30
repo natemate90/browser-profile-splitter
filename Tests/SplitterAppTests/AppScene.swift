@@ -12,8 +12,15 @@ final class AppScene {
     var updates: ((@escaping MessageSink) -> UpdateService)?
     var beforeProfiles: () -> Void = {}
     var sites: ((StopRequest) -> SiteFetcher)?
+    var newerAppVersion: () throws -> String? = { nil }
+    let settings: UserDefaults
+    private let settingsName = "AppScene-\(UUID().uuidString)"
 
     init() throws {
+        guard let settings = UserDefaults(suiteName: settingsName) else {
+            throw Problem("the test settings could not be made.")
+        }
+        self.settings = settings
         scene = try ProfileScene()
         work = try scene.name("Work")
         try scene.makeBuiltPrograms()
@@ -38,10 +45,12 @@ final class AppScene {
             router: { RouterSetup(mac: mac(), output: Output(sendingTo: $0)) },
             updates: updates ?? { Updates(mac: mac(), output: Output(sendingTo: $0)) },
             uninstall: { Uninstall(mac: mac(), output: Output(sendingTo: $0)) },
-            installedParts: { InstalledParts(mac: mac(), output: Output(sendingTo: $0)) })
+            installedParts: { InstalledParts(mac: mac(), output: Output(sendingTo: $0)) },
+            newerAppVersion: newerAppVersion, settings: settings)
     }
 
     func remove() {
+        settings.removePersistentDomain(forName: settingsName)
         scene.remove()
     }
 

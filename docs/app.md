@@ -123,6 +123,7 @@ The app does not remove a router that is the default browser. Choose another def
 - "Update Now" downloads and checks a newer Brave. A bar shows the download. "Cancel" stops it.
 - "Check for a new Brave every day" turns the daily check on or off. It is the same check as `psplit autoupdate on`.
 - The daily check cannot be turned off while an update runs.
+- "Check for a new version of this app" is on at first. Its full web address is shown below it. When there is a newer version, a bar offers "Download", which opens the releases page. Turn it off to stop the check.
 
 See [Updates](updates.md) for what is checked.
 

@@ -12,12 +12,14 @@ struct MainView: View {
             .navigationSplitViewColumnWidth(min: 160, ideal: 180, max: 220)
         } detail: {
             VStack(spacing: 0) {
+                AppReleaseBarView(model: model.appRelease)
                 InstalledPartsBarView(model: model.installedParts, longWork: longWork)
                 detail(of: model.pane ?? .profiles)
                 if let running = longWork.running { runningBar(running) }
             }
             .navigationTitle((model.pane ?? .profiles).title)
         }
+        .task { await model.appRelease.check() }
     }
 
     @ViewBuilder
@@ -29,7 +31,7 @@ struct MainView: View {
         case .links:
             LinksView(model: model.links, longWork: longWork)
         case .updates:
-            UpdatesView(model: model.updates, longWork: longWork)
+            UpdatesView(model: model.updates, longWork: longWork, appRelease: model.appRelease)
         case .advanced:
             AdvancedView(services: model.services, longWork: longWork, afterUninstall: model.showWelcomeAgain)
         }
