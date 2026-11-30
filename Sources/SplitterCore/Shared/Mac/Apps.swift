@@ -57,7 +57,9 @@ struct WorkspaceApps: Apps {
     }
 
     func bringToFront(_ app: URL) throws {
-        try WorkspaceApps.open(app, NSWorkspace.OpenConfiguration(), secondsToWait: nil)
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.allowsRunningApplicationSubstitution = false
+        try WorkspaceApps.open(app, configuration, secondsToWait: nil)
     }
 
     func startNewInstance(of app: URL, arguments: [String]) throws {
