@@ -11,13 +11,15 @@ The app was built with `make dmg` and opened on macOS 26.6, on a Mac with profil
 - Seen: the main window with the existing profiles, and the Links, Updates and Advanced panes.
 - Seen: the "Update Installed Parts" button replaced the installed programs.
 - Not yet seen: adding, changing and removing a profile, and uninstalling, through the app's sheets.
-- Not yet seen: the first open of a downloaded disk image.
+- Seen: macOS blocks the first open of a downloaded copy and lists it under Privacy & Security. Not yet seen: the click on "Open Anyway" itself.
 
 Those parts have only passed their tests. See [Project status](project-status.md).
 
 ## Get it
 
-A disk image to download is not published yet. Build it yourself. You need Apple's command line tools for that.
+Download the newest disk image from the [releases page](https://github.com/natemate90/browser-profile-splitter/releases/latest). Open it and drag the app onto Applications.
+
+You can also build it yourself. You need Apple's command line tools for that.
 
 ```
 make dmg
@@ -40,7 +42,7 @@ The app is signed for no developer. This is called an ad hoc signature. It is no
 
 An app you built yourself opens at once. A disk image you downloaded is blocked the first time.
 
-These steps are not verified on a real Mac yet.
+Steps 1 to 3 were seen on a test Mac. Steps 4 and 5 were not.
 
 1. Open the app. macOS says it could not check the app. Click "Done".
 2. Open System Settings, then Privacy & Security.

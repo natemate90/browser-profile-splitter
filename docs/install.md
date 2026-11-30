@@ -12,6 +12,35 @@ The install steps are in the [README](../README.md#install). Read the code befor
 
 You can skip the fetch if Brave is already in `/Applications`. A new profile then copies that one.
 
+## Build it yourself
+
+Run each step in Terminal.
+
+1. Install Apple's command line tools. Skip this if you have them.
+
+   ```
+   xcode-select --install
+   ```
+
+2. Get the code.
+
+   ```
+   git clone https://github.com/natemate90/browser-profile-splitter
+   cd browser-profile-splitter
+   ```
+
+3. Build the app. This puts a disk image in `dist/`.
+
+   ```
+   make dmg
+   ```
+
+4. Or build only the command line programs. They land in `.build/release/`.
+
+   ```
+   make build
+   ```
+
 ## Where `psplit` is
 
 `psplit` is the command line program. The pages here write only `psplit`. Type its full path.

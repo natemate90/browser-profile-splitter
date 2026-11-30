@@ -8,6 +8,8 @@
 
 ![Command-Tab showing three profiles as separate apps: Work, Personal and Client A](docs/screenshots/command-tab.png)
 
+> **Experimental. Use at your own risk.** This is an early, unofficial tool. Keep a backup of anything you cannot lose.
+
 - **One app per profile**, each with its own name, colour and logo.
 - **Links open in the profile you used last.** Press `1` to `9` to pick another.
 - **Brave stays up to date.** It is fetched from Brave's servers and verified before use.
@@ -20,45 +22,20 @@
 
 ## Install
 
-For Macs with Apple Silicon. A ready-made download is not published yet, so you build it yourself. Run each step in Terminal.
+For Macs with Apple Silicon.
 
-1. Install Apple's command line tools. Building needs them. Skip this if you have them.
+1. [Download the newest disk image.](https://github.com/natemate90/browser-profile-splitter/releases/latest)
+2. Open it and drag the app onto Applications.
+3. Open the app. macOS blocks it the first time. Go to System Settings, Privacy & Security, and click "Open Anyway".
+4. Follow the welcome screen. It fetches Brave and sets up your first profile.
 
-   ```
-   xcode-select --install
-   ```
+In each new Brave window, open Settings, then Sync, and join your sync chain.
 
-2. Get the code.
-
-   ```
-   git clone https://github.com/natemate90/browser-profile-splitter
-   cd browser-profile-splitter
-   ```
-
-Then choose one of two ways.
-
-### A. The app
-
-1. `make dmg` builds the app and puts a disk image in `dist/`.
-2. `open dist/Browser-Profile-Splitter-*.dmg` opens the disk image. Drag the app onto Applications.
-3. Open the app. If macOS blocks it, go to System Settings, Privacy & Security, and click "Open Anyway".
-4. The welcome screen does the rest. It fetches Brave and sets up your first profile.
-
-### B. The command line
-
-1. `make build` builds the programs in `.build/release/`.
-2. `.build/release/psplit update` fetches Brave from Brave's servers and verifies it.
-3. `.build/release/psplit profile add Work` asks for a colour, a logo and a label. Then it sets the profile up and opens it.
-4. `.build/release/psplit autoupdate on` checks for a new Brave every day.
-5. `.build/release/psplit router on` installs the link router. Choose "Brave Link Router" as your default browser in System Settings.
-
-In the new Brave window, open Settings, then Sync, and join your sync chain.
-
-Everything else is in the [docs](docs/README.md): the app, icons, updates, the link router, uninstall and security.
+Want to build it yourself, or use the command line? See [Install: extras](docs/install.md). Everything else is in the [docs](docs/README.md).
 
 ## Disclaimer
 
-Unofficial and early. Not affiliated with or endorsed by Brave Software, Inc. or Apple Inc. It is not a security sandbox.
+Unofficial and experimental. Not affiliated with or endorsed by Brave Software, Inc. or Apple Inc. It is not a security sandbox.
 
 This project ships no browser and no logo files. The screenshots show what the tool made on a test Mac. The icon and the name belong to their owner. They are shown only to illustrate what the tool does.
 
