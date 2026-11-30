@@ -66,7 +66,8 @@ final class FakeBraveSystem: BraveSystem {
 
     init() throws {
         scene = try RouterScene()
-        router = Router(places: scene.places, system: system, inBackground: { $0() })
+        router = Router(places: scene.places, system: system, screen: FakeSwitcherScreen(),
+                        inBackground: { $0() })
         work = RunningBrave(pid: 101, copy: try scene.makeProfile("Work"))
         personal = RunningBrave(pid: 102, copy: try scene.makeProfile("Personal"))
         try scene.writeSetting("switcher-seconds", "0\n")
@@ -87,7 +88,7 @@ final class FakeBraveSystem: BraveSystem {
         #expect(outcome() == "sent-front-yes")
         #expect(system.sent == ["101 https://example.com/page?secret=1"] && system.broughtForward == [101])
         #expect(lastClick.hasSuffix(" link=https://example.com copy=\"Brave Work\" found=only-one-running way=1 "
-            + "outcome=sent-front-yes picked=none\n"))
+            + "outcome=sent-front-yes picked=none rule=none\n"))
         #expect(system.starts.isEmpty && system.permissionQuestions == [false])
     }
 

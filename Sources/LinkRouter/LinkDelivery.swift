@@ -1,18 +1,25 @@
 import Foundation
 import SplitterCore
 
+struct Fallback {
+    let choice: SwitcherChoice
+    let found: String
+}
+
 struct LinkDelivery {
     let places: RouterPlaces
     let system: BraveSystem
     let log: ClickLog
     let tracker: Tracker
 
-    func deliver(_ link: Link) {
-        let (running, found) = findRunning()
-        guard let running else {
-            return startStopped(link)
+    func deliver(_ link: Link, to target: LinkTarget) {
+        switch target {
+        case .usual:
+            deliverAsUsual(link)
+        case .only(let copies):
+            let fallback = lastUsed(among: copies)
+            deliver([link], to: fallback.choice, found: fallback.found, picked: "none")
         }
-        hand(link, to: running, found: found, picked: "none")
     }
 
     func deliver(_ links: [Link], to target: SwitcherChoice, found: String, picked: String) {
@@ -27,23 +34,50 @@ struct LinkDelivery {
         }
     }
 
-    func findRunning() -> (RunningBrave?, String) {
-        if let recorded = tracker.newestLive(system.stillRuns) { return (recorded, "record") }
+    func fallback(for target: LinkTarget) -> Fallback? {
+        switch target {
+        case .usual:
+            let (running, found) = findRunning()
+            return running.map { Fallback(choice: SwitcherChoice(copy: $0.copy, pid: $0.pid), found: found) }
+        case .only(let copies):
+            return lastUsed(among: copies)
+        }
+    }
+
+    func record(_ link: Link, copy: String, found: String, way: String, outcome: String, picked: String) {
+        log.record(Click(link: link.summary, copy: copy, found: found, way: way, outcome: outcome, picked: picked,
+                         rule: link.rule))
+    }
+
+    func recordDropped(_ raw: String) {
+        log.record(Click(link: Link.schemeOnly(raw) + ":", copy: "-", found: "-", way: "none",
+                         outcome: "dropped-not-http-https-or-file", picked: "none", rule: .none))
+    }
+
+    private func deliverAsUsual(_ link: Link) {
+        let (running, found) = findRunning()
+        guard let running else {
+            return startStopped(link)
+        }
+        hand(link, to: running, found: found, picked: "none")
+    }
+
+    private func lastUsed(among copies: [BraveCopy]) -> Fallback {
+        let recorded = tracker.newest { brave in copies.first { $0.appPath == brave.appPath } }
+        let (copy, found) = BraveToUse.amongRule(copies, recorded: recorded) {
+            SmallTextFile.firstLine(of: places.lastUsed)
+        }
+        return Fallback(choice: SwitcherChoice(copy: copy, pid: nil), found: found)
+    }
+
+    private func findRunning() -> (RunningBrave?, String) {
+        if let recorded = tracker.newest(system.stillRuns) { return (recorded, "record") }
         let braves = system.runningBraves()
         let choice = BraveToUse.amongRunning(braves.map(\.live), frontmost: system.frontmost) {
             SmallTextFile.firstLine(of: places.lastUsed)
         }
         guard let choice else { return (nil, "none-running") }
         return (braves.first { $0.pid == choice.brave.pid }, choice.found)
-    }
-
-    func record(_ link: Link, copy: String, found: String, way: String, outcome: String, picked: String) {
-        log.record(Click(link: link.summary, copy: copy, found: found, way: way, outcome: outcome, picked: picked))
-    }
-
-    func recordDropped(_ raw: String) {
-        log.record(Click(link: Link.schemeOnly(raw) + ":", copy: "-", found: "-", way: "none",
-                         outcome: "dropped-not-http-https-or-file", picked: "none"))
     }
 
     private func liveInstance(of target: SwitcherChoice) -> RunningBrave? {

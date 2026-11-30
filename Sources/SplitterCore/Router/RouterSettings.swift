@@ -30,6 +30,23 @@ public struct RouterSettings {
         SmallTextFile.firstLine(of: defaultProfileFile).flatMap { ProfileName($0) }
     }
 
+    public var rules: [SiteRule] {
+        SmallTextFile.lines(of: rulesFile).compactMap { SiteRule(line: $0) }
+    }
+
+    public var rulesProblem: String? {
+        guard Files.existsEvenAsLink(rulesFile) else { return nil }
+        guard SmallTextFile.text(of: rulesFile) != nil else {
+            return "the rules cannot be changed, because \(rulesFile.path) cannot be read. Correct or remove that "
+                + "file first."
+        }
+        guard SmallTextFile.lines(of: rulesFile).count == rules.count else {
+            return "the rules cannot be changed, because some lines in \(rulesFile.path) cannot be read. Correct or "
+                + "remove those lines first."
+        }
+        return nil
+    }
+
     public func setSwitcherSeconds(_ seconds: Double) throws {
         guard seconds >= 0, seconds <= 5 else {
             throw Problem("the \(RouterSettings.switcherSecondsRule)")
@@ -45,6 +62,17 @@ public struct RouterSettings {
         try store(profile.map { $0.text + "\n" } ?? "", in: defaultProfileFile)
     }
 
+    public func setRules(_ rules: [SiteRule], replacing shown: [SiteRule]) throws {
+        if let rulesProblem { throw Problem(rulesProblem) }
+        guard self.rules == shown else {
+            throw Problem("the rules file was changed in the meantime. Look at the list again, then make your change.")
+        }
+        guard rules.allSatisfy({ SiteRule(line: $0.line) == $0 }) else {
+            throw Problem("a rule cannot be stored, because it could not be read back.")
+        }
+        try store(rules.map { $0.line + "\n" }.joined(), in: rulesFile)
+    }
+
     static func text(of seconds: Double) -> String {
         seconds.formatted(.number.precision(.fractionLength(0...3)).grouping(.never)
             .locale(Locale(identifier: "en_US_POSIX")))
@@ -52,6 +80,7 @@ public struct RouterSettings {
 
     private var secondsFile: URL { folder.appendingPathComponent("switcher-seconds") }
     private var orderFile: URL { folder.appendingPathComponent("order") }
+    private var rulesFile: URL { folder.appendingPathComponent("rules") }
     private var defaultProfileFile: URL { folder.appendingPathComponent("default-copy") }
 
     private func store(_ text: String, in file: URL) throws {

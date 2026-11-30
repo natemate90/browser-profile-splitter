@@ -56,6 +56,20 @@ import Testing
         #expect(few == [fallback])
     }
 
+    @Test func theChoicesOfARuleAreOnlyItsProfilesInItsOrder() {
+        let fallback = SwitcherChoice(copy: copy("Work"), pid: nil)
+        let running = [SwitcherChoice(copy: plain, pid: 3), SwitcherChoice(copy: copy("Lab"), pid: 9),
+                       SwitcherChoice(copy: copy("Personal"), pid: 5)]
+        let choices = SwitcherChoices.only([copy("Work"), copy("Personal")], running: running, fallback: fallback)
+        #expect(choices == [fallback, SwitcherChoice(copy: copy("Personal"), pid: 5)])
+    }
+
+    @Test func aRuleNeverShowsMoreThanNineChoicesAndKeepsItsDefault() {
+        let fallback = SwitcherChoice(copy: copy("P12"), pid: nil)
+        let choices = SwitcherChoices.only(copies(12), running: [], fallback: fallback)
+        #expect(names(choices) == (1...8).map { "P\($0)" } + ["P12"])
+    }
+
     @Test func itemsAreNumberedFromOneAndOnlyTheDefaultIsMarked() {
         let fallback = SwitcherChoice(copy: copy("Work"), pid: 7)
         let choices = [SwitcherChoice(copy: copy("Lab"), pid: nil), fallback, SwitcherChoice(copy: plain, pid: 3)]

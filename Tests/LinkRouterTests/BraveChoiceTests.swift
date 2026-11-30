@@ -157,12 +157,12 @@ import Testing
     @Test func theNewestLiveRecordIsFoundAndDeadOnesArePassedOver() {
         defer { router.remove() }
         let tracker = Tracker(places: router.places)
-        #expect(tracker.newestLive { $0 } == nil)
+        #expect(tracker.newest { $0 } == nil)
         tracker.note(brave(1, "Work"))
         tracker.note(brave(2, "Personal"))
         tracker.note(brave(1, "Work"))
         var checked: [pid_t] = []
-        let found = tracker.newestLive { record -> LiveBrave? in
+        let found = tracker.newest { record -> LiveBrave? in
             checked.append(record.pid)
             return record.pid == 2 ? record : nil
         }
@@ -188,7 +188,7 @@ import Testing
         let tracker = Tracker(places: router.places)
         (1...20).forEach { tracker.note(brave(pid_t($0), "Work")) }
         var seen: [pid_t] = []
-        _ = tracker.newestLive { record -> LiveBrave? in
+        _ = tracker.newest { record -> LiveBrave? in
             seen.append(record.pid)
             return nil
         }

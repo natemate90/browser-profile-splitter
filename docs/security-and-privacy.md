@@ -28,6 +28,9 @@ There is no security guarantee. See [Security](disclaimer.md#security) in the di
 - A custom icon is set on the app copy after its signature check.
 - The app, its programs and the router are signed ad hoc. That names no developer. They are not notarized, so macOS cannot say who made them.
 - When the router starts Brave with a link, the full address is on Brave's command line. Other programs can read that.
+- A wrong rule can open a private link in the wrong profile. Whole host names and whole path parts are compared, so a lookalike such as `evilgithub.com` does not match `github.com`.
+- A link that matches no rule can still open in any profile. This includes a link with a path that cannot be worked out safely.
+- A site can redirect a link after it opened. Rules only see the link you clicked.
 - Profile data is not encrypted by this tool. It holds logins and cookies.
 - Parts of the tool have not been seen in real use. See [Project status](project-status.md).
 
@@ -57,4 +60,6 @@ The check for a new version of this app only reads the version number. It asks `
 
 The "Buy me a coffee" link in the switcher opens the author's donation page in your browser. Only a click on it does that.
 
-The logs stay on your Mac. The router log holds one line per clicked link: the time, the scheme, the host and the profile.
+The logs stay on your Mac. The router log holds one line per clicked link: the time, the scheme, the host, the profile and how it was handled. It says if a rule was used. It never holds the site or the path of a rule.
+
+The rules stay on your Mac, in the `rules` file. It names the sites you chose. The app writes it so that only your user can read it.

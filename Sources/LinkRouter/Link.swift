@@ -1,8 +1,11 @@
 import Foundation
+import SplitterCore
 
 struct Link {
     let text: String
     let summary: String
+    let site: ClickedSite?
+    var rule = RuleMatch.none
 
     init?(_ raw: String) {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -24,6 +27,7 @@ struct Link {
             return nil
         }
         text = full
+        site = ClickedSite(url)
     }
 
     static func safe(_ value: String, limit: Int) -> String {

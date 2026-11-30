@@ -16,15 +16,21 @@ import Testing
     private var stamp: String { Timestamp.readable(time) }
 
     private func click(_ link: String) -> Click {
-        Click(link: link, copy: "Brave Work", found: "record", way: "1", outcome: "sent-front-yes", picked: "none")
+        Click(link: link, copy: "Brave Work", found: "record", way: "1", outcome: "sent-front-yes", picked: "none",
+              rule: .none)
     }
 
     @Test func aLineKeepsTheFormatTheTroubleshootingPageDescribes() {
         defer { scene.remove() }
         #expect(click("https://example.com").line(at: time)
             == "\(stamp) link=https://example.com copy=\"Brave Work\" found=record way=1 "
-            + "outcome=sent-front-yes picked=none\n")
+            + "outcome=sent-front-yes picked=none rule=none\n")
         #expect(stamp.wholeMatch(of: #/[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}/#) != nil)
+    }
+
+    @Test func theRuleFieldCanOnlyHoldOneOfThreeWords() {
+        defer { scene.remove() }
+        #expect([RuleMatch.site, .none, .missingProfile].map(\.rawValue) == ["site", "none", "missing-profile"])
     }
 
     @Test func appendsToTheLogAndKeepsTheNewestLineInLastClick() {

@@ -26,7 +26,7 @@ final class Tracker {
         }
     }
 
-    func newestLive<Found>(_ check: (LiveBrave) -> Found?) -> Found? {
+    func newest<Found>(_ check: (LiveBrave) -> Found?) -> Found? {
         lock.lock()
         let snapshot = records
         lock.unlock()

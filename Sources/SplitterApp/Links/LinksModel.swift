@@ -7,6 +7,12 @@ final class LinksModel: ObservableObject {
         var switcherSeconds = RouterSettings.usualSwitcherSeconds
         var order: [ProfileName] = []
         var defaultProfile: ProfileName?
+        var rules: [SiteRule] = []
+        var rulesProblem: String?
+
+        func label(of profile: ProfileName) -> String {
+            order.contains(profile) ? profile.text : "\(profile.text) (missing)"
+        }
     }
 
     static let stepsAfterInstalling = "The link router is installed. Click \"Make Default…\" and confirm the question "
@@ -15,14 +21,18 @@ final class LinksModel: ObservableObject {
     @Published private(set) var state: RouterState?
     @Published private(set) var settings = Settings()
     @Published var selectedInOrder: String?
+    @Published var selectedRule: Int?
+    @Published var ruleEdit: RuleEditModel?
     @Published var isAskingWhetherAnotherBrowserIsTheDefault = false
     @Published var notice: String?
 
     let activity: Activity
     private let services: Services
+    private let longWork: LongWork
 
     init(services: Services, longWork: LongWork) {
         self.services = services
+        self.longWork = longWork
         activity = Activity(longWork: longWork)
     }
 
@@ -71,7 +81,10 @@ final class LinksModel: ObservableObject {
             return (try router.state(comparedWith: services.shipped.linkRouter),
                     LinksModel.settings(stored: router.settings, profiles: profiles))
         }
-        if let found { (state, settings) = found }
+        if let found {
+            if found.1.rules != settings.rules { selectedRule = nil }
+            (state, settings) = found
+        }
         if isDefaultBrowser, notice?.hasPrefix(LinksModel.stepsAfterInstalling) == true { notice = nil }
     }
 
@@ -124,11 +137,45 @@ final class LinksModel: ObservableObject {
         await store { try $0.setDefaultProfile(profile) }
     }
 
+    func startAddingRule() {
+        ruleEdit = RuleEditModel(position: nil, settings: settings, services: services, longWork: longWork)
+    }
+
+    func startEditingRule(at position: Int?) {
+        guard let position, settings.rules.indices.contains(position) else { return }
+        ruleEdit = RuleEditModel(position: position, settings: settings, services: services, longWork: longWork)
+    }
+
+    func removeRule(at position: Int?) async {
+        guard let position, settings.rules.indices.contains(position) else { return }
+        var rules = settings.rules
+        rules.remove(at: position)
+        await store(rules, selecting: nil)
+    }
+
+    func moveRules(from offsets: IndexSet, to destination: Int) async {
+        guard let first = offsets.first else { return }
+        var rules = settings.rules
+        rules.move(fromOffsets: offsets, toOffset: destination)
+        await store(rules, selecting: destination > first ? destination - 1 : destination)
+    }
+
+    func canMoveRule(at position: Int?, by step: Int) -> Bool {
+        guard let position, settings.rules.indices.contains(position) else { return false }
+        return settings.rules.indices.contains(position + step)
+    }
+
+    func moveRule(at position: Int?, by step: Int) async {
+        guard let position, canMoveRule(at: position, by: step) else { return }
+        await moveRules(from: IndexSet(integer: position), to: step > 0 ? position + step + 1 : position + step)
+    }
+
     static func settings(stored: RouterSettings, profiles: [ProfileName]) -> Settings {
         let first = stored.profileOrder.filter(profiles.contains)
         return Settings(switcherSeconds: stored.switcherSeconds,
                         order: first + profiles.filter { !first.contains($0) },
-                        defaultProfile: stored.defaultProfile)
+                        defaultProfile: stored.defaultProfile, rules: stored.rules,
+                        rulesProblem: stored.rulesProblem.map { PlainText.sentence($0) })
     }
 
     private func install() async {
@@ -154,12 +201,20 @@ final class LinksModel: ObservableObject {
         await refresh()
     }
 
-    private func store(_ change: @escaping (RouterSettings) throws -> Void) async {
+    private func store(_ rules: [SiteRule], selecting position: Int?) async {
+        let shown = settings.rules
+        let isStored = await store { try $0.setRules(rules, replacing: shown) }
+        if isStored { selectedRule = position }
+    }
+
+    @discardableResult
+    private func store(_ change: @escaping (RouterSettings) throws -> Void) async -> Bool {
         let services = services
-        _ = await activity.run("Storing the link settings") { messages, _ in
+        let isStored = await activity.run("Storing the link settings") { messages, _ in
             try change(services.router(messages).settings)
             return true
-        }
+        } ?? false
         await refresh()
+        return isStored
     }
 }

@@ -1,0 +1,30 @@
+struct SwitcherQueue {
+    private struct Batch {
+        let target: LinkTarget
+        var links: [Link]
+    }
+
+    private var batches: [Batch] = []
+    private var isChoosing = false
+
+    mutating func join(_ link: Link, to target: LinkTarget) -> Bool {
+        guard let index = batches.firstIndex(where: { $0.target == target }) else { return false }
+        batches[index].links.append(link)
+        return true
+    }
+
+    mutating func add(_ link: Link, to target: LinkTarget) {
+        batches.append(Batch(target: target, links: [link]))
+    }
+
+    mutating func startChoosing() -> LinkTarget? {
+        guard !isChoosing, let first = batches.first else { return nil }
+        isChoosing = true
+        return first.target
+    }
+
+    mutating func finishChoosing() -> [Link] {
+        isChoosing = false
+        return batches.removeFirst().links
+    }
+}

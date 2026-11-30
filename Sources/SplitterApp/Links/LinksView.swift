@@ -21,10 +21,14 @@ struct LinksView: View {
                 Group {
                     switcher
                     order
+                    rules
                 }
                 .disabled(!model.isInstalled || longWork.isRunning)
             }
             .formStyle(.grouped)
+        }
+        .sheet(item: $model.ruleEdit) { ruleEdit in
+            RuleEditSheetView(model: ruleEdit, longWork: longWork, onSaved: model.refresh)
         }
         .confirmationDialog("Remove the link router?", isPresented: $model.isAskingWhetherAnotherBrowserIsTheDefault) {
             Button("Remove Router", role: .destructive) {
@@ -106,6 +110,64 @@ struct LinksView: View {
         } footer: {
             Text("Drag a profile, or select it and use the buttons. The first nine get a number key.")
         }
+    }
+
+    private var rules: some View {
+        Section {
+            if let problem = model.settings.rulesProblem {
+                Text(problem).font(.callout).foregroundStyle(.red)
+            } else if model.settings.rules.isEmpty {
+                Text("No rules yet. Add one to open a site in the profiles you choose.").foregroundStyle(.secondary)
+            }
+            if !model.settings.rules.isEmpty { ruleList }
+            ruleButtons.disabled(model.settings.rulesProblem != nil)
+        } header: {
+            Text("Rules")
+        } footer: {
+            Text("The first matching rule wins. A rule with one profile skips the switcher. A rule with several "
+                + "profiles shows only those. Missing profiles are left out.")
+        }
+    }
+
+    private var ruleList: some View {
+        List(selection: $model.selectedRule) {
+            ForEach(Array(model.settings.rules.enumerated()), id: \.offset) { position, rule in
+                LabeledContent(rule.site.text,
+                               value: rule.profiles.map { model.settings.label(of: $0) }.joined(separator: ", "))
+                    .accessibilityAction(named: "Move Up") { moveRule(at: position, by: -1) }
+                    .accessibilityAction(named: "Move Down") { moveRule(at: position, by: 1) }
+            }
+            .onMove { offsets, destination in
+                Task { await model.moveRules(from: offsets, to: destination) }
+            }
+        }
+        .frame(height: LinksView.rowHeight * CGFloat(model.settings.rules.count) + 12)
+    }
+
+    private var ruleButtons: some View {
+        HStack {
+            Button("Add…", action: model.startAddingRule)
+                .help("Adds a rule at the end of the list")
+            Button("Edit…") { model.startEditingRule(at: model.selectedRule) }
+                .disabled(model.selectedRule == nil)
+                .help("Changes the selected rule")
+            Button("Remove") {
+                Task { await model.removeRule(at: model.selectedRule) }
+            }
+            .disabled(model.selectedRule == nil)
+            .help("Removes the selected rule")
+            Spacer()
+            Button("Move Up") { moveRule(at: model.selectedRule, by: -1) }
+                .disabled(!model.canMoveRule(at: model.selectedRule, by: -1))
+                .help("Moves the selected rule one place up")
+            Button("Move Down") { moveRule(at: model.selectedRule, by: 1) }
+                .disabled(!model.canMoveRule(at: model.selectedRule, by: 1))
+                .help("Moves the selected rule one place down")
+        }
+    }
+
+    private func moveRule(at position: Int?, by step: Int) {
+        Task { await model.moveRule(at: position, by: step) }
     }
 
     private func move(_ name: String?, by step: Int) {

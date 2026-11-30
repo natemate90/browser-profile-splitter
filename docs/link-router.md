@@ -36,6 +36,8 @@ psplit router off
 
 ## Which profile gets the link
 
+A matching [rule](#rules) decides first. Without one, the router works like this.
+
 With a Brave running, the link goes to the Brave you brought to the front last.
 
 With no Brave running, the router starts one in this order.
@@ -48,7 +50,7 @@ Only `http`, `https` and `file` links are accepted. Anything else is dropped and
 
 ## The switcher
 
-A small panel appears when a link is clicked and more than one Brave is running.
+A small panel appears when a link is clicked and more than one Brave is running. A [rule](#rules) can skip it, or show it with only some profiles.
 
 - It lists your profiles by name, also those that are not running. The first nine get a number.
 - The Brave you used last has a coloured frame. It is the default.
@@ -62,12 +64,77 @@ A small panel appears when a link is clicked and more than one Brave is running.
 | Return, Enter or Space | The link opens in the default at once. |
 | Escape | The link is not opened. |
 
+## Rules
+
+A rule opens the links to one site in the profiles you choose. Add rules in the app, under Links.
+
+| Profiles in the rule | What happens |
+| --- | --- |
+| One | The link opens there without the switcher. The profile is started if needed. |
+| Several | The switcher shows only those, in the order of the rule, even when none of them is running. |
+
+- The rules are read from top to bottom. The first match wins.
+- With several profiles, the default is the one of them you used last. If that is not known, it is the first one.
+- With the switcher off, the link opens in that default at once.
+- The limit of nine choices holds here too. When there are more, the default is always one of the nine.
+- A profile that is no longer installed is left out. A rule without any profile left is skipped, and the rules below it are tried.
+- When no rule applies, everything works as without rules.
+
+### What a site matches
+
+A site is a host with an optional path, for example `example.com` or `github.com/acme-org`.
+
+- Only `http` and `https` links are checked. A port in the link is ignored.
+- The host matches itself and its subdomains. `example.com` matches `chat.example.com`, but not `evilexample.com`.
+- Capital letters and one dot at the end of the host do not matter.
+- The path matches whole parts only. `/acme-org` matches `/acme-org/repo`, but not `/acme-org2`. Capital letters count.
+- Steps such as `..` are worked out first, also when written as `%2e%2e`. A path that cannot be worked out safely matches no rule with a path. It can still match a rule without a path.
+- There are no wildcards (`*`) and no regular expressions.
+
+You can paste a web address in the app. Only its host and path are stored. User names, ports, queries and fragments are refused.
+
+### Links that arrive while the switcher is open
+
+- A link for one profile opens there at once.
+- A link with the same choices, in the same order, joins that switcher. It opens in the profile you choose.
+- A link with other choices waits for its own switcher. That one appears once the links before it were handed over.
+- A link that needs no switcher opens at once.
+- Escape drops only the links of the switcher you see.
+
+### The rules file
+
+Each line holds the word `site`, the site and one or more profile names, with a tab between them. This example has one profile in the first rule and two in the second.
+
+```
+site	github.com/acme-org	Work
+site	example.com	Personal	Client A
+```
+
+A line that cannot be read is skipped. While there is one, the app changes no rules, so that line is not lost. The same holds when the whole file cannot be read. Correct the file by hand, or remove it.
+
+The file can hold up to 4096 bytes. A larger file is not read at all.
+
+### What the log says
+
+The `rule` field in `router/last-click` and `router/router.log` holds one of three words. The site and the path of a rule are never logged.
+
+| Field | What it means |
+| --- | --- |
+| `rule=site` | A rule was used. |
+| `rule=none` | No rule matched. |
+| `rule=missing-profile` | A rule matched, but none of its profiles is installed. No other rule was used. |
+
+### Not yet seen on a real Mac
+
+Rules have only passed their tests. See [Project status](project-status.md#not-yet-seen-on-a-real-mac).
+
 ## Settings
 
-The Links pane of the app sets all three. They are small text files in `~/Library/Application Support/BraveProfiles/router/`. You can also write them by hand.
+The Links pane of the app sets all four. They are small text files in `~/Library/Application Support/BraveProfiles/router/`. You can also write them by hand.
 
 | File | What it holds |
 | --- | --- |
 | `default-copy` | One profile name, for example `Work`. |
 | `order` | One profile name per line. These come first in the switcher, in this order. |
+| `rules` | One rule per line. See [the rules file](#the-rules-file). |
 | `switcher-seconds` | One number from `0` to `5`, for example `1.5`. `0` switches the panel off. Anything else means `5`. |

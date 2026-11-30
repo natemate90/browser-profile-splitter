@@ -1,0 +1,250 @@
+import Foundation
+import Testing
+@testable import LinkRouter
+@testable import SplitterCore
+@testable import SplitterTestSupport
+
+@MainActor
+@Suite struct RouterRulesTests {
+    let scene: RouterScene
+    let system = FakeBraveSystem()
+    let screen = FakeSwitcherScreen()
+    let router: Router
+    let work: RunningBrave
+    let personal: RunningBrave
+    let clientA: RunningBrave
+
+    init() throws {
+        scene = try RouterScene()
+        router = Router(places: scene.places, system: system, screen: screen, inBackground: { $0() })
+        work = RunningBrave(pid: 101, copy: try scene.makeProfile("Work"))
+        personal = RunningBrave(pid: 102, copy: try scene.makeProfile("Personal"))
+        clientA = RunningBrave(pid: 103, copy: try scene.makeProfile("Client A"))
+        try scene.writeSetting("switcher-seconds", "3\n")
+    }
+
+    private var log: [String] { (scene.text(of: scene.places.log) ?? "").split(separator: "\n").map(String.init) }
+    private var lastClick: String { scene.text(of: scene.places.lastClick) ?? "" }
+
+    private func writeRules(_ rules: String...) throws {
+        try scene.writeSetting("rules", rules.map { "site\t\($0)\n" }.joined())
+    }
+
+    private func settle() async {
+        for _ in 1...6 {
+            await withCheckedContinuation { (next: CheckedContinuation<Void, Never>) in
+                DispatchQueue.main.async { next.resume() }
+            }
+        }
+    }
+
+    private func accept(_ links: String...) async {
+        links.forEach { router.accept($0) }
+        await settle()
+    }
+
+    private func close(_ position: Int, _ index: Int?, _ picked: String) async throws {
+        try #require(screen.shown.indices.contains(position))
+        screen.shown[position].close(index, picked)
+        await settle()
+    }
+
+    @Test func aRuleWithOneProfileOpensThereWithoutTheSwitcher() async throws {
+        defer { scene.remove() }
+        try writeRules("github.com/acme-org\tWork")
+        system.running = [work, personal]
+        router.noteUse(of: personal)
+        await accept("https://github.com/acme-org/repo")
+        #expect(screen.shown.isEmpty && system.sent == ["101 https://github.com/acme-org/repo"])
+        #expect(lastClick.contains(" found=only-one-in-rule ") && lastClick.hasSuffix(" picked=none rule=site\n"))
+    }
+
+    @Test func aRuleWithOneProfileStartsItWhenItIsNotRunning() async throws {
+        defer { scene.remove() }
+        try writeRules("github.com/acme-org\tWork")
+        system.running = [personal, clientA]
+        await accept("https://github.com/acme-org/repo")
+        #expect(screen.shown.isEmpty && system.sent.isEmpty)
+        #expect(system.starts.map(\.app) == [work.copy.appPath])
+        #expect(system.starts.first?.arguments.last == "https://github.com/acme-org/repo")
+    }
+
+    @Test func theFirstMatchingRuleWins() async throws {
+        defer { scene.remove() }
+        try writeRules("github.com/acme-org\tWork", "github.com\tPersonal", "github.com\tClient A")
+        system.running = [work, personal, clientA]
+        await accept("https://github.com/acme-org", "https://github.com/acme-org/../other", "https://gist.github.com/")
+        #expect(system.sent == ["101 https://github.com/acme-org", "102 https://github.com/acme-org/../other",
+                                "102 https://gist.github.com/"])
+    }
+
+    @Test func aRuleWithSeveralProfilesShowsOnlyThoseEvenWhenNoneOfThemRuns() async throws {
+        defer { scene.remove() }
+        try scene.makePlainBrave()
+        try writeRules("example.com\tWork\tPersonal")
+        system.running = [RunningBrave(pid: 99, copy: scene.plainBrave)]
+        await accept("https://example.com/a")
+        #expect(screen.shown.map(\.names) == [["Work", "Personal"]] && screen.shown.first?.defaultName == "Work")
+        #expect(screen.shown.first?.seconds == 3 && system.sent.isEmpty && system.starts.isEmpty)
+        try await close(0, nil, "timeout")
+        #expect(system.sent.isEmpty && system.starts.map(\.app) == [work.copy.appPath])
+        #expect(lastClick.contains(" found=first-in-rule ") && lastClick.hasSuffix(" picked=timeout rule=site\n"))
+    }
+
+    @Test func theDefaultOfARuleIsTheProfileOfTheRuleThatWasUsedLast() async throws {
+        defer { scene.remove() }
+        try writeRules("example.com\tWork\tPersonal")
+        system.running = [work, clientA]
+        router.noteUse(of: work)
+        router.noteUse(of: personal)
+        router.noteUse(of: clientA)
+        await accept("https://example.com/a")
+        #expect(screen.shown.map(\.names) == [["Work", "Personal"]] && screen.shown.first?.defaultName == "Personal")
+        try await close(0, nil, "timeout")
+        #expect(system.sent.isEmpty && system.starts.map(\.app) == [personal.copy.appPath])
+        #expect(lastClick.contains(" found=record "))
+    }
+
+    @Test func withoutARecordTheSavedFileNamesTheDefaultOfARuleWhenItIsInTheRule() async throws {
+        defer { scene.remove() }
+        try writeRules("example.com\tWork\tPersonal")
+        try scene.writeSetting("last-used", personal.copy.appPath + "\n")
+        await accept("https://example.com/a")
+        try await close(0, nil, "enter")
+        #expect(system.starts.map(\.app) == [personal.copy.appPath] && lastClick.contains(" found=saved-file "))
+        try scene.writeSetting("last-used", clientA.copy.appPath + "\n")
+        await accept("https://example.com/b")
+        try await close(1, nil, "enter")
+        #expect(system.starts.last?.app == work.copy.appPath && lastClick.contains(" found=first-in-rule "))
+    }
+
+    @Test func withTheSwitcherOffARuleWithSeveralProfilesOpensItsDefaultAtOnce() async throws {
+        defer { scene.remove() }
+        try scene.writeSetting("switcher-seconds", "0\n")
+        try writeRules("example.com\tWork\tPersonal")
+        system.running = [work, personal, clientA]
+        await accept("https://example.com/a")
+        router.noteUse(of: personal)
+        router.noteUse(of: clientA)
+        await accept("https://example.com/b")
+        #expect(screen.shown.isEmpty && system.sent == ["101 https://example.com/a", "102 https://example.com/b"])
+        #expect(lastClick.hasSuffix(" picked=none rule=site\n"))
+    }
+
+    @Test func missingProfilesAreLeftOutAndARuleWithoutAnyIsSkipped() async throws {
+        defer { scene.remove() }
+        try writeRules("example.com\tGone", "example.com\tGone\tPersonal")
+        system.running = [work, personal]
+        await accept("https://example.com/a")
+        #expect(screen.shown.isEmpty && system.sent == ["102 https://example.com/a"])
+        #expect(lastClick.hasSuffix(" rule=site\n"))
+    }
+
+    @Test func whenEveryMatchingRuleIsSkippedTheClickGoesOnAsUsualAndTheLogSaysWhy() async throws {
+        defer { scene.remove() }
+        try writeRules("example.com\tGone")
+        system.running = [work]
+        await accept("https://example.com/a")
+        #expect(system.sent == ["101 https://example.com/a"])
+        #expect(lastClick.contains(" found=only-one-running ") && lastClick.hasSuffix(" rule=missing-profile\n"))
+    }
+
+    @Test func aLinkWithoutARuleShowsEveryProfileAsBefore() async throws {
+        defer { scene.remove() }
+        try writeRules("github.com\tWork")
+        system.running = [work, personal]
+        router.noteUse(of: work)
+        await accept("https://other.example/a", "https://other.example/b")
+        #expect(screen.shown.map(\.names) == [["Client A", "Personal", "Work"]])
+        #expect(screen.shown.first?.defaultName == "Work")
+        try await close(0, 1, "number")
+        #expect(system.sent == ["102 https://other.example/a", "102 https://other.example/b"])
+        #expect(log.count == 2 && log.allSatisfy { $0.hasSuffix(" found=switcher way=1 outcome=sent-front-yes "
+            + "picked=number rule=none") })
+    }
+
+    @Test func aLinkForOneProfileOpensThereWhileTheSwitcherIsOpen() async throws {
+        defer { scene.remove() }
+        try writeRules("github.com/acme-org\tWork")
+        system.running = [work, personal]
+        await accept("https://other.example/a")
+        await accept("https://github.com/acme-org")
+        #expect(screen.shown.count == 1 && system.sent == ["101 https://github.com/acme-org"])
+        try await close(0, 1, "number")
+        #expect(system.sent == ["101 https://github.com/acme-org", "102 https://other.example/a"])
+    }
+
+    @Test func linksThatArriveWhileTheSwitcherIsOpenWaitForTheirOwnAndNoneIsLost() async throws {
+        defer { scene.remove() }
+        try writeRules("example.com\tPersonal\tWork", "chat.example\tWork\tClient A")
+        system.running = [work, personal, clientA]
+        await accept("https://other.example/1")
+        await accept("https://example.com/2", "https://chat.example/3", "https://other.example/4",
+                     "https://example.com/5")
+        #expect(screen.shown.map(\.names) == [["Client A", "Personal", "Work"]] && system.sent.isEmpty)
+        try await close(0, 0, "number")
+        #expect(system.sent == ["103 https://other.example/1", "103 https://other.example/4"])
+        #expect(screen.shown.count == 2 && screen.shown.last?.names == ["Personal", "Work"])
+        await accept("https://example.com/6")
+        try await close(1, 0, "click")
+        #expect(system.sent.dropFirst(2) == ["102 https://example.com/2", "102 https://example.com/5",
+                                             "102 https://example.com/6"])
+        #expect(screen.shown.count == 3 && screen.shown.last?.names == ["Work", "Client A"])
+        try await close(2, 0, "number")
+        #expect(system.sent.dropFirst(5) == ["101 https://chat.example/3"])
+        #expect(screen.shown.count == 3 && log.count == 6)
+    }
+
+    @Test func cancelDropsOnlyTheLinksOfTheSwitcherOnScreen() async throws {
+        defer { scene.remove() }
+        try writeRules("example.com\tPersonal\tWork")
+        system.running = [work, personal]
+        await accept("https://example.com/1", "https://other.example/2", "https://example.com/3")
+        try await close(0, nil, "cancel")
+        #expect(system.sent.isEmpty && log.count == 2)
+        #expect(log.allSatisfy { $0.hasSuffix(" outcome=cancelled picked=cancel rule=site") })
+        #expect(screen.shown.map(\.names) == [["Personal", "Work"], ["Client A", "Personal", "Work"]])
+        try await close(1, 2, "number")
+        #expect(system.sent == ["101 https://other.example/2"] && log.last?.hasSuffix(" rule=none") == true)
+    }
+
+    @Test func aLinkWithoutARuleThatNeedsNoSwitcherDoesNotWaitForTheSwitcherOfARule() async throws {
+        defer { scene.remove() }
+        try writeRules("example.com\tPersonal\tWork")
+        system.running = [clientA]
+        await accept("https://example.com/1", "https://other.example/2")
+        #expect(screen.shown.count == 1 && system.sent == ["103 https://other.example/2"])
+    }
+
+    @Test func waitingLinksOpenInTheirOwnDefaultWhenTheSwitcherIsTurnedOffMeanwhile() async throws {
+        defer { scene.remove() }
+        try writeRules("example.com\tPersonal\tWork")
+        system.running = [work, personal, clientA]
+        router.noteUse(of: clientA)
+        await accept("https://other.example/1", "https://example.com/2")
+        try scene.writeSetting("switcher-seconds", "0\n")
+        try await close(0, nil, "timeout")
+        #expect(screen.shown.count == 1)
+        #expect(system.sent == ["103 https://other.example/1", "102 https://example.com/2"])
+    }
+
+    @Test func theCoffeePageOpensNextToTheLinkInTheDefaultOfTheRule() async throws {
+        defer { scene.remove() }
+        try writeRules("example.com\tPersonal\tWork", "buymeacoffee.com\tClient A")
+        system.running = [work, personal, clientA]
+        router.noteUse(of: clientA)
+        await accept("https://example.com/1")
+        try await close(0, nil, "coffee")
+        #expect(system.sent == ["102 https://example.com/1", "102 " + Router.coffeeAddress])
+        #expect(log.map { $0.hasSuffix(" rule=site") } == [true, false] && log.last?.hasSuffix(" rule=none") == true)
+    }
+
+    @Test func theLogNeverHoldsAPatternOrAPath() async throws {
+        defer { scene.remove() }
+        try writeRules("example.com/private\tWork", "example.com/gone\tGone")
+        system.running = [work]
+        await accept("https://chat.example.com/private/page?token=secret", "https://chat.example.com/gone")
+        #expect(log.count == 2 && log.allSatisfy { $0.contains(" link=https://chat.example.com ") })
+        #expect(log.allSatisfy { !$0.contains("/private") && !$0.contains("/gone") && !$0.contains("secret") })
+    }
+}

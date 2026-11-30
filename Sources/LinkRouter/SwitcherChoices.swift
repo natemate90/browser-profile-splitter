@@ -16,17 +16,17 @@ enum SwitcherChoices {
     static let mostChoices = 9
 
     static func list(installed: [BraveCopy], running: [SwitcherChoice], fallback: SwitcherChoice) -> [SwitcherChoice] {
-        func choice(_ copy: BraveCopy) -> SwitcherChoice {
+        let plain = running.first { $0.copy.dataPath == nil }
+        return only(installed + [plain?.copy].compactMap { $0 }, running: running, fallback: fallback)
+    }
+
+    static func only(_ copies: [BraveCopy], running: [SwitcherChoice], fallback: SwitcherChoice) -> [SwitcherChoice] {
+        var choices = copies.prefix(mostChoices).map { copy -> SwitcherChoice in
             if copy.appPath == fallback.copy.appPath { return fallback }
-            let match = running.first { $0.copy.appPath == copy.appPath }
-            return SwitcherChoice(copy: copy, pid: match?.pid)
-        }
-        var choices = installed.prefix(mostChoices).map { choice($0) }
-        if choices.count < mostChoices, let plain = running.first(where: { $0.copy.dataPath == nil }) {
-            choices.append(choice(plain.copy))
+            return SwitcherChoice(copy: copy, pid: running.first { $0.copy.appPath == copy.appPath }?.pid)
         }
         if !choices.contains(where: { $0.copy.appPath == fallback.copy.appPath }) {
-            if choices.count >= mostChoices { choices.removeLast(choices.count - (mostChoices - 1)) }
+            if choices.count >= mostChoices { choices.removeLast() }
             choices.append(fallback)
         }
         return choices

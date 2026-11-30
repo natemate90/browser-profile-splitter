@@ -11,6 +11,7 @@ The app was built with `make dmg` and opened on macOS 26.6, on a Mac with profil
 - Seen: the main window with the existing profiles, and the Links, Updates and Advanced panes.
 - Seen: the "Update Installed Parts" button replaced the installed programs.
 - Not yet seen: adding, changing and removing a profile, and uninstalling, through the app's sheets.
+- Not yet seen: the list of rules and its sheet, in the Links pane.
 - Seen: macOS blocks the first open of a downloaded copy and lists it under Privacy & Security. Not yet seen: the click on "Open Anyway" itself.
 
 Those parts have only passed their tests. See [Project status](project-status.md).
@@ -113,6 +114,13 @@ When something on the disk changed since the list was made, nothing is removed. 
 | "Time to choose a profile" | How long the switcher waits, from 0 to 5 seconds. "Off" hides the switcher. |
 | "Profile to start when none was used before" | The profile the router starts when no Brave runs. |
 | "Order in the switcher" | Drag a profile, or select it and click "Move Up" or "Move Down". |
+| "Rules" | Lists each site with its profiles. Use "Add…", "Edit…" and "Remove". Drag a rule, or select it and click "Move Up" or "Move Down". |
+
+The first matching rule wins. A rule with one profile skips the switcher. A rule with several profiles shows only those.
+
+The sheet of a rule has a field for the site and a checkbox for each profile. The switcher shows them in the order you select them. A profile that is no longer set up is marked "(missing)". It stays in the rule until you turn it off.
+
+The rules are not changed when their file holds a line that cannot be read, or when it changed while a sheet was open. See [Rules](link-router.md#rules).
 
 The app does not remove a router that is the default browser. Choose another default browser first. See [Link router and switcher](link-router.md).
 

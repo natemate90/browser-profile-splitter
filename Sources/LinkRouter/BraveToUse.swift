@@ -16,6 +16,16 @@ enum BraveToUse {
         return (first, "first-running")
     }
 
+    static func amongRule(_ copies: [BraveCopy], recorded: BraveCopy?,
+                          lastUsed: () -> String?) -> (copy: BraveCopy, found: String) {
+        if copies.count == 1 { return (copies[0], "only-one-in-rule") }
+        if let recorded { return (recorded, "record") }
+        if let saved = lastUsed(), let copy = copies.first(where: { $0.appPath == saved }) {
+            return (copy, "saved-file")
+        }
+        return (copies[0], "first-in-rule")
+    }
+
     static func whenNoneRuns(in places: RouterPlaces) -> (copy: BraveCopy, found: String)? {
         if let saved = SmallTextFile.firstLine(of: places.lastUsed), let copy = BraveCopy.usable(saved, in: places) {
             return (copy, "saved-file")

@@ -1,5 +1,11 @@
 import Foundation
 
+public enum RuleMatch: String {
+    case site
+    case none
+    case missingProfile = "missing-profile"
+}
+
 public struct Click: Equatable {
     public let link: String
     public let copy: String
@@ -7,18 +13,22 @@ public struct Click: Equatable {
     public let way: String
     public let outcome: String
     public let picked: String
+    public let rule: RuleMatch
 
-    public init(link: String, copy: String, found: String, way: String, outcome: String, picked: String) {
+    public init(link: String, copy: String, found: String, way: String, outcome: String, picked: String,
+                rule: RuleMatch) {
         self.link = link
         self.copy = copy
         self.found = found
         self.way = way
         self.outcome = outcome
         self.picked = picked
+        self.rule = rule
     }
 
     var text: String {
-        "link=\(link) copy=\"\(copy)\" found=\(found) way=\(way) outcome=\(outcome) picked=\(picked)"
+        "link=\(link) copy=\"\(copy)\" found=\(found) way=\(way) outcome=\(outcome) picked=\(picked) "
+            + "rule=\(rule.rawValue)"
     }
 
     public func line(at time: Date) -> String {

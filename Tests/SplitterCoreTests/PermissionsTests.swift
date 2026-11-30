@@ -28,9 +28,11 @@ import Testing
         _ = try router.turnOn(installing: scene.builtLinkRouter)
         try router.settings.setSwitcherSeconds(1.5)
         try router.settings.setProfileOrder([work])
+        try router.settings.setRules([SiteRule(site: SitePattern("example.com"), profiles: [work])], replacing: [])
         let places = RouterPlaces(locations: locations)
         ClickLog(places: places).record(Click(link: "https://example.com", copy: "Brave Work", found: "record", way: "1",
-                                             outcome: "sent-front-yes", picked: "none"))
+                                             outcome: "sent-front-yes", picked: "none",
+                                             rule: .none))
         try Files.write("stamp\n", to: locations.notice("started"))
         LogFile(locations.updateLog).record("a line")
     }

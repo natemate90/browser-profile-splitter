@@ -26,7 +26,7 @@ public enum SmallTextFile {
         try Files.replace(file, with: bytes)
     }
 
-    private static func text(of file: URL) -> String? {
+    static func text(of file: URL) -> String? {
         guard Files.isFileNotLink(file), let size = Files.size(of: file), size <= largestSize,
               let bytes = FileManager.default.contents(atPath: file.path) else { return nil }
         return String(data: bytes, encoding: .utf8)
