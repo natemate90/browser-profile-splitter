@@ -6,21 +6,27 @@ enum LinkTarget: Equatable {
 }
 
 struct RuleAnswer: Equatable {
+    static let noRule = RuleAnswer(target: .usual, match: .none)
+
     let target: LinkTarget
     let match: RuleMatch
 
-    init(for link: Link, in places: RouterPlaces) {
-        let matching = link.site.map { site in places.settings.rules.filter { $0.site.matches(site) } } ?? []
-        let installed = matching.isEmpty ? [] : BraveCopy.installed(in: places)
-        let usable = matching.map { rule in
-            rule.profiles.compactMap { profile in installed.first { $0.shortName == profile.text } }
+    static func of(_ link: Link, in places: RouterPlaces) -> RuleAnswer {
+        guard let site = link.site else { return noRule }
+        lazy var installed = BraveCopy.installed(in: places)
+        var answer = noRule
+        for rule in places.settings.rules {
+            switch rule.site.match(site) {
+            case .no:
+                continue
+            case .unclear:
+                return noRule
+            case .yes:
+                let copies = rule.profiles.compactMap { profile in installed.first { $0.shortName == profile.text } }
+                if !copies.isEmpty { return RuleAnswer(target: .only(copies), match: .site) }
+                answer = RuleAnswer(target: .usual, match: .missingProfile)
+            }
         }
-        if let copies = usable.first(where: { !$0.isEmpty }) {
-            target = .only(copies)
-            match = .site
-        } else {
-            target = .usual
-            match = matching.isEmpty ? .none : .missingProfile
-        }
+        return answer
     }
 }

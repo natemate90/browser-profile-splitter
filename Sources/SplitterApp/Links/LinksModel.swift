@@ -7,11 +7,12 @@ final class LinksModel: ObservableObject {
         var switcherSeconds = RouterSettings.usualSwitcherSeconds
         var order: [ProfileName] = []
         var defaultProfile: ProfileName?
+        var ruleProfiles: [ProfileName] = []
         var rules: [SiteRule] = []
         var rulesProblem: String?
 
         func label(of profile: ProfileName) -> String {
-            order.contains(profile) ? profile.text : "\(profile.text) (missing)"
+            ruleProfiles.contains(profile) ? profile.text : "\(profile.text) (missing)"
         }
     }
 
@@ -79,7 +80,8 @@ final class LinksModel: ObservableObject {
             let router = services.router { _ in }
             let profiles = try services.profiles { _ in }.list().filter(\.isComplete).map(\.name)
             return (try router.state(comparedWith: services.shipped.linkRouter),
-                    LinksModel.settings(stored: router.settings, profiles: profiles))
+                    LinksModel.settings(stored: router.settings, profiles: profiles,
+                                        ruleProfiles: router.places.installedProfiles))
         }
         if let found {
             if found.1.rules != settings.rules { selectedRule = nil }
@@ -170,12 +172,16 @@ final class LinksModel: ObservableObject {
         await moveRules(from: IndexSet(integer: position), to: step > 0 ? position + step + 1 : position + step)
     }
 
-    static func settings(stored: RouterSettings, profiles: [ProfileName]) -> Settings {
-        let first = stored.profileOrder.filter(profiles.contains)
-        return Settings(switcherSeconds: stored.switcherSeconds,
-                        order: first + profiles.filter { !first.contains($0) },
-                        defaultProfile: stored.defaultProfile, rules: stored.rules,
-                        rulesProblem: stored.rulesProblem.map { PlainText.sentence($0) })
+    static func settings(stored: RouterSettings, profiles: [ProfileName],
+                         ruleProfiles: [ProfileName]) -> Settings {
+        Settings(switcherSeconds: stored.switcherSeconds, order: ordered(profiles, by: stored.profileOrder),
+                 defaultProfile: stored.defaultProfile, ruleProfiles: ordered(ruleProfiles, by: stored.profileOrder),
+                 rules: stored.rules, rulesProblem: stored.rulesProblem.map { PlainText.sentence($0) })
+    }
+
+    private static func ordered(_ profiles: [ProfileName], by order: [ProfileName]) -> [ProfileName] {
+        let first = order.filter(profiles.contains)
+        return first + profiles.filter { !first.contains($0) }
     }
 
     private func install() async {

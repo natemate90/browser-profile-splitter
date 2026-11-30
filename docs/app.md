@@ -118,7 +118,7 @@ When something on the disk changed since the list was made, nothing is removed. 
 
 The first matching rule wins. A rule with one profile skips the switcher. A rule with several profiles shows only those.
 
-The sheet of a rule has a field for the site and a checkbox for each profile. The switcher shows them in the order you select them. A profile that is no longer set up is marked "(missing)". It stays in the rule until you turn it off.
+The sheet of a rule has a field for the site and a checkbox for each profile. The switcher shows them in the order you select them. A profile without its app copy or its data is marked "(missing)". The router leaves it out. It stays in the rule until you turn it off.
 
 The rules are not changed when their file holds a line that cannot be read, or when it changed while a sheet was open. See [Rules](link-router.md#rules).
 

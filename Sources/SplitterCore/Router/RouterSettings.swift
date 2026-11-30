@@ -31,7 +31,7 @@ public struct RouterSettings {
     }
 
     public var rules: [SiteRule] {
-        SmallTextFile.lines(of: rulesFile).compactMap { SiteRule(line: $0) }
+        RouterSettings.rules(in: SmallTextFile.lines(of: rulesFile))
     }
 
     public var rulesProblem: String? {
@@ -67,10 +67,16 @@ public struct RouterSettings {
         guard self.rules == shown else {
             throw Problem("the rules file was changed in the meantime. Look at the list again, then make your change.")
         }
-        guard rules.allSatisfy({ SiteRule(line: $0.line) == $0 }) else {
-            throw Problem("a rule cannot be stored, because it could not be read back.")
+        let text = rules.map { $0.line + "\n" }.joined()
+        guard RouterSettings.rules(in: SmallTextFile.lines(in: text)) == rules else {
+            throw Problem("a rule cannot be stored, because it would change when it is read back. The last profile of "
+                + "a rule cannot have a name that ends with a space.")
         }
-        try store(rules.map { $0.line + "\n" }.joined(), in: rulesFile)
+        try store(text, in: rulesFile)
+    }
+
+    private static func rules(in lines: [String]) -> [SiteRule] {
+        lines.compactMap { SiteRule(line: $0) }
     }
 
     static func text(of seconds: Double) -> String {

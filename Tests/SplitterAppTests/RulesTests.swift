@@ -81,6 +81,25 @@ import Testing
         #expect(stored.rules == [first, try rule("c.example", "Work")])
     }
 
+    @Test func aProfileIsMissingForARuleOnlyWhenTheRouterCannotUseIt() async throws {
+        defer { app.remove() }
+        try app.scene.makeProfileAsTheBashInstallerDid("Client A")
+        let (personal, clientA) = (try app.scene.name("Personal"), try app.scene.name("Client A"))
+        try FileManager.default.removeItem(at: app.locations.launcher(of: app.work))
+        await model.refresh()
+        #expect(model.settings.order == [clientA, personal] && model.defaultProfileChoices == ["Client A", "Personal"])
+        #expect(model.settings.ruleProfiles == [clientA, personal, app.work])
+        #expect(model.settings.label(of: app.work) == "Work")
+        try FileManager.default.removeItem(at: app.locations.appCopy(of: personal))
+        try FileManager.default.removeItem(at: app.locations.data(of: clientA))
+        await model.refresh()
+        #expect([personal, clientA, app.work].map { model.settings.label(of: $0) }
+            == ["Personal (missing)", "Client A (missing)", "Work"])
+        model.startAddingRule()
+        #expect(model.ruleEdit?.choices == [app.work])
+        #expect(RouterPlaces(locations: app.locations).installedProfiles == [app.work])
+    }
+
     @Test func aRuleIsRemovedAndAPositionWithoutARuleDoesNothing() async throws {
         defer { app.remove() }
         let rules = try await storeThreeRules()

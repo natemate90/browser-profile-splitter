@@ -19,7 +19,7 @@ import Testing
         }
         let joined = queue.join(try link("3"), to: .only([work, personal]))
         let target = queue.startChoosing()
-        let links = queue.finishChoosing()
+        let links = queue.finishChoosing().links
         #expect(joined && target == LinkTarget.only([work, personal]))
         #expect(links.map(\.text) == ["https://example.com/1", "https://example.com/3"])
     }
@@ -32,11 +32,27 @@ import Testing
         queue.add(try link("2"), to: .only([work, personal]))
         let whileOpen = queue.startChoosing()
         #expect(nothingYet == nil && first == LinkTarget.usual && whileOpen == nil)
-        let closed = queue.finishChoosing()
+        let closed = queue.finishChoosing().links
         let second = queue.startChoosing()
         #expect(closed.map(\.text) == ["https://example.com/1"] && second == LinkTarget.only([work, personal]))
-        let last = queue.finishChoosing()
+        let last = queue.finishChoosing().links
         let afterwards = queue.startChoosing()
         #expect(last.map(\.text) == ["https://example.com/2"] && afterwards == nil)
+    }
+
+    @Test func linksThatNeedNoSwitcherLeaveOnceWithTheSwitcherThatCloses() throws {
+        var queue = SwitcherQueue()
+        queue.add(try link("1"), to: .usual)
+        queue.add(try link("2"), to: .only([work, personal]))
+        _ = queue.startChoosing()
+        queue.add(DirectLink(link: try link("3"), destination: nil))
+        queue.add(DirectLink(link: try link("4"), destination: nil))
+        #expect(queue.isChoosing)
+        let first = queue.finishChoosing()
+        #expect(!queue.isChoosing && first.links.map(\.text) == ["https://example.com/1"])
+        #expect(first.direct.map(\.link.text) == ["https://example.com/3", "https://example.com/4"])
+        _ = queue.startChoosing()
+        let second = queue.finishChoosing()
+        #expect(second.links.map(\.text) == ["https://example.com/2"] && second.direct.isEmpty)
     }
 }

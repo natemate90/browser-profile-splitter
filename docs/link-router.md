@@ -77,7 +77,7 @@ A rule opens the links to one site in the profiles you choose. Add rules in the 
 - With several profiles, the default is the one of them you used last. If that is not known, it is the first one.
 - With the switcher off, the link opens in that default at once.
 - The limit of nine choices holds here too. When there are more, the default is always one of the nine.
-- A profile that is no longer installed is left out. A rule without any profile left is skipped, and the rules below it are tried.
+- A profile without its app copy or its data is left out. A rule without any profile left is skipped, and the rules below it are tried.
 - When no rule applies, everything works as without rules.
 
 ### What a site matches
@@ -88,18 +88,22 @@ A site is a host with an optional path, for example `example.com` or `github.com
 - The host matches itself and its subdomains. `example.com` matches `chat.example.com`, but not `evilexample.com`.
 - Capital letters and one dot at the end of the host do not matter.
 - The path matches whole parts only. `/acme-org` matches `/acme-org/repo`, but not `/acme-org2`. Capital letters count.
-- Steps such as `..` are worked out first, also when written as `%2e%2e`. A path that cannot be worked out safely matches no rule with a path. It can still match a rule without a path.
+- Steps such as `..` are worked out first, also when written as `%2e%2e`.
+- Some paths cannot be worked out safely, for example one with `..%2F`. Then the first rule for that host decides. A rule without a path takes the link. At a rule with a path, the router stops, and the link is handled as if there were no rules. No lower rule takes it, also when no profile of that rule is installed.
 - There are no wildcards (`*`) and no regular expressions.
 
 You can paste a web address in the app. Only its host and path are stored. User names, ports, queries and fragments are refused.
 
 ### Links that arrive while the switcher is open
 
-- A link for one profile opens there at once.
 - A link with the same choices, in the same order, joins that switcher. It opens in the profile you choose.
-- A link with other choices waits for its own switcher. That one appears once the links before it were handed over.
-- A link that needs no switcher opens at once.
+- A link that needs no switcher waits until the open one closes, so it cannot take the keyboard. It opens in the profile it had when you clicked it.
+- A link with other choices waits for its own switcher.
 - Escape drops only the links of the switcher you see.
+
+When a switcher closes, its links are handed over first. The links that need no switcher follow, in the order you clicked them. Then the next switcher opens.
+
+A new link that needs a switcher can open the next one sooner, while links are still being handed over. The window of a profile can then take the keyboard from that switcher.
 
 ### The rules file
 
@@ -121,7 +125,7 @@ The `rule` field in `router/last-click` and `router/router.log` holds one of thr
 | Field | What it means |
 | --- | --- |
 | `rule=site` | A rule was used. |
-| `rule=none` | No rule matched. |
+| `rule=none` | No rule matched, or the router stopped at a path that cannot be worked out safely. |
 | `rule=missing-profile` | A rule matched, but none of its profiles is installed. No other rule was used. |
 
 ### Not yet seen on a real Mac

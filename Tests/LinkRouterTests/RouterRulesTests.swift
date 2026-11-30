@@ -4,6 +4,20 @@ import Testing
 @testable import SplitterCore
 @testable import SplitterTestSupport
 
+final class HeldWork {
+    private(set) var blocks: [() -> Void] = []
+
+    func hold(_ block: @escaping () -> Void) {
+        blocks.append(block)
+    }
+
+    func run() {
+        let held = blocks
+        blocks = []
+        held.forEach { $0() }
+    }
+}
+
 @MainActor
 @Suite struct RouterRulesTests {
     let scene: RouterScene
@@ -163,15 +177,141 @@ import Testing
             + "picked=number rule=none") })
     }
 
-    @Test func aLinkForOneProfileOpensThereWhileTheSwitcherIsOpen() async throws {
+    @Test func anEncodedPercentSignDoesNotSendALinkToALowerRule() async throws {
+        defer { scene.remove() }
+        try writeRules("github.com/acme-org\tWork", "github.com\tPersonal")
+        system.running = [work, personal]
+        await accept("https://github.com/acme-org/wiki/100%25-coverage")
+        #expect(system.sent == ["101 https://github.com/acme-org/wiki/100%25-coverage"])
+        #expect(lastClick.hasSuffix(" rule=site\n"))
+    }
+
+    @Test(arguments: ["/acme-org/%FF", "/acme-org/..%2Fother", "/x/..%2Fother/acme-org/repo", "/other/%252e%252e/a"],
+          ["Work", "Gone"])
+    func noLowerRuleTakesALinkWithAnUnclearPath(_ path: String, _ profile: String) async throws {
+        defer { scene.remove() }
+        try writeRules("example.com/a\tWork", "github.com/acme-org\t\(profile)", "github.com\tPersonal")
+        system.running = [clientA]
+        await accept("https://github.com" + path)
+        #expect(system.sent == ["103 https://github.com" + path] && system.starts.isEmpty)
+        #expect(lastClick.hasSuffix(" rule=none\n"))
+    }
+
+    @Test func aRuleWithoutAPathTakesALinkWithAnUnclearPathWhenNoPathRuleOfThatHostIsAboveIt() async throws {
+        defer { scene.remove() }
+        try writeRules("example.com/a\tWork", "github.com\tPersonal", "github.com/acme-org\tWork")
+        system.running = [personal, clientA]
+        await accept("https://github.com/acme-org/..%2Fother")
+        #expect(system.sent == ["102 https://github.com/acme-org/..%2Fother"])
+        #expect(lastClick.hasSuffix(" rule=site\n"))
+    }
+
+    @Test(arguments: ["number", "timeout", "click", "enter", "coffee"])
+    func linksThatNeedNoSwitcherWaitForItToCloseAndKeepTheirOwnProfile(_ picked: String) async throws {
+        defer { scene.remove() }
+        try writeRules("github.com/acme-org\tWork", "example.com\tPersonal\tWork")
+        system.running = [clientA]
+        await accept("https://example.com/1")
+        await accept("https://github.com/acme-org/2", "https://other.example/3", "https://github.com/acme-org/4")
+        #expect(screen.shown.count == 1 && system.sent.isEmpty && system.starts.isEmpty && log.isEmpty)
+        system.running = [personal, clientA, work]
+        router.noteUse(of: personal)
+        try await close(0, picked == "number" || picked == "click" ? 0 : nil, picked)
+        let coffee = picked == "coffee" ? ["102 " + Router.coffeeAddress] : []
+        let waited = ["101 https://github.com/acme-org/2", "103 https://other.example/3",
+                      "101 https://github.com/acme-org/4"]
+        let expected: [String] = ["102 https://example.com/1"] + coffee + waited
+        #expect(system.sent == expected)
+        #expect(system.starts.isEmpty && screen.shown.count == 1 && log.count == 4 + coffee.count)
+    }
+
+    @Test func cancelStillHandsOverTheLinksThatNeedNoSwitcher() async throws {
         defer { scene.remove() }
         try writeRules("github.com/acme-org\tWork")
         system.running = [work, personal]
-        await accept("https://other.example/a")
-        await accept("https://github.com/acme-org")
-        #expect(screen.shown.count == 1 && system.sent == ["101 https://github.com/acme-org"])
+        await accept("https://other.example/1")
+        await accept("https://github.com/acme-org/2", "https://github.com/acme-org/3")
+        #expect(system.sent.isEmpty)
+        try await close(0, nil, "cancel")
+        #expect(system.sent == ["101 https://github.com/acme-org/2", "101 https://github.com/acme-org/3"])
+        #expect(log.count == 3 && log.filter { $0.contains(" outcome=cancelled ") }.count == 1)
+        await accept("https://github.com/acme-org/4")
+        #expect(system.sent.last == "101 https://github.com/acme-org/4" && system.sent.count == 3)
+    }
+
+    @Test func aWaitingLinkStartsTheProfileItWouldHaveStartedWhenItWasClicked() async throws {
+        defer { scene.remove() }
+        try writeRules("example.com\tPersonal\tWork")
+        try scene.writeSetting("last-used", clientA.copy.appPath + "\n")
+        await accept("https://example.com/1", "https://other.example/2")
+        system.running = [personal]
+        router.noteUse(of: personal)
+        try await close(0, 0, "number")
+        #expect(system.sent == ["102 https://example.com/1"] && system.starts.map(\.app) == [clientA.copy.appPath])
+        #expect(system.starts.first?.arguments.last == "https://other.example/2" && log.count == 2)
+    }
+
+    @Test func aLinkThatWaitsNeverAsksWhichWindowIsInFrontWhileTheSwitcherIsOpen() async throws {
+        defer { scene.remove() }
+        try writeRules("example.com\tPersonal\tWork")
+        try scene.writeSetting("last-used", clientA.copy.appPath + "\n")
+        system.running = [work, clientA]
+        system.frontmostProcess = work.pid
+        await accept("https://example.com/1")
+        try scene.writeSetting("switcher-seconds", "0\n")
+        await accept("https://other.example/2")
+        #expect(system.sent.isEmpty && system.frontmostQuestions == 0)
         try await close(0, 1, "number")
-        #expect(system.sent == ["101 https://github.com/acme-org", "102 https://other.example/a"])
+        #expect(system.sent == ["101 https://example.com/1", "103 https://other.example/2"])
+        #expect(system.frontmostQuestions == 0)
+    }
+
+    @Test func linksThatNeedNoSwitcherAreHandedOverBeforeTheNextSwitcherOpens() async throws {
+        defer { scene.remove() }
+        let held = HeldWork()
+        let router = Router(places: scene.places, system: system, screen: screen, inBackground: held.hold)
+        try writeRules("github.com/acme-org\tWork", "example.com\tPersonal\tWork")
+        system.running = [work, personal, clientA]
+        router.accept("https://other.example/1")
+        router.accept("https://github.com/acme-org/2")
+        router.accept("https://example.com/3")
+        #expect(held.blocks.count == 1 && screen.shown.isEmpty)
+        held.run()
+        await settle()
+        #expect(screen.shown.count == 1 && held.blocks.isEmpty && system.sent.isEmpty)
+        try await close(0, 0, "number")
+        #expect(screen.shown.count == 1 && held.blocks.count == 1 && system.sent.isEmpty)
+        held.run()
+        let sent = ["103 https://other.example/1", "101 https://github.com/acme-org/2"]
+        #expect(system.sent == sent && screen.shown.count == 1)
+        await settle()
+        held.run()
+        await settle()
+        #expect(screen.shown.map(\.names) == [["Client A", "Personal", "Work"], ["Personal", "Work"]])
+        router.accept("https://github.com/acme-org/4")
+        #expect(system.sent == sent && held.blocks.isEmpty)
+    }
+
+    @Test func whenAPreparedSwitcherIsNotNeededEveryWaitingLinkIsHandedOver() async throws {
+        defer { scene.remove() }
+        let held = HeldWork()
+        let router = Router(places: scene.places, system: system, screen: screen, inBackground: held.hold)
+        try writeRules("github.com/acme-org\tWork")
+        system.running = [work, personal]
+        router.accept("https://other.example/1")
+        router.accept("https://github.com/acme-org/2")
+        system.running = [personal]
+        held.run()
+        await settle()
+        #expect(screen.shown.isEmpty && system.sent.isEmpty && system.starts.isEmpty)
+        held.run()
+        await settle()
+        #expect(system.sent == ["102 https://other.example/1"] && system.starts.map(\.app) == [work.copy.appPath])
+        #expect(system.starts.first?.arguments.last == "https://github.com/acme-org/2" && log.count == 2)
+        router.accept("https://other.example/3")
+        #expect(held.blocks.count == 1)
+        held.run()
+        #expect(system.sent.last == "102 https://other.example/3" && log.count == 3)
     }
 
     @Test func linksThatArriveWhileTheSwitcherIsOpenWaitForTheirOwnAndNoneIsLost() async throws {
@@ -206,14 +346,6 @@ import Testing
         #expect(screen.shown.map(\.names) == [["Personal", "Work"], ["Client A", "Personal", "Work"]])
         try await close(1, 2, "number")
         #expect(system.sent == ["101 https://other.example/2"] && log.last?.hasSuffix(" rule=none") == true)
-    }
-
-    @Test func aLinkWithoutARuleThatNeedsNoSwitcherDoesNotWaitForTheSwitcherOfARule() async throws {
-        defer { scene.remove() }
-        try writeRules("example.com\tPersonal\tWork")
-        system.running = [clientA]
-        await accept("https://example.com/1", "https://other.example/2")
-        #expect(screen.shown.count == 1 && system.sent == ["103 https://other.example/2"])
     }
 
     @Test func waitingLinksOpenInTheirOwnDefaultWhenTheSwitcherIsTurnedOffMeanwhile() async throws {

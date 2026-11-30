@@ -11,8 +11,11 @@ public enum SmallTextFile {
     }
 
     public static func lines(of file: URL) -> [String] {
-        guard let text = text(of: file) else { return [] }
-        return text.split(whereSeparator: \.isNewline)
+        text(of: file).map { lines(in: $0) } ?? []
+    }
+
+    static func lines(in text: String) -> [String] {
+        text.split(whereSeparator: \.isNewline)
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
     }

@@ -13,9 +13,13 @@ private func refusal<Outcome>(_ work: () throws -> Outcome) -> String? {
 }
 
 @Suite struct SitePatternTests {
+    private func match(_ pattern: String, _ link: String) throws -> SiteMatch {
+        guard let address = URL(string: link), let site = ClickedSite(address) else { return .no }
+        return try SitePattern(pattern).match(site)
+    }
+
     private func matches(_ pattern: String, _ link: String) throws -> Bool {
-        guard let address = URL(string: link), let site = ClickedSite(address) else { return false }
-        return try SitePattern(pattern).matches(site)
+        try match(pattern, link) == .yes
     }
 
     @Test(arguments: ["https://example.com", "http://EXAMPLE.com/", "https://example.com./a", "https://chat.example.com/a",
@@ -44,7 +48,9 @@ private func refusal<Outcome>(_ work: () throws -> Outcome) -> String? {
 
     @Test(arguments: ["/acme-org", "/acme-org/", "/acme-org/repo", "/acme-org?tab=1", "/acme-org#part", "/./acme-org",
                       "/other/../acme-org/repo", "/other/%2E%2e/acme-org", "/acme%2Dorg/repo",
-                      "/acme-org/repo/tree/one%2Ftwo", "/acme-org/repo/..", "/../acme-org"])
+                      "/acme-org/repo/tree/one%2Ftwo", "/acme-org/repo/..", "/../acme-org",
+                      "/acme-org/wiki/100%25-coverage", "/acme-org/100%25", "/acme-org/%25ab", "/acme-org/a%2520b",
+                      "/100%25/../acme-org"])
     func aPathMatchesItselfAndWhatIsBelowIt(_ path: String) throws {
         #expect(try matches("github.com/acme-org", "https://github.com" + path))
     }
@@ -62,9 +68,26 @@ private func refusal<Outcome>(_ work: () throws -> Outcome) -> String? {
     }
 
     @Test(arguments: ["/acme-org/..%2Fother", "/acme-org/%2e%2e%2fother", "/acme-org/..%5Cother",
-                      "/acme-org/%252e%252e/other", "/acme-org/..;/other", "/acme-org/%FF"])
-    func aPathThatCannotBeResolvedSafelyDoesNotMatchAPathRule(_ path: String) throws {
-        #expect(try !matches("github.com/acme-org", "https://github.com" + path))
+                      "/acme-org/%252e%252e/other", "/acme-org/..;/other", "/acme-org/%FF",
+                      "/acme-org/a%252Fb", "/acme-org/a%25255Cb", "/acme-org/..%252Fother%25",
+                      "/acme-org/%25%2532%2565%25%2532%2565/other", "/acme-org/..%2F%CC%81other",
+                      "/acme-org/..%253B/other"])
+    func aPathThatLeavesTheRuleInAHiddenWayIsUnclear(_ path: String) throws {
+        #expect(try match("github.com/acme-org", "https://github.com" + path) == .unclear)
+    }
+
+    @Test(arguments: ["/x/..%2Fother/acme-org/repo", "/x/..%2F/acme-org/repo", "/x/..%5Cother/acme-org/repo",
+                      "/x/..%5C/acme-org/repo", "/x/%252e%252e/acme-org/repo", "/x/%25252e%25252e/acme-org/repo",
+                      "/x/..%252Fother/acme-org/repo", "/x/..%255Cother/acme-org/repo", "/x/..;/acme-org/repo",
+                      "/x/..;a=b/acme-org/repo", "/x/..%3B/acme-org/repo", "/x/..%253B/acme-org/repo"])
+    func aPathThatEntersTheRuleInAHiddenWayIsUnclear(_ path: String) throws {
+        #expect(try match("github.com/acme-org", "https://github.com" + path) == .unclear)
+    }
+
+    @Test func decodingEndsHoweverOftenAPathWasEncoded() throws {
+        let start = "https://github.com/acme-org/%" + String(repeating: "25", count: 20_000)
+        #expect(try match("github.com/acme-org", start + "2e") == .unclear)
+        #expect(try match("github.com/acme-org", start + "-coverage") == .unclear)
     }
 
     @Test(arguments: [("github.com/acme-org", "github.com/acme-org"),
@@ -176,6 +199,16 @@ private func refusal<Outcome>(_ work: () throws -> Outcome) -> String? {
         let stored = [try rule("example.com", "Work")]
         try settings.setRules(stored, replacing: [])
         #expect(refusal { try settings.setRules([], replacing: []) }?.contains("changed in the meantime") == true)
+        #expect(settings.rules == stored)
+    }
+
+    @Test func aRuleThatWouldNameAnotherProfileWhenItIsReadBackIsRefused() throws {
+        defer { scene.remove() }
+        let stored = [try rule("example.com", "Work ", "Work")]
+        try settings.setRules(stored, replacing: [])
+        #expect(settings.rules == stored)
+        let changed = [try rule("example.com", "Work ")]
+        #expect(refusal { try settings.setRules(changed, replacing: stored) }?.contains("ends with a space") == true)
         #expect(settings.rules == stored)
     }
 

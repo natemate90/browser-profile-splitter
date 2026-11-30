@@ -31,8 +31,7 @@ struct BraveCopy: Equatable {
     }
 
     static func installed(in places: RouterPlaces) -> [BraveCopy] {
-        let files = (try? FileManager.default.contentsOfDirectory(atPath: places.appCopies.path)) ?? []
-        var copies = files.compactMap { usable(places.appCopies.path + "/" + $0, in: places) }
+        var copies = places.installedProfiles.compactMap { named($0, in: places) }
         copies.sort { first, second in
             let order = first.shortName.caseInsensitiveCompare(second.shortName)
             if order == .orderedSame { return first.shortName < second.shortName }

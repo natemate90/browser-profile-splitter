@@ -34,10 +34,23 @@ struct LinkDelivery {
         }
     }
 
-    func fallback(for target: LinkTarget) -> Fallback? {
+    func deliver(_ direct: DirectLink) {
+        guard let destination = direct.destination else {
+            return recordNoBraveFound(direct.link)
+        }
+        deliver([direct.link], to: destination.choice, found: destination.found, picked: "none")
+    }
+
+    func destinationWithoutWaiting(for target: LinkTarget) -> Fallback? {
+        if let fallback = fallback(for: target, asksForFrontmost: false) { return fallback }
+        guard let (copy, found) = BraveToUse.whenNoneRuns(in: places) else { return nil }
+        return Fallback(choice: SwitcherChoice(copy: copy, pid: nil), found: found)
+    }
+
+    func fallback(for target: LinkTarget, asksForFrontmost: Bool = true) -> Fallback? {
         switch target {
         case .usual:
-            let (running, found) = findRunning()
+            let (running, found) = findRunning(asksForFrontmost: asksForFrontmost)
             return running.map { Fallback(choice: SwitcherChoice(copy: $0.copy, pid: $0.pid), found: found) }
         case .only(let copies):
             return lastUsed(among: copies)
@@ -52,6 +65,10 @@ struct LinkDelivery {
     func recordDropped(_ raw: String) {
         log.record(Click(link: Link.schemeOnly(raw) + ":", copy: "-", found: "-", way: "none",
                          outcome: "dropped-not-http-https-or-file", picked: "none", rule: .none))
+    }
+
+    private func recordNoBraveFound(_ link: Link) {
+        record(link, copy: "-", found: "none", way: "none", outcome: "failed-no-brave-found", picked: "none")
     }
 
     private func deliverAsUsual(_ link: Link) {
@@ -70,10 +87,11 @@ struct LinkDelivery {
         return Fallback(choice: SwitcherChoice(copy: copy, pid: nil), found: found)
     }
 
-    private func findRunning() -> (RunningBrave?, String) {
+    private func findRunning(asksForFrontmost: Bool = true) -> (RunningBrave?, String) {
         if let recorded = tracker.newest(system.stillRuns) { return (recorded, "record") }
         let braves = system.runningBraves()
-        let choice = BraveToUse.amongRunning(braves.map(\.live), frontmost: system.frontmost) {
+        let frontmost = { (wanted: Set<pid_t>) in asksForFrontmost ? system.frontmost(among: wanted) : nil }
+        let choice = BraveToUse.amongRunning(braves.map(\.live), frontmost: frontmost) {
             SmallTextFile.firstLine(of: places.lastUsed)
         }
         guard let choice else { return (nil, "none-running") }
@@ -118,7 +136,7 @@ struct LinkDelivery {
 
     private func startStopped(_ link: Link) {
         guard let (copy, found) = BraveToUse.whenNoneRuns(in: places) else {
-            return record(link, copy: "-", found: "none", way: "none", outcome: "failed-no-brave-found", picked: "none")
+            return recordNoBraveFound(link)
         }
         let problem = start(copy, [link])
         record(link, copy: copy.label, found: found, way: "start",

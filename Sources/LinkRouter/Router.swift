@@ -43,18 +43,22 @@ final class Router: @unchecked Sendable {
         guard var link = Link(raw) else {
             return delivery.recordDropped(raw)
         }
-        let answer = RuleAnswer(for: link, in: places)
+        let answer = RuleAnswer.of(link, in: places)
         link.rule = answer.match
         route(link, to: answer.target)
     }
 
     @MainActor private func route(_ link: Link, to target: LinkTarget) {
         if waiting.join(link, to: target) { return }
-        guard places.settings.switcherSeconds > 0, offersAChoice(target) else {
-            return inBackground { self.delivery.deliver(link, to: target) }
+        if places.settings.switcherSeconds > 0, offersAChoice(target) {
+            waiting.add(link, to: target)
+            return openNextSwitcher()
         }
-        waiting.add(link, to: target)
-        openNextSwitcher()
+        if waiting.isChoosing {
+            let destination = delivery.destinationWithoutWaiting(for: target)
+            return waiting.add(DirectLink(link: link, destination: destination))
+        }
+        inBackground { self.delivery.deliver(link, to: target) }
     }
 
     private func offersAChoice(_ target: LinkTarget) -> Bool {
@@ -75,8 +79,8 @@ final class Router: @unchecked Sendable {
     @MainActor private func openSwitcher(for target: LinkTarget, _ fallback: Fallback?) {
         let seconds = places.settings.switcherSeconds
         guard let fallback, seconds > 0, offersAChoice(target) else {
-            let links = waiting.finishChoosing()
-            return deliverThenOpenNextSwitcher { for link in links { self.delivery.deliver(link, to: target) } }
+            let (links, direct) = waiting.finishChoosing()
+            return openNextSwitcher(after: direct) { for link in links { self.delivery.deliver(link, to: target) } }
         }
         let choices = choices(for: target, fallback.choice)
         screen.show(choices, fallback: fallback.choice, seconds: seconds) { [weak self] index, picked in
@@ -96,22 +100,24 @@ final class Router: @unchecked Sendable {
     }
 
     @MainActor private func closeSwitcher(_ chosen: SwitcherChoice?, _ fallback: Fallback, _ picked: String) {
-        var links = waiting.finishChoosing()
+        let closed = waiting.finishChoosing()
+        var links = closed.links
         if picked == "coffee", let coffee = Link(Router.coffeeAddress) { links.append(coffee) }
         if picked == "cancel" {
             for link in links {
                 delivery.record(link, copy: "-", found: "-", way: "none", outcome: "cancelled", picked: picked)
             }
-            return openNextSwitcher()
+            return openNextSwitcher(after: closed.direct) {}
         }
         let target = chosen ?? fallback.choice
         let how = chosen == nil ? fallback.found : "switcher"
-        deliverThenOpenNextSwitcher { self.delivery.deliver(links, to: target, found: how, picked: picked) }
+        openNextSwitcher(after: closed.direct) { self.delivery.deliver(links, to: target, found: how, picked: picked) }
     }
 
-    private func deliverThenOpenNextSwitcher(_ deliver: @escaping () -> Void) {
+    private func openNextSwitcher(after direct: [DirectLink], handingOverFirst handOver: @escaping () -> Void) {
         inBackground {
-            deliver()
+            handOver()
+            for link in direct { self.delivery.deliver(link) }
             DispatchQueue.main.async { self.openNextSwitcher() }
         }
     }

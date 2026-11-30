@@ -25,7 +25,7 @@ A new profile copied from an existing profile folder could not read the browser'
 - The app's check for its own new version.
 - The list of rules in the Links pane, and the sheet to add and edit one.
 - A clicked link that follows a rule, with one profile and with several.
-- Links that arrive while the switcher is open, with several switchers one after another. This includes which window gets the keyboard.
+- Links that arrive while the switcher is open, with several switchers one after another. This includes keyboard focus between switchers, also while a profile is still opening a link.
 - The first open of a downloaded disk image.
 - A real new Brave version passing through the updater to the profiles.
 - Any macOS version other than 26.6, and any Intel Mac.
@@ -49,7 +49,7 @@ You need Apple's command line tools. The `Makefile` is the only build entry.
 make test
 ```
 
-The 841 tests are in `Tests/`. CI runs them for every pull request. Earlier versions of them passed on a Mac with only the command line tools installed.
+The 853 tests are in `Tests/`. CI runs them for every pull request. Earlier versions of them passed on a Mac with only the command line tools installed.
 
 - They use fake folders and fake tools, with no network.
 - They prove the logic. They do not prove real downloads or real removals.

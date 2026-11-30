@@ -29,7 +29,7 @@ There is no security guarantee. See [Security](disclaimer.md#security) in the di
 - The app, its programs and the router are signed ad hoc. That names no developer. They are not notarized, so macOS cannot say who made them.
 - When the router starts Brave with a link, the full address is on Brave's command line. Other programs can read that.
 - A wrong rule can open a private link in the wrong profile. Whole host names and whole path parts are compared, so a lookalike such as `evilgithub.com` does not match `github.com`.
-- A link that matches no rule can still open in any profile. This includes a link with a path that cannot be worked out safely.
+- A link that matches no rule can still open in any profile. So can a link with a path that cannot be worked out safely, when a rule with a path stops the search. No lower rule takes it.
 - A site can redirect a link after it opened. Rules only see the link you clicked.
 - Profile data is not encrypted by this tool. It holds logins and cookies.
 - Parts of the tool have not been seen in real use. See [Project status](project-status.md).

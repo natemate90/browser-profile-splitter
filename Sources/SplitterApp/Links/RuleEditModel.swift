@@ -17,7 +17,7 @@ final class RuleEditModel: ObservableObject, Identifiable {
         let chosen = rule?.profiles ?? []
         site = rule?.site.text ?? ""
         self.chosen = chosen
-        choices = settings.order + chosen.filter { !settings.order.contains($0) }
+        choices = settings.ruleProfiles + chosen.filter { !settings.ruleProfiles.contains($0) }
         self.position = position
         self.settings = settings
         self.services = services

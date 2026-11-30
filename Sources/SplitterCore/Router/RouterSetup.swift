@@ -34,6 +34,7 @@ public struct RouterSetup {
         self.output = output
     }
 
+    public var places: RouterPlaces { RouterPlaces(locations: locations) }
     public var settings: RouterSettings { RouterSettings(folder: locations.router) }
 
     public func state(comparedWith shippedLinkRouter: URL? = nil) throws -> RouterState {

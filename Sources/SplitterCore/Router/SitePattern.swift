@@ -1,5 +1,11 @@
 import Foundation
 
+public enum SiteMatch {
+    case yes
+    case no
+    case unclear
+}
+
 public struct SitePattern: Equatable {
     public let text: String
     private let host: String
@@ -23,9 +29,11 @@ public struct SitePattern: Equatable {
         self.path = names
     }
 
-    public func matches(_ site: ClickedSite) -> Bool {
-        guard site.host == host || site.host.hasSuffix("." + host) else { return false }
-        return path.isEmpty || site.path?.starts(with: path) == true
+    public func match(_ site: ClickedSite) -> SiteMatch {
+        guard site.host == host || site.host.hasSuffix("." + host) else { return .no }
+        if path.isEmpty { return .yes }
+        guard let clicked = site.path else { return .unclear }
+        return clicked.starts(with: path) ? .yes : .no
     }
 
     private static func withoutScheme(_ address: String) -> String {
