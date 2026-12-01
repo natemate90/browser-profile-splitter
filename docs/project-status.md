@@ -4,7 +4,7 @@ This is an early project, written in Swift. Some parts have been seen working on
 
 ## Seen working on a real Mac
 
-On one Mac with Apple Silicon and macOS 26.6.
+On one Mac with Apple Silicon and macOS 26.6. Where it says so, on a test Mac with macOS 26.6.2 instead.
 
 - A real update: the download from Brave passed every signature check.
 - A profile added, its icon changed and the profile removed, all through `psplit`.
@@ -13,6 +13,9 @@ On one Mac with Apple Silicon and macOS 26.6.
 - `make dmg` building the app and the disk image.
 - The app opened and showed the existing profiles, and the Links, Updates and Advanced panes.
 - The app's "Update Installed Parts" button replaced the installed programs.
+- On a test Mac: rules added, changed, dragged and removed in the Links pane. Escape brought a site back, and Undo brought a removed rule back.
+- On a test Mac: rules exported to a CSV file and imported again. A file with a bad row changed nothing.
+- On a test Mac: clicked links that followed a rule, with one profile and with several. One waited for an open switcher, and the next switcher took its key press.
 
 ## Seen to fail
 
@@ -23,10 +26,9 @@ A new profile copied from an existing profile folder could not read the browser'
 - Adding, editing and removing a profile through the app's sheets.
 - Uninstalling through the app.
 - The app's check for its own new version.
-- The list of rules in the Links pane, and adding, changing, moving and removing rules in it. This includes the keyboard, dragging, Undo, VoiceOver and a long list.
-- Importing and exporting rules, with the open and save panels of macOS. This includes files saved by Numbers and Excel, and a long list of rules.
-- A clicked link that follows a rule, with one profile and with several.
-- Links that arrive while the switcher is open, with several switchers one after another. This includes keyboard focus between switchers, also while a profile is still opening a link.
+- Rules with VoiceOver, moved with the right-click menu, with a missing profile, or in a long list.
+- Rules in files saved by Numbers and Excel, a long CSV file, and files in Desktop, Documents or Downloads, where macOS may ask for access.
+- Keyboard focus between switchers while a profile is still opening a link.
 - The first open of a downloaded disk image.
 - A real new Brave version passing through the updater to the profiles.
 - Any macOS version other than 26.6, and any Intel Mac.

@@ -7,7 +7,9 @@ struct RuleRowView: View {
     let canMoveUp: Bool
     let canMoveDown: Bool
     let model: LinksModel
+    @State private var isPointerOnSite = false
     @FocusState private var isEditing: Bool
+    @Environment(\.isEnabled) private var isEnabled
     @Environment(\.undoManager) private var undoManager
 
     var body: some View {
@@ -28,6 +30,7 @@ struct RuleRowView: View {
             Button("Move Down") { model.moveRule(row.id, by: 1) }
                 .disabled(!canMoveDown)
         }
+        .moveDisabled(!isEnabled || !row.isStored || isPointerOnSite)
         .onDisappear { model.markUnsavedSite(in: row.id) }
     }
 
@@ -47,6 +50,7 @@ struct RuleRowView: View {
             .labelsHidden()
             .textFieldStyle(.roundedBorder)
             .frame(minWidth: 120)
+            .onHover { isPointerOnSite = $0 }
             .focused($isEditing)
             .onSubmit { model.saveSite(in: row.id) }
             .onChange(of: isEditing) { _, isEditing in

@@ -11,10 +11,10 @@ The app was built with `make dmg` and opened on macOS 26.6, on a Mac with profil
 - Seen: the main window with the existing profiles, and the Links, Updates and Advanced panes.
 - Seen: the "Update Installed Parts" button replaced the installed programs.
 - Not yet seen: adding, changing and removing a profile, and uninstalling, through the app's sheets.
-- Not yet seen: the list of rules, changing rules in it, and importing and exporting rules, in the Links pane.
+- Seen on a test Mac: adding, changing, dragging and removing rules, and importing and exporting them, in the Links pane.
 - Seen: macOS blocks the first open of a downloaded copy and lists it under Privacy & Security. Not yet seen: the click on "Open Anyway" itself.
 
-Those parts have only passed their tests. See [Project status](project-status.md).
+The parts not yet seen have only passed their tests. See [Project status](project-status.md).
 
 ## Get it
 
@@ -129,7 +129,7 @@ The app does not remove a router that is the default browser. Choose another def
 | Change the profiles | Click a profile to turn it on or off. |
 | Change the site | Type in its field and press Return, or click in another field. |
 | Remove a rule | Click the minus button in its row. "Undo" in the Edit menu puts it back. If that fails, the app says why, and you can use "Undo" again. There is no "Redo" for this. |
-| Move a rule | Drag it by the three lines. Or right-click the three lines and choose "Move Up" or "Move Down". VoiceOver has both as actions of the three lines. |
+| Move a rule | Drag it by the three lines. A drag that starts in the site field does not move the rule. Or right-click the three lines and choose "Move Up" or "Move Down". VoiceOver has both as actions of the three lines. |
 
 Each change is saved at once. There is no "Save" button.
 

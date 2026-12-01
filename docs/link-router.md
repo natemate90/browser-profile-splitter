@@ -157,7 +157,7 @@ The `rule` field in `router/last-click` and `router/router.log` holds one of thr
 
 ### Not yet seen on a real Mac
 
-Rules have only passed their tests. See [Project status](project-status.md#not-yet-seen-on-a-real-mac).
+Some uses of rules have only passed their tests. See [Project status](project-status.md#not-yet-seen-on-a-real-mac).
 
 ## Settings
 

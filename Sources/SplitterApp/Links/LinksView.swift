@@ -147,7 +147,6 @@ struct LinksView: View {
                 RuleRowView(row: row, choices: model.choices(for: row), icons: profiles.icons,
                             canMoveUp: model.canMoveUp(row), canMoveDown: model.canMoveDown(row), model: model)
                     .disabled(!model.canChangeRules)
-                    .moveDisabled(!model.canChangeRules || !row.isStored)
             }
             .onMove { offsets, destination in model.moveRules(from: offsets, to: destination) }
         }

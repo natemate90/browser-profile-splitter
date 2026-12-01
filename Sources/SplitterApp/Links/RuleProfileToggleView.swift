@@ -4,17 +4,19 @@ struct RuleProfileToggleView: View {
     let choice: RuleProfileChoice
     let icon: NSImage?
     let toggle: () -> Void
+    @Environment(\.isEnabled) private var isListEnabled
 
     var body: some View {
         Toggle(isOn: isSelected) {
             picture.padding(3).contentShape(Rectangle())
         }
         .toggleStyle(.button)
-        .buttonStyle(.plain)
+        .buttonStyle(RulePictureButtonStyle())
         .accessibilityLabel(choice.spokenName)
         .accessibilityHint(choice.hint)
         .disabled(!choice.canChange)
         .overlay { selectionMark.allowsHitTesting(false).accessibilityHidden(true) }
+        .opacity(isListEnabled ? 1 : 0.5)
         .help(choice.help)
     }
 
