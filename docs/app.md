@@ -9,7 +9,7 @@ The app brings its own copies of `psplit`, `Launcher` and `LinkRouter`. It runs 
 The app was built with `make dmg` and opened on macOS 26.6, on a Mac with profiles already set up.
 
 - Seen: the main window with the existing profiles, and the Links, Updates and Advanced panes.
-- Seen: the "Update Installed Parts" button replaced the installed programs.
+- Seen: the "Finish Update" button, then called "Update Installed Parts", replaced the installed programs.
 - Not yet seen: adding, changing and removing a profile, and uninstalling, through the app's sheets.
 - Seen on a test Mac: adding, changing, dragging and removing rules, and importing and exporting them, in the Links pane.
 - Seen: macOS blocks the first open of a downloaded copy and lists it under Privacy & Security. Not yet seen: the click on "Open Anyway" itself.
@@ -177,7 +177,7 @@ So you can delete the app, and everything installed keeps working.
 
 Each copy is written as a new file and compared with its original by SHA-256. A new file carries no download mark of macOS, so a copy starts even when the app came from a downloaded disk image.
 
-When a copy differs from the one in the app, a bar offers "Update Installed Parts". This happens after you get a newer app. It also happens for parts the older shell scripts installed. One click replaces them with the app's copies.
+When a copy differs from the one in the app, a bar offers "Finish Update". This happens after you get a newer app. It also happens for parts the older shell scripts installed. One click replaces them with the app's copies.
 
 ## Advanced: uninstall
 

@@ -122,7 +122,7 @@ Use an empty profile and join your sync chain inside it.
 An earlier version of this tool was a set of shell scripts. Their setup is taken over as it is.
 
 - Profiles, data, icons and settings stay where they are.
-- In the app, click "Update Installed Parts". With `psplit`, run `psplit autoupdate on`.
+- In the app, click "Finish Update". With `psplit`, run `psplit autoupdate on`.
 - Each launcher then gets the `Launcher` program in place of the old launch script.
 - A daily check that was on is then run by `psplit`. The old updater script in the `BraveProfiles` folder is removed.
 - The button in the app also replaces an older link router. With `psplit`, run `psplit router on` for that.

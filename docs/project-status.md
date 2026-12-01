@@ -12,7 +12,7 @@ On one Mac with Apple Silicon and macOS 26.6. Where it says so, on a test Mac wi
 - The link router as the default browser, with the switcher.
 - `make dmg` building the app and the disk image.
 - The app opened and showed the existing profiles, and the Links, Updates and Advanced panes.
-- The app's "Update Installed Parts" button replaced the installed programs.
+- The app's "Finish Update" button, then called "Update Installed Parts", replaced the installed programs.
 - On a test Mac: rules added, changed, dragged and removed in the Links pane. Escape brought a site back, and Undo brought a removed rule back.
 - On a test Mac: rules exported to a CSV file and imported again. A file with a bad row changed nothing.
 - On a test Mac: clicked links that followed a rule, with one profile and with several. One waited for an open switcher, and the next switcher took its key press.

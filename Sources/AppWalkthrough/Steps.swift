@@ -18,10 +18,10 @@ extension Walkthrough {
     }
 
     func installedPartsAreUpdated() throws -> String {
-        guard waitUntil(8, { button("Update Installed Parts") != nil }) else { return "the bar is not offered, nothing to update" }
-        try press("Update Installed Parts")
-        try waitFor("the bar to go", seconds: 120) { button("Update Installed Parts") == nil }
-        return "pressed Update Installed Parts and the bar went"
+        guard waitUntil(8, { button("Finish Update") != nil }) else { return "the bar is not offered, nothing to update" }
+        try press("Finish Update")
+        try waitFor("the bar to go", seconds: 120) { button("Finish Update") == nil }
+        return "pressed Finish Update and the bar went"
     }
 
     func profileIsCreated() throws -> String {

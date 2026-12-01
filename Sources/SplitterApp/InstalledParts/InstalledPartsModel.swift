@@ -16,9 +16,8 @@ final class InstalledPartsModel: ObservableObject {
     var needsUpdate: Bool { !differing.isEmpty }
 
     var sentence: String {
-        differing.count == 1
-            ? "1 installed part differs from the one in this app."
-            : "\(differing.count) installed parts differ from the ones in this app."
+        "Finish updating the app: "
+            + PlainText.counted(differing.count, "helper program needs", "helper programs need") + " replacing."
     }
 
     func refresh() async {

@@ -27,7 +27,7 @@ import Testing
         try app.scene.makeProfileAsTheBashInstallerDid("Work")
         await model.refresh()
         #expect(model.needsUpdate && model.differing == [launcher])
-        #expect(model.sentence == "1 installed part differs from the one in this app.")
+        #expect(model.sentence == "Finish updating the app: 1 helper program needs replacing.")
         await model.update()
         #expect(!model.needsUpdate && model.activity.problem == nil && !app.longWork.isRunning)
         #expect(app.scene.text(of: launcher.appendingPathComponent("Contents/MacOS/launch")) == "the launcher program")
@@ -39,7 +39,7 @@ import Testing
         try app.scene.makeRouterAsTheBashInstallerDid()
         await model.refresh()
         #expect(model.differing == [launcher, app.locations.routerApp])
-        #expect(model.sentence == "2 installed parts differ from the ones in this app.")
+        #expect(model.sentence == "Finish updating the app: 2 helper programs need replacing.")
     }
 
     @Test func anUpdateThatFailsIsShownAndThePromptStays() async throws {

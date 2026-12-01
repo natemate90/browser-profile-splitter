@@ -20,7 +20,7 @@ struct InstalledPartsBarView: View {
                     Text(model.sentence).help(model.differing.map(PlainText.path).joined(separator: "\n"))
                     Spacer()
                     if activity.isBusy { ProgressView().controlSize(.small) }
-                    Button("Update Installed Parts") {
+                    Button("Finish Update") {
                         Task { await model.update() }
                     }
                     .disabled(longWork.isRunning)
