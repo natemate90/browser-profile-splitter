@@ -29,7 +29,7 @@ struct MainView: View {
             ProfilesView(model: model.profiles, longWork: longWork, onAdded: model.profileWasAdded,
                          afterChange: model.refresh)
         case .links:
-            LinksView(model: model.links, longWork: longWork)
+            LinksView(model: model.links, profiles: model.profiles, longWork: longWork)
         case .updates:
             UpdatesView(model: model.updates, longWork: longWork, appRelease: model.appRelease)
         case .advanced:

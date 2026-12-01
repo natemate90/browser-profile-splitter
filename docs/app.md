@@ -11,7 +11,7 @@ The app was built with `make dmg` and opened on macOS 26.6, on a Mac with profil
 - Seen: the main window with the existing profiles, and the Links, Updates and Advanced panes.
 - Seen: the "Update Installed Parts" button replaced the installed programs.
 - Not yet seen: adding, changing and removing a profile, and uninstalling, through the app's sheets.
-- Not yet seen: the list of rules and its sheet, and importing and exporting rules, in the Links pane.
+- Not yet seen: the list of rules, changing rules in it, and importing and exporting rules, in the Links pane.
 - Seen: macOS blocks the first open of a downloaded copy and lists it under Privacy & Security. Not yet seen: the click on "Open Anyway" itself.
 
 Those parts have only passed their tests. See [Project status](project-status.md).
@@ -114,16 +114,41 @@ When something on the disk changed since the list was made, nothing is removed. 
 | "Time to choose a profile" | How long the switcher waits, from 0 to 5 seconds. "Off" hides the switcher. |
 | "Profile to start when none was used before" | The profile the router starts when no Brave runs. |
 | "Order in the switcher" | Drag a profile, or select it and click "Move Up" or "Move Down". |
-| "Rules" | Lists each site with its profiles. Use "Add…", "Edit…" and "Remove". Drag a rule, or select it and click "Move Up" or "Move Down". The list scrolls when it has more than ten rules. |
+| "Rules" | Lists each site with a button for each profile. Change a rule in its own row. The empty row at the bottom is for a new rule. A long list scrolls. See [Change the rules](#change-the-rules). |
 | "Rules as a CSV file" | "Import…" adds the rules in a CSV file at the end of the list. "Export…" saves all rules in a CSV file. See [Import and export rules](link-router.md#import-and-export-rules). |
 
 The first matching rule wins. A rule with one profile skips the switcher. A rule with several profiles shows only those.
 
-The sheet of a rule has a field for the site and a checkbox for each profile. The switcher shows them in the order you select them. A profile without its app copy or its data is marked "(missing)". The router leaves it out. It stays in the rule until you turn it off.
-
-The rules are not changed or exported when their file holds a line that cannot be read, or when it changed after the app read it. See [Rules](link-router.md#rules).
-
 The app does not remove a router that is the default browser. Choose another default browser first. See [Link router and switcher](link-router.md).
+
+### Change the rules
+
+| To do this | Do this |
+| --- | --- |
+| Add a rule | Click in the empty row, type the site and click a profile. |
+| Change the profiles | Click a profile to turn it on or off. |
+| Change the site | Type in its field and press Return, or click in another field. |
+| Remove a rule | Click the minus button in its row. "Undo" in the Edit menu puts it back. There is no "Redo" for this. |
+| Move a rule | Drag it by the three lines. Or right-click the three lines and choose "Move Up" or "Move Down". VoiceOver has both as actions of the three lines. |
+
+Each change is saved at once. There is no "Save" button.
+
+- A profile that is on has an outline and a mark. With several profiles, the mark is a number. The switcher shows them in that order. A profile you turn on comes last.
+- Hold the pointer on a profile to see its name. A profile without an icon shows two letters of its name.
+- The only profile of a rule cannot be turned off. Turn on another one first.
+- A profile without its app copy or its data is shown with its name and "(missing)". The router leaves it out. It stays in the rule until you turn it off.
+
+A site is saved when you press Return, leave its field or click a profile in its row. A click on a profile saves the site and the profile together.
+
+- A site that is not valid is explained below its row. The stored rule stays as it was, and clicks on its profiles change nothing until the site is valid.
+- An empty site never removes a rule.
+- Escape brings the stored site back. So does "Restore" next to the message. In a new row, Escape clears the site and the profiles.
+- In a new row, you can also click the profiles first. Nothing is stored until there is a valid site and a profile.
+- Only leaving the field saves a typed site when you go to another pane. If it is not saved, it stays in its row, with a message when you come back.
+- Quitting or closing the window does not save a typed site by itself. What is not saved by then is lost, and the stored rule stays as it was.
+- Moving, removing, importing and exporting leave text you typed in other rows alone. An export holds only the stored rules.
+
+The rules are not changed or exported when their file holds a line that cannot be read, or when it changed after the app read it. The list then shows what is stored. What you typed stays in its row. If that rule is gone, the text moves to a new row below the rules. See [Rules](link-router.md#rules).
 
 ## Updates
 

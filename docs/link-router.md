@@ -66,7 +66,7 @@ A small panel appears when a link is clicked and more than one Brave is running.
 
 ## Rules
 
-A rule opens the links to one site in the profiles you choose. Add rules in the app, under Links.
+A rule opens the links to one site in the profiles you choose. Add rules in the app, under Links. See [Change the rules](app.md#change-the-rules).
 
 | Profiles in the rule | What happens |
 | --- | --- |
@@ -135,7 +135,7 @@ The export follows RFC 4180, the usual description of CSV. It uses commas, and q
 - A row that is exactly the same as a rule already in the list is skipped. So a second import of the same file adds nothing. Such a rule would never be used, because the first match wins.
 - Only the rules from before the import count for this. Rows that repeat each other inside the file are all added, so an export and its import give the same rules.
 - One bad row stops the whole import. Nothing is changed, and the message names the row. Empty rows count too, as in a spreadsheet.
-- The rows follow the same checks as the sheet and the rules file. A header row is refused, because it holds no site.
+- The rows follow the same checks as the list in the app and the rules file. A header row is refused, because it holds no site.
 - A profile that is not on this Mac is allowed. It is shown as "(missing)" and left out when a link is opened.
 - Empty cells at the end of a row and rows with only empty cells are ignored. An empty cell before a profile is an error.
 - The file must be UTF-8 text of at most 1 MB. A symbolic link is refused. With the new rules, the rules file must not become larger than 1 MB either.

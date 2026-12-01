@@ -4,15 +4,16 @@ import UniformTypeIdentifiers
 
 struct LinksView: View {
     static let rowHeight: CGFloat = 28
-    static let mostRulesInView = 10
 
     @ObservedObject var model: LinksModel
+    @ObservedObject var profiles: ProfilesModel
     @ObservedObject var longWork: LongWork
     @ObservedObject private var activity: Activity
     @State private var isChoosingRulesToImport = false
 
-    init(model: LinksModel, longWork: LongWork) {
+    init(model: LinksModel, profiles: ProfilesModel, longWork: LongWork) {
         self.model = model
+        self.profiles = profiles
         self.longWork = longWork
         activity = model.activity
     }
@@ -25,14 +26,11 @@ struct LinksView: View {
                 Group {
                     switcher
                     order
-                    rules
                 }
                 .disabled(!model.isInstalled || longWork.isRunning)
+                rules
             }
             .formStyle(.grouped)
-        }
-        .sheet(item: $model.ruleEdit) { ruleEdit in
-            RuleEditSheetView(model: ruleEdit, longWork: longWork, onSaved: model.refresh)
         }
         .fileImporter(isPresented: $isChoosingRulesToImport, allowedContentTypes: [.commaSeparatedText]) { chosen in
             Task { await model.importRules(from: chosen) }
@@ -125,62 +123,34 @@ struct LinksView: View {
         Section {
             if let problem = model.settings.rulesProblem {
                 Text(problem).font(.callout).foregroundStyle(.red)
+            } else if model.settings.ruleProfiles.isEmpty {
+                Text("There are no profiles yet. Add a profile first.").foregroundStyle(.secondary)
             } else if model.settings.rules.isEmpty {
-                Text("No rules yet. Add one to open a site in the profiles you choose.").foregroundStyle(.secondary)
+                Text("No rules yet. Type a site and click a profile to add one.").foregroundStyle(.secondary)
             }
-            if !model.settings.rules.isEmpty { ruleList }
-            Group {
-                ruleButtons
-                ruleFileButtons
-            }
-            .disabled(model.settings.rulesProblem != nil)
+            ruleList
+            ruleFileButtons.disabled(!model.canChangeRules)
         } header: {
             Text("Rules")
         } footer: {
-            Text("The first matching rule wins. A rule with one profile skips the switcher. A rule with several "
-                + "profiles shows only those. Missing profiles are left out.")
+            Text("Type a new rule in the empty row at the bottom. A site is saved when you press Return, leave its "
+                + "field or click a profile. Numbers show the order in the switcher. The first matching rule wins. "
+                + "A rule with one profile skips the switcher. A rule with several profiles shows only those. "
+                + "Missing profiles are left out.")
         }
     }
 
     private var ruleList: some View {
-        List(selection: $model.selectedRule) {
-            ForEach(Array(model.settings.rules.enumerated()), id: \.offset) { position, rule in
-                LabeledContent(rule.site.text,
-                               value: rule.profiles.map { model.settings.label(of: $0) }.joined(separator: ", "))
-                    .accessibilityAction(named: "Move Up") { moveRule(at: position, by: -1) }
-                    .accessibilityAction(named: "Move Down") { moveRule(at: position, by: 1) }
+        List {
+            ForEach(model.rows.all) { row in
+                RuleRowView(row: row, choices: model.settings.choices(for: row), icons: profiles.icons, model: model)
+                    .disabled(!model.canChangeRules)
+                    .moveDisabled(!model.canChangeRules || !row.isStored)
             }
-            .onMove { offsets, destination in
-                Task { await model.moveRules(from: offsets, to: destination) }
-            }
+            .onMove { offsets, destination in model.moveRules(from: offsets, to: destination) }
         }
-        .frame(height: LinksView.ruleListHeight(for: model.settings.rules.count))
-    }
-
-    static func ruleListHeight(for count: Int) -> CGFloat {
-        rowHeight * CGFloat(min(count, mostRulesInView)) + 12
-    }
-
-    private var ruleButtons: some View {
-        HStack {
-            Button("Add…", action: model.startAddingRule)
-                .help("Adds a rule at the end of the list")
-            Button("Edit…") { model.startEditingRule(at: model.selectedRule) }
-                .disabled(model.selectedRule == nil)
-                .help("Changes the selected rule")
-            Button("Remove") {
-                Task { await model.removeRule(at: model.selectedRule) }
-            }
-            .disabled(model.selectedRule == nil)
-            .help("Removes the selected rule")
-            Spacer()
-            Button("Move Up") { moveRule(at: model.selectedRule, by: -1) }
-                .disabled(!model.canMoveRule(at: model.selectedRule, by: -1))
-                .help("Moves the selected rule one place up")
-            Button("Move Down") { moveRule(at: model.selectedRule, by: 1) }
-                .disabled(!model.canMoveRule(at: model.selectedRule, by: 1))
-                .help("Moves the selected rule one place down")
-        }
+        .frame(height: RuleLayout.listHeight(rows: model.rows.all.count,
+                                             profiles: model.settings.ruleProfiles.count))
     }
 
     private var ruleFileButtons: some View {
@@ -201,10 +171,6 @@ struct LinksView: View {
         panel.nameFieldStringValue = "Link rules"
         guard panel.runModal() == .OK, let file = panel.url else { return }
         Task { await model.exportRules(to: file) }
-    }
-
-    private func moveRule(at position: Int?, by step: Int) {
-        Task { await model.moveRule(at: position, by: step) }
     }
 
     private func move(_ name: String?, by step: Int) {

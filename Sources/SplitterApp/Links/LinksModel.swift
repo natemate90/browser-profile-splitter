@@ -11,25 +11,28 @@ final class LinksModel: ObservableObject {
         var rules: [SiteRule] = []
         var rulesProblem: String?
 
-        func label(of profile: ProfileName) -> String {
-            ruleProfiles.contains(profile) ? profile.text : "\(profile.text) (missing)"
+        func choices(for row: RuleRow) -> [RuleProfileChoice] {
+            let missing = row.profiles.filter { !ruleProfiles.contains($0) }
+            return ruleProfiles.map { RuleProfileChoice(profile: $0, isInstalled: true, row: row) }
+                + missing.map { RuleProfileChoice(profile: $0, isInstalled: false, row: row) }
         }
     }
 
+    static let storing = "Storing the link settings"
     static let stepsAfterInstalling = "The link router is installed. Click \"Make Default…\" and confirm the question "
         + "macOS asks. At the first link, macOS asks once if the router may control Brave Browser. Allow it."
 
     @Published private(set) var state: RouterState?
     @Published private(set) var settings = Settings()
+    @Published private(set) var rows = RuleRows()
     @Published var selectedInOrder: String?
-    @Published var selectedRule: Int?
-    @Published var ruleEdit: RuleEditModel?
     @Published var isAskingWhetherAnotherBrowserIsTheDefault = false
     @Published var notice: String?
 
     let activity: Activity
     private let services: Services
     private let longWork: LongWork
+    private var lastInTurn: Task<Void, Never>?
 
     init(services: Services, longWork: LongWork) {
         self.services = services
@@ -39,6 +42,10 @@ final class LinksModel: ObservableObject {
 
     var isInstalled: Bool { state?.isInstalled ?? false }
     var isDefaultBrowser: Bool { state?.defaultBrowser == .router }
+
+    var canChangeRules: Bool {
+        isInstalled && settings.rulesProblem == nil && [nil, LinksModel.storing].contains(longWork.running)
+    }
 
     var statusText: String {
         guard let state else { return "" }
@@ -75,19 +82,7 @@ final class LinksModel: ObservableObject {
     }
 
     func refresh() async {
-        let services = services
-        let found = await activity.read { () -> (RouterState, Settings) in
-            let router = services.router { _ in }
-            let profiles = try services.profiles { _ in }.list().filter(\.isComplete).map(\.name)
-            return (try router.state(comparedWith: services.shipped.linkRouter),
-                    LinksModel.settings(stored: router.settings, profiles: profiles,
-                                        ruleProfiles: router.places.installedProfiles))
-        }
-        if let found {
-            if found.1.rules != settings.rules { selectedRule = nil }
-            (state, settings) = found
-        }
-        if isDefaultBrowser, notice?.hasPrefix(LinksModel.stepsAfterInstalling) == true { notice = nil }
+        await inTurn { await self.read() }.value
     }
 
     func setInstalled(_ shouldBeInstalled: Bool) async {
@@ -139,58 +134,68 @@ final class LinksModel: ObservableObject {
         await store { try $0.setDefaultProfile(profile) }
     }
 
-    func startAddingRule() {
-        ruleEdit = RuleEditModel(position: nil, settings: settings, services: services, longWork: longWork)
+    func type(_ site: String, in id: RuleRow.ID) {
+        rows.change(id) { $0.type(site) }
     }
 
-    func startEditingRule(at position: Int?) {
-        guard let position, settings.rules.indices.contains(position) else { return }
-        ruleEdit = RuleEditModel(position: position, settings: settings, services: services, longWork: longWork)
+    func restoreSite(in id: RuleRow.ID) {
+        rows.change(id) { $0.restore() }
     }
 
-    func removeRule(at position: Int?) async {
-        guard let position, settings.rules.indices.contains(position) else { return }
-        var rules = settings.rules
-        rules.remove(at: position)
-        await store(rules, selecting: nil)
+    func markUnsavedSite(in id: RuleRow.ID) {
+        guard rows[id]?.typedSite != nil else { return }
+        rows.change(id) { $0.markUnsaved() }
     }
 
-    func moveRules(from offsets: IndexSet, to destination: Int) async {
-        guard let first = offsets.first else { return }
-        var rules = settings.rules
-        rules.move(fromOffsets: offsets, toOffset: destination)
-        await store(rules, selecting: destination > first ? destination - 1 : destination)
+    @discardableResult
+    func saveSite(in id: RuleRow.ID) -> Task<Void, Never>? {
+        guard rows[id]?.typedSite != nil else { return nil }
+        return save(id, toggling: nil)
     }
 
-    func canMoveRule(at position: Int?, by step: Int) -> Bool {
-        guard let position, settings.rules.indices.contains(position) else { return false }
-        return settings.rules.indices.contains(position + step)
+    @discardableResult
+    func toggle(_ profile: ProfileName, in id: RuleRow.ID) -> Task<Void, Never> {
+        save(id, toggling: profile)
     }
 
-    func moveRule(at position: Int?, by step: Int) async {
-        guard let position, canMoveRule(at: position, by: step) else { return }
-        await moveRules(from: IndexSet(integer: position), to: step > 0 ? position + step + 1 : position + step)
+    @discardableResult
+    func removeRule(_ id: RuleRow.ID, undoManager: UndoManager? = nil) -> Task<Void, Never> {
+        inTurn {
+            guard let position = self.rows.index(of: id) else { return }
+            var removed = self.rows.all[position]
+            removed.markUnsaved()
+            guard await self.storeRules({ $0.remove(id) }), removed.isStored else { return }
+            self.registerUndo(of: removed, at: position, with: undoManager)
+        }
+    }
+
+    @discardableResult
+    func moveRules(from offsets: IndexSet, to destination: Int) -> Task<Void, Never>? {
+        let shown = rows.all
+        guard let first = offsets.first, shown.indices.contains(first) else { return nil }
+        let next = shown.indices.contains(destination) ? shown[destination].id : nil
+        return inTurn { await self.storeRules { $0.move(shown[first].id, before: next) } }
+    }
+
+    func canMoveRule(_ id: RuleRow.ID, by step: Int) -> Bool {
+        canChangeRules && rows.canMove(id, by: step)
+    }
+
+    @discardableResult
+    func moveRule(_ id: RuleRow.ID, by step: Int) -> Task<Void, Never>? {
+        guard canChangeRules else { return nil }
+        return inTurn { await self.storeRules { $0.move(id, by: step) } }
     }
 
     func importRules(from chosen: Result<URL, Error>) async {
         switch chosen {
-        case .success(let file): await importRules(from: file)
+        case .success(let file): await inTurn { await self.add(from: file) }.value
         case .failure(let error): activity.refuse(error.localizedDescription)
         }
     }
 
     func exportRules(to file: URL) async {
-        let (services, shown) = (services, settings.rules)
-        notice = nil
-        let isExported = await activity.run("Exporting the rules") { messages, _ in
-            try services.router(messages).settings.exportRules(shown, toCSV: file)
-            return true
-        } ?? false
-        if isExported {
-            notice = PlainText.counted(shown.count, "rule was", "rules were")
-                + " exported to \(PlainText.path(file))."
-        }
-        await refresh()
+        await inTurn { await self.export(to: file) }.value
     }
 
     static func settings(stored: RouterSettings, profiles: [ProfileName],
@@ -228,14 +233,28 @@ final class LinksModel: ObservableObject {
         await refresh()
     }
 
-    private func importRules(from file: URL) async {
+    private func add(from file: URL) async {
         let (services, shown) = (services, settings.rules)
         notice = nil
         let outcome = await activity.run("Importing the rules") { messages, _ in
             try services.router(messages).settings.addRules(fromCSV: file, to: shown)
         }
         if let outcome { notice = LinksModel.text(of: outcome) }
-        await refresh()
+        await read()
+    }
+
+    private func export(to file: URL) async {
+        let (services, shown) = (services, settings.rules)
+        notice = nil
+        let isExported = await activity.run("Exporting the rules") { messages, _ in
+            try services.router(messages).settings.exportRules(shown, toCSV: file)
+            return true
+        } ?? false
+        if isExported {
+            notice = PlainText.counted(shown.count, "rule was", "rules were")
+                + " exported to \(PlainText.path(file))."
+        }
+        await read()
     }
 
     private static func text(of outcome: RulesAdded) -> String {
@@ -245,20 +264,87 @@ final class LinksModel: ObservableObject {
         return added + " " + PlainText.counted(outcome.alreadyThere, "rule was", "rules were") + " already in the list."
     }
 
-    private func store(_ rules: [SiteRule], selecting position: Int?) async {
-        let shown = settings.rules
-        let isStored = await store { try $0.setRules(rules, replacing: shown) }
-        if isStored { selectedRule = position }
+    private func save(_ id: RuleRow.ID, toggling profile: ProfileName?) -> Task<Void, Never> {
+        let typed = rows[id]?.typedSite
+        return inTurn {
+            let isStored = await self.storeRules { rows in
+                rows.change(id) { $0.save(typed: typed, toggling: profile) }
+            }
+            if !isStored { self.markUnsavedSite(in: id) }
+        }
+    }
+
+    private func registerUndo(of removed: RuleRow, at position: Int, with undoManager: UndoManager?) {
+        undoManager?.registerUndo(withTarget: self) { model in
+            MainActor.assumeIsolated { model.putBack(removed, at: position) }
+        }
+        undoManager?.setActionName("Remove Rule")
+    }
+
+    private func putBack(_ row: RuleRow, at position: Int) {
+        guard canChangeRules else { return }
+        inTurn { await self.storeRules { $0.putBack(row, at: position) } }
     }
 
     @discardableResult
-    private func store(_ change: @escaping (RouterSettings) throws -> Void) async -> Bool {
-        let services = services
-        let isStored = await activity.run("Storing the link settings") { messages, _ in
-            try change(services.router(messages).settings)
+    private func storeRules(_ change: (inout RuleRows) -> Void) async -> Bool {
+        var changed = rows
+        change(&changed)
+        let (services, rules, shown) = (services, changed.rules, settings.rules)
+        guard rules != shown else {
+            rows = changed
             return true
-        } ?? false
-        await refresh()
-        return isStored
+        }
+        let stored = await activity.run(LinksModel.storing) { messages, _ in
+            let settings = services.router(messages).settings
+            try settings.setRules(rules, replacing: shown)
+            return settings.rules
+        }
+        guard let stored else {
+            await read()
+            return false
+        }
+        change(&rows)
+        settings.rules = stored
+        rows.show(stored)
+        return true
+    }
+
+    private func store(_ change: @escaping (RouterSettings) throws -> Void) async {
+        let services = services
+        await inTurn {
+            _ = await self.activity.run(LinksModel.storing) { messages, _ in
+                try change(services.router(messages).settings)
+                return true
+            }
+            await self.read()
+        }.value
+    }
+
+    private func read() async {
+        let services = services
+        let found = await activity.read { () -> (RouterState, Settings) in
+            let router = services.router { _ in }
+            let profiles = try services.profiles { _ in }.list().filter(\.isComplete).map(\.name)
+            return (try router.state(comparedWith: services.shipped.linkRouter),
+                    LinksModel.settings(stored: router.settings, profiles: profiles,
+                                        ruleProfiles: router.places.installedProfiles))
+        }
+        if let found {
+            (state, settings) = found
+            rows.show(settings.rules)
+        }
+        if isDefaultBrowser, notice?.hasPrefix(LinksModel.stepsAfterInstalling) == true { notice = nil }
+    }
+
+    @discardableResult
+    private func inTurn(_ work: @escaping @MainActor () async -> Void) -> Task<Void, Never> {
+        let earlier = lastInTurn
+        let task = Task {
+            await earlier?.value
+            await work()
+        }
+        lastInTurn = task
+        return task
     }
 }
