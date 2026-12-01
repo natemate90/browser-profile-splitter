@@ -16,6 +16,9 @@ guard AXIsProcessTrusted() else {
 guard !Place.exists(Place.launcher), !Place.exists(Place.data) else {
     refuse("a profile named \(Place.profile) already exists here.")
 }
+guard !Place.exists(Place.csvFolder), !TestRule.stored().contains(where: { $0.contains(TestRule.domain) }) else {
+    refuse("the folder \(Place.csvFolder.lastPathComponent) or a rule for \(TestRule.domain) already exists here.")
+}
 
 setvbuf(stdout, nil, _IOLBF, 0)
 let walkthrough = Walkthrough()
@@ -30,18 +33,21 @@ if walkthrough.failures == 0 {
     walkthrough.step("c. New Profile checks the name and creates the profile", walkthrough.profileIsCreated)
     walkthrough.step("d. Remove keeps the data and Return cancels", walkthrough.removalIsCancelledThenKeepsTheData)
     walkthrough.step("e. the kept data is used again", walkthrough.keptDataIsUsedAgain)
-    walkthrough.step("f. the data goes only after typing delete", walkthrough.dataIsDeletedAfterTheWord)
-    walkthrough.step("g. Updates: Check Now and the daily check", walkthrough.updatesPaneWorks)
-    walkthrough.step("h. Links: time and order", walkthrough.linksPaneWorks)
+    walkthrough.step("f. Links: rules in the list", walkthrough.rulesAreChangedInTheList)
+    walkthrough.step("g. Links: rules as a CSV file", walkthrough.rulesAreExportedAndImported)
+    walkthrough.step("h. a link follows its rule", walkthrough.linkFollowsItsRule)
+    walkthrough.step("i. the data goes only after typing delete", walkthrough.dataIsDeletedAfterTheWord)
+    walkthrough.step("j. Updates: Check Now and the daily check", walkthrough.updatesPaneWorks)
+    walkthrough.step("k. Links: time and order", walkthrough.linksPaneWorks)
 }
 
 if walkthrough.layoutProblems.isEmpty {
-    walkthrough.report(passed: true, "i. layout", "the sidebar was on screen in a sane frame after each of \(walkthrough.layoutChecks) steps")
+    walkthrough.report(passed: true, "l. layout", "the sidebar was on screen in a sane frame after each of \(walkthrough.layoutChecks) steps")
 } else {
-    walkthrough.layoutProblems.forEach { walkthrough.report(passed: false, "i. layout", $0) }
+    walkthrough.layoutProblems.forEach { walkthrough.report(passed: false, "l. layout", $0) }
 }
 
-walkthrough.step("j. the machine is left as it was found", walkthrough.leaveTheMachineAsFound)
+walkthrough.step("m. the machine is left as it was found", walkthrough.leaveTheMachineAsFound)
 if walkthrough.startedTheApp { walkthrough.app?.terminate() }
 
 print(walkthrough.failures == 0 ? "All steps passed." : "\(walkthrough.failures) step(s) failed.")

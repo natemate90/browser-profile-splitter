@@ -24,8 +24,12 @@ final class Walkthrough {
     var process: pid_t { app?.processIdentifier ?? 0 }
     var root: Element { Element(ref: AXUIElementCreateApplication(process)) }
 
+    var windows: [Element] {
+        (root.attribute(kAXWindowsAttribute) as? [AXUIElement] ?? []).map(Element.init)
+    }
+
     var window: Element? {
-        (root.attribute(kAXWindowsAttribute) as? [AXUIElement])?.first.map(Element.init)
+        windows.first { $0.subrole == kAXStandardWindowSubrole }
     }
 
     var sheet: Element? { window?.children.first { $0.role == kAXSheetRole } }
@@ -77,11 +81,11 @@ final class Walkthrough {
     }
 
     func show(_ pane: Pane) throws {
-        let row = try need("the sidebar row \(pane.rawValue)") {
-            sidebar?.all(kAXRowRole).first { $0.texts().contains(pane.rawValue) }
+        try waitFor("the \(pane.rawValue) pane") {
+            if window?.title == pane.rawValue { return true }
+            sidebar?.all(kAXRowRole).first { $0.texts().contains(pane.rawValue) }?.select()
+            return false
         }
-        row.select()
-        try waitFor("the \(pane.rawValue) pane") { window?.title == pane.rawValue }
     }
 
     func selectProfileRow() throws {

@@ -67,9 +67,11 @@ The 913 tests are in `Tests/`. CI runs them for every pull request. Earlier vers
 | --- | --- | --- |
 | CI, `.github/workflows/ci.yml` | GitHub, on every push and pull request | `make test` passes and `make dmg` builds on a clean Apple Silicon Mac. The disk image and its checksum are kept as a workflow artifact. |
 | `make lint` | Anywhere the tests run | The rules in [AGENTS.md](../AGENTS.md) hold: no comments, no shell, no environment switches, nothing private, no `.sh` files, and every link and anchor in the README and `docs/` leads somewhere. |
-| `make walkthrough` | A throwaway test Mac only | The installed app can be driven through its window: new profile, remove, reuse kept data, delete data, Updates and Links. It checks the files on disk after each step. |
+| `make walkthrough` | A throwaway test Mac only | The installed app can be driven through its window: the update bar, new profile, remove, reuse kept data, delete data, Updates and Links. In Links it adds, changes, drags and removes rules, uses Undo, and exports and imports them. It also opens a link that follows a rule. It checks the files on disk after most steps. |
 
-`make walkthrough` adds and removes a profile named "Walkthrough Test" and turns the daily check off and on. It refuses to run unless the file `~/.walkthrough-allowed` exists. Create that file by hand on the test Mac, never on a Mac you use. The process that runs it needs the Accessibility permission. It prints PASS or FAIL for each step and exits with an error if one failed.
+`make walkthrough` adds and removes a profile named "Walkthrough Test" and turns the daily check off and on. It adds rules for `walkthrough.example`, and a folder named "Walkthrough Test CSV" in the home folder. At the end it puts the link settings back and removes that folder. The router log keeps its entry for the test link. It refuses to run unless the file `~/.walkthrough-allowed` exists. Create that file by hand on the test Mac, never on a Mac you use. The process that runs it needs the Accessibility permission. It prints PASS or FAIL for each step and exits with an error if one failed.
+
+Quit the app before you start it. Do not use the Mac while it runs: it moves the pointer and types. The update bar is only checked when an installed part differs. The walkthrough does not prove a switcher with several profiles.
 
 The walkthrough does not choose a colour in the colour window of macOS. The profile gets the usual colour. It does not prove how a screen looks.
 

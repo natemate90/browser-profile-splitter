@@ -19,9 +19,12 @@ extension Walkthrough {
 
     func installedPartsAreUpdated() throws -> String {
         guard waitUntil(8, { button("Finish Update") != nil }) else { return "the bar is not offered, nothing to update" }
+        let sentence = try need("the sentence about the update") {
+            window?.texts().first { $0.hasPrefix("Finish updating the app: ") && $0.hasSuffix(" replacing.") }
+        }
         try press("Finish Update")
         try waitFor("the bar to go", seconds: 120) { button("Finish Update") == nil }
-        return "pressed Finish Update and the bar went"
+        return "\"\(sentence)\" was shown, and the bar went after Finish Update"
     }
 
     func profileIsCreated() throws -> String {
@@ -158,7 +161,7 @@ extension Walkthrough {
         for (file, text) in routerFilesBefore {
             if let text { try text.write(to: file, atomically: true, encoding: .utf8) } else { try? FileManager.default.removeItem(at: file) }
         }
-        let leftovers = [Place.launcher, Place.appCopy, Place.data].filter(Place.exists)
+        let leftovers = [Place.launcher, Place.appCopy, Place.data, Place.csvFolder].filter(Place.exists)
         try require(leftovers.isEmpty, "still there: \(leftovers.map(\.lastPathComponent).joined(separator: ", "))")
         try require(Machine.dailyCheckIsLoaded() == dailyCheckWasLoaded, "the daily check is not in its original state")
         try require(Machine.profileBraveCopies().isEmpty, "a Brave copy of the test profile is still running")

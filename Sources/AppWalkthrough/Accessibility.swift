@@ -14,6 +14,7 @@ struct Element {
     }
 
     var role: String { text(kAXRoleAttribute) }
+    var subrole: String { text(kAXSubroleAttribute) }
     var title: String { text(kAXTitleAttribute) }
     var summary: String { text(kAXDescriptionAttribute) }
     var value: String { text(kAXValueAttribute) }
@@ -84,6 +85,7 @@ struct Element {
 enum Keyboard {
     static let returnKey: CGKeyCode = 36
     static let selectAll: CGKeyCode = 0
+    static let undo: CGKeyCode = 6
 
     static func press(_ key: CGKeyCode, holding flags: CGEventFlags = [], to process: pid_t) {
         for isDown in [true, false] {
@@ -97,12 +99,17 @@ enum Keyboard {
         for character in text.utf16 {
             for isDown in [true, false] {
                 let event = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: isDown)
+                event?.flags = []
                 var unit = character
                 event?.keyboardSetUnicodeString(stringLength: 1, unicodeString: &unit)
                 event?.postToPid(process)
             }
         }
     }
+}
+
+func pause(_ seconds: TimeInterval) {
+    RunLoop.current.run(until: Date().addingTimeInterval(seconds))
 }
 
 func waitUntil(_ seconds: TimeInterval, _ condition: () -> Bool) -> Bool {

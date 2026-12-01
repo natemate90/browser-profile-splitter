@@ -20,7 +20,15 @@ enum Place {
     static let router = base.appendingPathComponent("router")
     static let switcherSeconds = router.appendingPathComponent("switcher-seconds")
     static let order = router.appendingPathComponent("order")
-    static let routerFiles = [switcherSeconds, order, router.appendingPathComponent("default-copy")]
+    static let rules = router.appendingPathComponent("rules")
+    static let lastClick = router.appendingPathComponent("last-click")
+    static let routerFiles = [switcherSeconds, order, rules, router.appendingPathComponent("default-copy")]
+    static let routerApp = home.appendingPathComponent("Applications/Brave Link Router.app")
+
+    static let csvFolder = home.appendingPathComponent("\(profile) CSV")
+    static let exportedName = "Link rules"
+    static let exportedRules = csvFolder.appendingPathComponent("\(exportedName).csv")
+    static let badRules = csvFolder.appendingPathComponent("Bad rules.csv")
 
     static func exists(_ url: URL) -> Bool {
         FileManager.default.fileExists(atPath: url.path)
@@ -28,6 +36,21 @@ enum Place {
 
     static func contents(of url: URL) -> String? {
         try? String(contentsOf: url, encoding: .utf8)
+    }
+}
+
+enum TestRule {
+    static let domain = "walkthrough.example"
+    static let typedSite = "typed.\(domain)"
+    static let site = "first.\(domain)"
+    static let secondSite = "second.\(domain)"
+
+    static func line(_ site: String, _ profiles: String...) -> String {
+        (["site", site] + profiles).joined(separator: "\t")
+    }
+
+    static func stored() -> [String] {
+        (Place.contents(of: Place.rules) ?? "").split(separator: "\n").map(String.init)
     }
 }
 
@@ -70,7 +93,7 @@ enum Machine {
     }
 
     static func removeWhatTheTestMade() {
-        let folders = [Place.launcher, Place.appCopy, Place.data] + Place.iconFiles
+        let folders = [Place.launcher, Place.appCopy, Place.data, Place.csvFolder] + Place.iconFiles
         folders.forEach { try? FileManager.default.removeItem(at: $0) }
         let trashed = (try? FileManager.default.contentsOfDirectory(at: Place.trash, includingPropertiesForKeys: nil)) ?? []
         trashed.filter { $0.lastPathComponent.contains(Place.profile) }.forEach { try? FileManager.default.removeItem(at: $0) }
