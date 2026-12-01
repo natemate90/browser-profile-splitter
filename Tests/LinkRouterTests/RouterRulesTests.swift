@@ -92,6 +92,19 @@ final class HeldWork {
                                 "102 https://gist.github.com/"])
     }
 
+    @Test func aChangedOrRemovedRulesFileCountsAtTheNextLink() async throws {
+        defer { scene.remove() }
+        system.running = [work]
+        try writeRules("example.com\tPersonal")
+        await accept("https://example.com/a")
+        try writeRules("example.com\tClient A")
+        await accept("https://example.com/b")
+        #expect(system.starts.map(\.app) == [personal.copy.appPath, clientA.copy.appPath] && system.sent.isEmpty)
+        try FileManager.default.removeItem(at: scene.places.folder.appendingPathComponent("rules"))
+        await accept("https://example.com/c")
+        #expect(system.sent == ["101 https://example.com/c"] && system.starts.count == 2)
+    }
+
     @Test func theLastOfFiveThousandRulesIsFound() async throws {
         defer { scene.remove() }
         let others = (1..<5000).map { "site\tsite\($0).example.com/team/project\tWork\tPersonal\n" }

@@ -116,7 +116,7 @@ site	example.com	Personal	Client A
 
 A line that cannot be read is skipped. While there is one, the app changes no rules, so that line is not lost. The same holds when the whole file cannot be read. Correct the file by hand, or remove it.
 
-The file can hold up to 1 MB (1,048,576 bytes). A larger file is not read at all. The other small files keep their limit of 4096 bytes.
+The file can hold up to 1 MB (1,048,576 bytes). A larger file is not read at all. The router reads the file at every link, so a change counts at the next one. It only works the rules out again when the text has changed. The other small files keep their limit of 4096 bytes.
 
 ### Import and export rules
 
@@ -129,7 +129,7 @@ github.com/acme-org,Work
 example.com,Personal,Client A
 ```
 
-The export follows RFC 4180, the usual description of CSV. It uses commas, and quotes around a cell where needed.
+The export follows RFC 4180, the usual description of CSV. It uses commas, and quotes around a cell where needed. A cell with a semicolon gets quotes too.
 
 - Import adds the new rules at the end of the list. It never replaces or removes a rule.
 - A row that is exactly the same as a rule already in the list is skipped. So a second import of the same file adds nothing. Such a rule would never be used, because the first match wins.

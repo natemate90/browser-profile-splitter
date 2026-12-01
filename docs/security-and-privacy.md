@@ -31,7 +31,7 @@ There is no security guarantee. See [Security](disclaimer.md#security) in the di
 - A wrong rule can open a private link in the wrong profile. Whole host names and whole path parts are compared, so a lookalike such as `evilgithub.com` does not match `github.com`.
 - A link that matches no rule can still open in any profile. So can a link with a path that cannot be worked out safely, when a rule with a path stops the search. No lower rule takes it.
 - An imported CSV file can hold rules you did not choose. They are added below your own rules. Only import a file you trust, and read the list afterwards.
-- No cell of an export can start with `=`, `+`, `-` or `@`, so a spreadsheet does not read it as a formula. Sites and profile names always start with a letter or a digit. Names are not changed for this. A CSV file from someone else can hold formulas, so do not open one you do not trust in a spreadsheet.
+- In an export, no cell starts with `=`, `+`, `-` or `@`, which can start a formula. Sites and profile names always start with a letter or a digit. A site with a comma or a semicolon gets quotes, so a spreadsheet that separates cells at either one does not split it. A file that a spreadsheet saved again can lose those quotes. Names are not changed for this. A CSV file from someone else can hold formulas, so do not open one you do not trust in a spreadsheet.
 - A site can redirect a link after it opened. Rules only see the link you clicked.
 - Profile data is not encrypted by this tool. It holds logins and cookies.
 - Parts of the tool have not been seen in real use. See [Project status](project-status.md).

@@ -10,8 +10,8 @@ public enum SmallTextFile {
         return trimmed.isEmpty ? nil : trimmed
     }
 
-    public static func lines(of file: URL, atMost largest: Int = largestSize) -> [String] {
-        text(of: file, atMost: largest).map { lines(in: $0) } ?? []
+    public static func lines(of file: URL) -> [String] {
+        text(of: file).map { lines(in: $0) } ?? []
     }
 
     static func lines(in text: String) -> [String] {

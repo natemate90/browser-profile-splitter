@@ -195,5 +195,18 @@ private func refusal<Outcome>(_ work: () throws -> Outcome) -> String? {
         defer { scene.remove() }
         #expect(ProfileName(start + "Work") == nil)
         #expect((try? SitePattern(start + "example.com"))?.text.hasPrefix(start) != true)
+        let site = "example.com/a;\(start)1+1;b"
+        if ["\t", "\r"].contains(start) {
+            #expect(throws: (any Error).self) { try SitePattern(site) }
+            return
+        }
+        let exported = [try rule(site, "Work")]
+        try settings.setRules(exported, replacing: [])
+        try scene.write("old", to: csv)
+        try settings.exportRules(exported, toCSV: csv)
+        #expect(scene.text(of: csv) == "\"example.com/a;\(start)1+1;b\",Work\r\n")
+        try settings.setRules([], replacing: exported)
+        #expect(try settings.addRules(fromCSV: csv, to: []) == RulesAdded(added: 1, alreadyThere: 0))
+        #expect(settings.rules == exported)
     }
 }

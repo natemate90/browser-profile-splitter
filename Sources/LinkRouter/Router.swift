@@ -11,6 +11,7 @@ final class Router: @unchecked Sendable {
     private let tracker: Tracker
     private let inBackground: (@escaping () -> Void) -> Void
     @MainActor private var waiting = SwitcherQueue()
+    @MainActor private var rules = RememberedRules()
 
     init(places: RouterPlaces, system: BraveSystem, screen: SwitcherScreen,
          inBackground: @escaping (@escaping () -> Void) -> Void) {
@@ -43,7 +44,7 @@ final class Router: @unchecked Sendable {
         guard var link = Link(raw) else {
             return delivery.recordDropped(raw)
         }
-        let answer = RuleAnswer.of(link, in: places)
+        let answer = RuleAnswer.of(link, following: rules.current(in: places.settings), in: places)
         link.rule = answer.match
         route(link, to: answer.target)
     }

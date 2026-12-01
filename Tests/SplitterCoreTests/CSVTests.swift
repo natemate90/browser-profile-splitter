@@ -39,7 +39,7 @@ import Testing
     @Test func theWriterQuotesOnlyWhatNeedsItAndTheReaderGivesTheSameRows() throws {
         let cells = [["a", "b c"], ["a,b", "c\"d", "e\r\nf", "g\nh", "i;j"], ["", "k", " l "]]
         let text = CSVWriter.text(of: cells)
-        #expect(text == "a,b c\r\n\"a,b\",\"c\"\"d\",\"e\r\nf\",\"g\nh\",i;j\r\n,k, l \r\n")
+        #expect(text == "a,b c\r\n\"a,b\",\"c\"\"d\",\"e\r\nf\",\"g\nh\",\"i;j\"\r\n,k, l \r\n")
         #expect(try rows(text) == cells)
     }
 }

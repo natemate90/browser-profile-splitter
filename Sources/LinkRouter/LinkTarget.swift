@@ -11,11 +11,11 @@ struct RuleAnswer: Equatable {
     let target: LinkTarget
     let match: RuleMatch
 
-    static func of(_ link: Link, in places: RouterPlaces) -> RuleAnswer {
+    static func of(_ link: Link, following rules: [SiteRule], in places: RouterPlaces) -> RuleAnswer {
         guard let site = link.site else { return noRule }
         lazy var installed = BraveCopy.installed(in: places)
         var answer = noRule
-        for rule in places.settings.rules {
+        for rule in rules {
             switch rule.site.match(site) {
             case .no:
                 continue

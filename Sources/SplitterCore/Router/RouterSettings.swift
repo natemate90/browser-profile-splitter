@@ -37,16 +37,16 @@ public struct RouterSettings {
     }
 
     public var rules: [SiteRule] {
-        RouterSettings.rules(in: rulesLines)
+        RouterSettings.rules(in: rulesText ?? "")
     }
 
     public var rulesProblem: String? {
         guard Files.existsEvenAsLink(rulesFile) else { return nil }
-        guard SmallTextFile.text(of: rulesFile, atMost: RouterSettings.largestRulesFile) != nil else {
+        guard let rulesText else {
             return "the rules cannot be changed or exported, because \(rulesFile.path) cannot be read. Correct or "
                 + "remove that file first."
         }
-        guard rulesLines.count == rules.count else {
+        guard SmallTextFile.lines(in: rulesText).count == RouterSettings.rules(in: rulesText).count else {
             return "the rules cannot be changed or exported, because some lines in \(rulesFile.path) cannot be read. "
                 + "Correct or remove those lines first."
         }
@@ -69,9 +69,10 @@ public struct RouterSettings {
     }
 
     public func setRules(_ rules: [SiteRule], replacing shown: [SiteRule]) throws {
-        try checkThatRulesAreStill(shown)
         try rules.forEach(RouterSettings.checkThatItReadsBack)
-        try store(rules.map { $0.line + "\n" }.joined(), in: rulesFile, atMost: RouterSettings.largestRulesFile)
+        let text = rules.map { $0.line + "\n" }.joined()
+        try checkThatRulesAreStill(shown)
+        try store(text, in: rulesFile, atMost: RouterSettings.largestRulesFile)
     }
 
     public func addRules(fromCSV file: URL, to shown: [SiteRule]) throws -> RulesAdded {
@@ -88,14 +89,14 @@ public struct RouterSettings {
     }
 
     static func checkThatItReadsBack(_ rule: SiteRule) throws {
-        guard rules(in: SmallTextFile.lines(in: rule.line)) == [rule] else {
+        guard rules(in: rule.line) == [rule] else {
             throw Problem("a rule cannot be stored, because it would change when it is read back. The last profile of "
                 + "a rule cannot have a name that ends with a space.")
         }
     }
 
-    private static func rules(in lines: [String]) -> [SiteRule] {
-        lines.compactMap { SiteRule(line: $0) }
+    static func rules(in text: String) -> [SiteRule] {
+        SmallTextFile.lines(in: text).compactMap { SiteRule(line: $0) }
     }
 
     static func text(of seconds: Double) -> String {
@@ -108,8 +109,8 @@ public struct RouterSettings {
     private var rulesFile: URL { folder.appendingPathComponent("rules") }
     private var defaultProfileFile: URL { folder.appendingPathComponent("default-copy") }
 
-    private var rulesLines: [String] {
-        SmallTextFile.lines(of: rulesFile, atMost: RouterSettings.largestRulesFile)
+    var rulesText: String? {
+        SmallTextFile.text(of: rulesFile, atMost: RouterSettings.largestRulesFile)
     }
 
     private func checkThatRulesAreStill(_ shown: [SiteRule]) throws {
