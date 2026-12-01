@@ -20,11 +20,16 @@ guard !Place.exists(Place.csvFolder), !TestRule.stored().contains(where: { $0.co
     refuse("the folder \(Place.csvFolder.lastPathComponent) or a rule for \(TestRule.domain) already exists here.")
 }
 
+guard Place.routerFiles.allSatisfy(Place.canBePutBack) else {
+    refuse("a file with link settings cannot be read, so it could not be put back.")
+}
+
 setvbuf(stdout, nil, _IOLBF, 0)
 let walkthrough = Walkthrough()
 walkthrough.dailyCheckWasLoaded = Machine.dailyCheckIsLoaded()
+walkthrough.routerWasRunning = Machine.running(Place.routerIdentifier) != nil
 for file in Place.routerFiles {
-    walkthrough.routerFilesBefore[file] = Place.contents(of: file)
+    walkthrough.routerFilesBefore[file] = Place.bytes(of: file)
 }
 
 walkthrough.step("a. the app starts and shows its sidebar", walkthrough.appStarts)

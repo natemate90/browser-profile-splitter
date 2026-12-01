@@ -4,6 +4,7 @@ import Foundation
 enum Place {
     static let profile = "Walkthrough Test"
     static let appIdentifier = "io.github.natemate90.browser-profile-splitter"
+    static let routerIdentifier = "local.brave-profiles.link-router"
     static let dailyCheckLabel = "local.brave-profiles.update"
     static let installedApp = URL(fileURLWithPath: "/Applications/Browser Profile Splitter.app")
 
@@ -22,7 +23,8 @@ enum Place {
     static let order = router.appendingPathComponent("order")
     static let rules = router.appendingPathComponent("rules")
     static let lastClick = router.appendingPathComponent("last-click")
-    static let routerFiles = [switcherSeconds, order, rules, router.appendingPathComponent("default-copy")]
+    static let routerFiles = [switcherSeconds, order, rules, lastClick, router.appendingPathComponent("last-used"),
+                              router.appendingPathComponent("default-copy")]
     static let routerApp = home.appendingPathComponent("Applications/Brave Link Router.app")
 
     static let csvFolder = home.appendingPathComponent("\(profile) CSV")
@@ -32,6 +34,24 @@ enum Place {
 
     static func exists(_ url: URL) -> Bool {
         FileManager.default.fileExists(atPath: url.path)
+    }
+
+    static func canBePutBack(_ url: URL) -> Bool {
+        guard let attributes = try? FileManager.default.attributesOfItem(atPath: url.path) else { return true }
+        return attributes[.type] as? FileAttributeType == .typeRegular && bytes(of: url) != nil
+    }
+
+    static func bytes(of url: URL) -> Data? {
+        try? Data(contentsOf: url)
+    }
+
+    static func putBack(_ bytes: Data?, to url: URL) throws {
+        if let bytes {
+            try bytes.write(to: url, options: .atomic)
+            try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+        } else if exists(url) {
+            try FileManager.default.removeItem(at: url)
+        }
     }
 
     static func contents(of url: URL) -> String? {
@@ -86,6 +106,12 @@ enum Machine {
             copies.forEach { $0.forceTerminate() }
             _ = waitUntil(10) { copies.allSatisfy(\.isTerminated) }
         }
+    }
+
+    static func quitRouter() {
+        guard let router = running(Place.routerIdentifier) else { return }
+        router.terminate()
+        _ = waitUntil(10) { router.isTerminated }
     }
 
     static func running(_ identifier: String) -> NSRunningApplication? {

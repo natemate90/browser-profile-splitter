@@ -26,6 +26,8 @@ extension Walkthrough {
         try waitForRules(before + [second, first], "dragging a rule up")
         try removeRule(TestRule.secondSite)
         try waitForRules(before + [first], "removing a rule")
+        try waitFor("the removed rule to leave the list") { siteField(TestRule.secondSite) == nil }
+        pause(1)
         Keyboard.press(Keyboard.undo, holding: .maskCommand, to: process)
         try waitForRules(before + [second, first], "Undo")
         return "rules were added, changed right after one click, dragged and removed, and Undo put one back"

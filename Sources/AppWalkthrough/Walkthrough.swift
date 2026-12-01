@@ -18,7 +18,8 @@ final class Walkthrough {
     var failures = 0
     var layoutProblems: [String] = []
     var layoutChecks = 0
-    var routerFilesBefore: [URL: String?] = [:]
+    var routerFilesBefore: [URL: Data?] = [:]
+    var routerWasRunning = false
     var dailyCheckWasLoaded = false
 
     var process: pid_t { app?.processIdentifier ?? 0 }

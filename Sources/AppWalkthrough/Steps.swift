@@ -158,9 +158,9 @@ extension Walkthrough {
     func leaveTheMachineAsFound() throws -> String {
         Machine.quitProfileBraveCopies()
         Machine.removeWhatTheTestMade()
-        for (file, text) in routerFilesBefore {
-            if let text { try text.write(to: file, atomically: true, encoding: .utf8) } else { try? FileManager.default.removeItem(at: file) }
-        }
+        if !routerWasRunning { Machine.quitRouter() }
+        let lost = routerFilesBefore.filter { file, bytes in (try? Place.putBack(bytes, to: file)) == nil }.keys
+        try require(lost.isEmpty, "not put back: \(lost.map(\.lastPathComponent).joined(separator: ", "))")
         let leftovers = [Place.launcher, Place.appCopy, Place.data, Place.csvFolder].filter(Place.exists)
         try require(leftovers.isEmpty, "still there: \(leftovers.map(\.lastPathComponent).joined(separator: ", "))")
         try require(Machine.dailyCheckIsLoaded() == dailyCheckWasLoaded, "the daily check is not in its original state")
