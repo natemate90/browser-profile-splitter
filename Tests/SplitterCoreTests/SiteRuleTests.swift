@@ -180,7 +180,7 @@ private func refusal<Outcome>(_ work: () throws -> Outcome) -> String? {
     @Test func aFileThatIsTooLargeOrALinkIsNotReadAndNotReplaced() throws {
         defer { scene.remove() }
         let added = [try rule("example.com", "Work")]
-        let large = String(repeating: "site\texample.com\tWork\n", count: 300)
+        let large = "site\texample.com\tWork\n" + String(repeating: "\n", count: 1_048_576)
         try scene.write(large, to: file)
         #expect(settings.rules.isEmpty)
         #expect(refusal { try settings.setRules(added, replacing: []) }?.contains("cannot be read") == true)
@@ -212,10 +212,18 @@ private func refusal<Outcome>(_ work: () throws -> Outcome) -> String? {
         #expect(settings.rules == stored)
     }
 
-    @Test func moreRulesThanCanBeReadBackAreRefused() throws {
+    @Test func aRulesFileOfExactlyOneMegabyteIsWrittenAndReadAndOneByteMoreIsNeither() throws {
         defer { scene.remove() }
-        let rules = try (0..<200).map { try rule("site\($0).example.com/a-long-path", "Work") }
-        #expect(refusal { try settings.setRules(rules, replacing: []) } == "rules would be larger than 4096 bytes.")
+        let path = String(repeating: "a", count: 1001)
+        let rules = Array(repeating: try rule("example.com/" + path, "Work"), count: 1024)
+        let tooMany = Array(rules.dropLast()) + [try rule("example.com/a" + path, "Work")]
+        #expect(refusal { try settings.setRules(tooMany, replacing: []) }
+            == "rules would be larger than 1048576 bytes.")
         #expect(!scene.exists(file))
+        try settings.setRules(rules, replacing: [])
+        #expect(Files.size(of: file) == 1_048_576)
+        #expect(settings.rules == rules && settings.rulesProblem == nil)
+        try scene.write((scene.text(of: file) ?? "") + "\n", to: file)
+        #expect(settings.rules.isEmpty && settings.rulesProblem?.contains("cannot be read") == true)
     }
 }

@@ -133,7 +133,7 @@ import Testing
         try app.scene.write(text, to: file)
         await model.refresh()
         #expect(model.settings.rules == [try rule("a.example", "Work")])
-        #expect(model.settings.rulesProblem?.hasPrefix("The rules cannot be changed, because some lines in ") == true)
+        #expect(model.settings.rulesProblem?.hasPrefix("The rules cannot be changed or exported, because some lines in ") == true)
         await model.removeRule(at: 0)
         #expect(model.activity.problem == model.settings.rulesProblem && app.scene.text(of: file) == text)
     }
@@ -151,6 +151,68 @@ import Testing
         #expect(stored.rules == [rules[1]])
         await model.refresh()
         #expect(model.settings.rules == [rules[1]] && model.selectedRule == nil)
+    }
+
+    private func importRules(_ text: String) async throws {
+        let csv = app.scene.outside.appendingPathComponent("import.csv")
+        try app.scene.write(text, to: csv)
+        await model.importRules(from: .success(csv))
+    }
+
+    @Test func importAddsRulesAndSaysHowManyWereAddedAndAlreadyThere() async throws {
+        defer { app.remove() }
+        let rules = try await storeThreeRules()
+        model.selectedRule = 1
+        try await importRules("d.example,Work\na.example,Work\ne.example,Gone\n")
+        #expect(model.settings.rules == rules + [try rule("d.example", "Work"), try rule("e.example", "Gone")])
+        #expect(stored.rules == model.settings.rules && model.selectedRule == nil && model.activity.problem == nil)
+        #expect(model.notice == "2 rules were added at the end of the list. 1 rule was already in the list.")
+        try await importRules("d.example,Work\n")
+        #expect(model.notice == "No rules were added. 1 rule was already in the list.")
+        try await importRules("f.example,Work\n")
+        #expect(model.notice == "1 rule was added at the end of the list.")
+    }
+
+    @Test func anImportWithABadRowShowsTheRowAndChangesNothing() async throws {
+        defer { app.remove() }
+        let rules = try await storeThreeRules()
+        model.notice = "An earlier message."
+        try await importRules("d.example,Work\n*.example.com,Work\n")
+        #expect(model.activity.problem == "Row 2 has a problem, so no rules were added: a site cannot hold wildcards. "
+            + "Its subdomains are always included.")
+        #expect(model.notice == nil && stored.rules == rules && model.settings.rules == rules)
+        await model.importRules(from: .failure(Problem("the file could not be chosen.")))
+        #expect(model.activity.problem == "The file could not be chosen.")
+    }
+
+    @Test func exportWritesTheRulesInOrderAndSaysWhere() async throws {
+        defer { app.remove() }
+        _ = try await storeThreeRules()
+        let csv = app.scene.outside.appendingPathComponent("export.csv")
+        try app.scene.write("old", to: csv)
+        await model.exportRules(to: csv)
+        #expect(app.scene.text(of: csv) == "a.example,Work\r\nb.example,Personal\r\nc.example,Work,Personal\r\n")
+        #expect(model.notice == "3 rules were exported to \(PlainText.path(csv)).")
+    }
+
+    @Test func rulesChangedSinceTheyWereShownStopImportAndExport() async throws {
+        defer { app.remove() }
+        let rules = try await storeThreeRules()
+        try stored.setRules([rules[1]], replacing: rules)
+        try await importRules("d.example,Work\n")
+        #expect(model.activity.problem?.hasPrefix("The rules file was changed in the meantime.") == true)
+        #expect(model.notice == nil && stored.rules == [rules[1]] && model.settings.rules == [rules[1]])
+        try stored.setRules(rules, replacing: [rules[1]])
+        let csv = app.scene.outside.appendingPathComponent("export.csv")
+        await model.exportRules(to: csv)
+        #expect(model.activity.problem?.hasPrefix("The rules file was changed in the meantime.") == true)
+        #expect(model.notice == nil && !app.scene.exists(csv))
+    }
+
+    @Test func aLongListOfRulesDoesNotMakeThePaneEverTaller() {
+        defer { app.remove() }
+        #expect(LinksView.ruleListHeight(for: 2) < LinksView.ruleListHeight(for: 3))
+        #expect(LinksView.ruleListHeight(for: 10) == LinksView.ruleListHeight(for: 5000))
     }
 
     @Test func aChangeWaitsForOtherWork() async throws {

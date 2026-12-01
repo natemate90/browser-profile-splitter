@@ -30,6 +30,8 @@ There is no security guarantee. See [Security](disclaimer.md#security) in the di
 - When the router starts Brave with a link, the full address is on Brave's command line. Other programs can read that.
 - A wrong rule can open a private link in the wrong profile. Whole host names and whole path parts are compared, so a lookalike such as `evilgithub.com` does not match `github.com`.
 - A link that matches no rule can still open in any profile. So can a link with a path that cannot be worked out safely, when a rule with a path stops the search. No lower rule takes it.
+- An imported CSV file can hold rules you did not choose. They are added below your own rules. Only import a file you trust, and read the list afterwards.
+- No cell of an export can start with `=`, `+`, `-` or `@`, so a spreadsheet does not read it as a formula. Sites and profile names always start with a letter or a digit. Names are not changed for this. A CSV file from someone else can hold formulas, so do not open one you do not trust in a spreadsheet.
 - A site can redirect a link after it opened. Rules only see the link you clicked.
 - Profile data is not encrypted by this tool. It holds logins and cookies.
 - Parts of the tool have not been seen in real use. See [Project status](project-status.md).
@@ -62,4 +64,4 @@ The "Buy me a coffee" link in the switcher opens the author's donation page in y
 
 The logs stay on your Mac. The router log holds one line per clicked link: the time, the scheme, the host, the profile and how it was handled. It says if a rule was used. It never holds the site or the path of a rule.
 
-The rules stay on your Mac, in the `rules` file. It names the sites you chose. The app writes it so that only your user can read it.
+The rules stay on your Mac, in the `rules` file. It names the sites you chose. The app writes it so that only your user can read it. An exported CSV file names the same sites and profiles. Only your user can read it at first, but a copy or a file saved by a spreadsheet can have other permissions.

@@ -1,11 +1,15 @@
+import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct LinksView: View {
     static let rowHeight: CGFloat = 28
+    static let mostRulesInView = 10
 
     @ObservedObject var model: LinksModel
     @ObservedObject var longWork: LongWork
     @ObservedObject private var activity: Activity
+    @State private var isChoosingRulesToImport = false
 
     init(model: LinksModel, longWork: LongWork) {
         self.model = model
@@ -29,6 +33,9 @@ struct LinksView: View {
         }
         .sheet(item: $model.ruleEdit) { ruleEdit in
             RuleEditSheetView(model: ruleEdit, longWork: longWork, onSaved: model.refresh)
+        }
+        .fileImporter(isPresented: $isChoosingRulesToImport, allowedContentTypes: [.commaSeparatedText]) { chosen in
+            Task { await model.importRules(from: chosen) }
         }
         .confirmationDialog("Remove the link router?", isPresented: $model.isAskingWhetherAnotherBrowserIsTheDefault) {
             Button("Remove Router", role: .destructive) {
@@ -122,7 +129,11 @@ struct LinksView: View {
                 Text("No rules yet. Add one to open a site in the profiles you choose.").foregroundStyle(.secondary)
             }
             if !model.settings.rules.isEmpty { ruleList }
-            ruleButtons.disabled(model.settings.rulesProblem != nil)
+            Group {
+                ruleButtons
+                ruleFileButtons
+            }
+            .disabled(model.settings.rulesProblem != nil)
         } header: {
             Text("Rules")
         } footer: {
@@ -143,7 +154,11 @@ struct LinksView: View {
                 Task { await model.moveRules(from: offsets, to: destination) }
             }
         }
-        .frame(height: LinksView.rowHeight * CGFloat(model.settings.rules.count) + 12)
+        .frame(height: LinksView.ruleListHeight(for: model.settings.rules.count))
+    }
+
+    static func ruleListHeight(for count: Int) -> CGFloat {
+        rowHeight * CGFloat(min(count, mostRulesInView)) + 12
     }
 
     private var ruleButtons: some View {
@@ -166,6 +181,26 @@ struct LinksView: View {
                 .disabled(!model.canMoveRule(at: model.selectedRule, by: 1))
                 .help("Moves the selected rule one place down")
         }
+    }
+
+    private var ruleFileButtons: some View {
+        HStack {
+            Text("Rules as a CSV file")
+            Spacer()
+            Button("Import…") { isChoosingRulesToImport = true }
+                .help("Adds the rules in a CSV file at the end of the list")
+            Button("Export…", action: exportRules)
+                .disabled(model.settings.rules.isEmpty)
+                .help("Saves all rules in a CSV file, for example for Numbers or Excel")
+        }
+    }
+
+    private func exportRules() {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.commaSeparatedText]
+        panel.nameFieldStringValue = "Link rules"
+        guard panel.runModal() == .OK, let file = panel.url else { return }
+        Task { await model.exportRules(to: file) }
     }
 
     private func moveRule(at position: Int?, by step: Int) {

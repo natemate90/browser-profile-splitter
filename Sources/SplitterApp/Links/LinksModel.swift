@@ -172,6 +172,27 @@ final class LinksModel: ObservableObject {
         await moveRules(from: IndexSet(integer: position), to: step > 0 ? position + step + 1 : position + step)
     }
 
+    func importRules(from chosen: Result<URL, Error>) async {
+        switch chosen {
+        case .success(let file): await importRules(from: file)
+        case .failure(let error): activity.refuse(error.localizedDescription)
+        }
+    }
+
+    func exportRules(to file: URL) async {
+        let (services, shown) = (services, settings.rules)
+        notice = nil
+        let isExported = await activity.run("Exporting the rules") { messages, _ in
+            try services.router(messages).settings.exportRules(shown, toCSV: file)
+            return true
+        } ?? false
+        if isExported {
+            notice = PlainText.counted(shown.count, "rule was", "rules were")
+                + " exported to \(PlainText.path(file))."
+        }
+        await refresh()
+    }
+
     static func settings(stored: RouterSettings, profiles: [ProfileName],
                          ruleProfiles: [ProfileName]) -> Settings {
         Settings(switcherSeconds: stored.switcherSeconds, order: ordered(profiles, by: stored.profileOrder),
@@ -205,6 +226,23 @@ final class LinksModel: ObservableObject {
         }
         if done != nil { notice = "The link router is removed. Its settings and the click log are kept." }
         await refresh()
+    }
+
+    private func importRules(from file: URL) async {
+        let (services, shown) = (services, settings.rules)
+        notice = nil
+        let outcome = await activity.run("Importing the rules") { messages, _ in
+            try services.router(messages).settings.addRules(fromCSV: file, to: shown)
+        }
+        if let outcome { notice = LinksModel.text(of: outcome) }
+        await refresh()
+    }
+
+    private static func text(of outcome: RulesAdded) -> String {
+        let added = outcome.added == 0 ? "No rules were added."
+            : PlainText.counted(outcome.added, "rule was", "rules were") + " added at the end of the list."
+        guard outcome.alreadyThere > 0 else { return added }
+        return added + " " + PlainText.counted(outcome.alreadyThere, "rule was", "rules were") + " already in the list."
     }
 
     private func store(_ rules: [SiteRule], selecting position: Int?) async {

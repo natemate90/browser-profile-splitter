@@ -7,6 +7,9 @@ public enum SiteMatch {
 }
 
 public struct SitePattern: Equatable {
+    private static let unwanted = CharacterSet.whitespacesAndNewlines.union(.controlCharacters)
+    private static let pathShape = #/(/[A-Za-z0-9._~%!$&'()+,;=:@-]+)*/#
+
     public let text: String
     private let host: String
     private let path: [String]
@@ -42,7 +45,6 @@ public struct SitePattern: Equatable {
     }
 
     private static func problem(in address: String) -> String? {
-        let unwanted = CharacterSet.whitespacesAndNewlines.union(.controlCharacters)
         let host = address.prefix { $0 != "/" }
         if address.isEmpty { return "type a site, such as github.com/acme-org." }
         if address.unicodeScalars.contains(where: { unwanted.contains($0) }) {
@@ -59,8 +61,7 @@ public struct SitePattern: Equatable {
     }
 
     private static func names(in path: String) -> [String]? {
-        let shape = #/(/[A-Za-z0-9._~%!$&'()+,;=:@-]+)*/#
-        guard path.wholeMatch(of: shape) != nil, let names = ClickedSite.resolved(path),
+        guard path.wholeMatch(of: pathShape) != nil, let names = ClickedSite.resolved(path),
               names.count == path.filter({ $0 == "/" }).count else { return nil }
         return names
     }

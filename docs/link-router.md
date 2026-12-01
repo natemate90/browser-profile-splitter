@@ -116,7 +116,34 @@ site	example.com	Personal	Client A
 
 A line that cannot be read is skipped. While there is one, the app changes no rules, so that line is not lost. The same holds when the whole file cannot be read. Correct the file by hand, or remove it.
 
-The file can hold up to 4096 bytes. A larger file is not read at all.
+The file can hold up to 1 MB (1,048,576 bytes). A larger file is not read at all. The other small files keep their limit of 4096 bytes.
+
+### Import and export rules
+
+In the app, "Export…" saves all rules in a CSV file. "Import…" adds the rules in a CSV file. Numbers and Excel can edit CSV files.
+
+Each row is one rule, in the order of the list. The first cell is the site. Each next cell is one profile, in the order of the rule. Rows can have different lengths. There is no header row.
+
+```
+github.com/acme-org,Work
+example.com,Personal,Client A
+```
+
+The export follows RFC 4180, the usual description of CSV. It uses commas, and quotes around a cell where needed.
+
+- Import adds the new rules at the end of the list. It never replaces or removes a rule.
+- A row that is exactly the same as a rule already in the list is skipped. So a second import of the same file adds nothing. Such a rule would never be used, because the first match wins.
+- Only the rules from before the import count for this. Rows that repeat each other inside the file are all added, so an export and its import give the same rules.
+- One bad row stops the whole import. Nothing is changed, and the message names the row. Empty rows count too, as in a spreadsheet.
+- The rows follow the same checks as the sheet and the rules file. A header row is refused, because it holds no site.
+- A profile that is not on this Mac is allowed. It is shown as "(missing)" and left out when a link is opened.
+- Empty cells at the end of a row and rows with only empty cells are ignored. An empty cell before a profile is an error.
+- The file must be UTF-8 text of at most 1 MB. A symbolic link is refused. With the new rules, the rules file must not become larger than 1 MB either.
+- The app changes and exports no rules while the rules file has a line that cannot be read. The same holds when the file changed after the app read it.
+
+Some versions of Excel use semicolons between the cells. Import reads commas and semicolons, but one file must use the same one throughout. A path can hold both, but a profile name cannot. So the last one on each line, before the last profile, shows which one is used. Import goes by most of the lines, and by commas when it is a tie. A row with the other one is refused.
+
+A spreadsheet can change a profile name that looks like a number or a date. For example, `007` can become `7`. Set those cells to text before you type or import such a name, and check the file before you import it.
 
 ### What the log says
 

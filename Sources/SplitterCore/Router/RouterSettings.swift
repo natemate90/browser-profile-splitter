@@ -1,6 +1,12 @@
 import Foundation
 
+public struct RulesAdded: Equatable {
+    public let added: Int
+    public let alreadyThere: Int
+}
+
 public struct RouterSettings {
+    static let largestRulesFile = 1_048_576
     public static let usualSwitcherSeconds = 5.0
     public static let switcherSecondsRule = "switcher time is a number from 0 to 5."
 
@@ -31,18 +37,18 @@ public struct RouterSettings {
     }
 
     public var rules: [SiteRule] {
-        RouterSettings.rules(in: SmallTextFile.lines(of: rulesFile))
+        RouterSettings.rules(in: rulesLines)
     }
 
     public var rulesProblem: String? {
         guard Files.existsEvenAsLink(rulesFile) else { return nil }
-        guard SmallTextFile.text(of: rulesFile) != nil else {
-            return "the rules cannot be changed, because \(rulesFile.path) cannot be read. Correct or remove that "
-                + "file first."
+        guard SmallTextFile.text(of: rulesFile, atMost: RouterSettings.largestRulesFile) != nil else {
+            return "the rules cannot be changed or exported, because \(rulesFile.path) cannot be read. Correct or "
+                + "remove that file first."
         }
-        guard SmallTextFile.lines(of: rulesFile).count == rules.count else {
-            return "the rules cannot be changed, because some lines in \(rulesFile.path) cannot be read. Correct or "
-                + "remove those lines first."
+        guard rulesLines.count == rules.count else {
+            return "the rules cannot be changed or exported, because some lines in \(rulesFile.path) cannot be read. "
+                + "Correct or remove those lines first."
         }
         return nil
     }
@@ -63,16 +69,29 @@ public struct RouterSettings {
     }
 
     public func setRules(_ rules: [SiteRule], replacing shown: [SiteRule]) throws {
-        if let rulesProblem { throw Problem(rulesProblem) }
-        guard self.rules == shown else {
-            throw Problem("the rules file was changed in the meantime. Look at the list again, then make your change.")
-        }
-        let text = rules.map { $0.line + "\n" }.joined()
-        guard RouterSettings.rules(in: SmallTextFile.lines(in: text)) == rules else {
+        try checkThatRulesAreStill(shown)
+        try rules.forEach(RouterSettings.checkThatItReadsBack)
+        try store(rules.map { $0.line + "\n" }.joined(), in: rulesFile, atMost: RouterSettings.largestRulesFile)
+    }
+
+    public func addRules(fromCSV file: URL, to shown: [SiteRule]) throws -> RulesAdded {
+        let found = try RulesCSV.rules(inFile: file)
+        let known = Set(shown.map(\.line))
+        let new = found.filter { !known.contains($0.line) }
+        try setRules(shown + new, replacing: shown)
+        return RulesAdded(added: new.count, alreadyThere: found.count - new.count)
+    }
+
+    public func exportRules(_ shown: [SiteRule], toCSV file: URL) throws {
+        try checkThatRulesAreStill(shown)
+        try Files.replace(file, with: Data(RulesCSV.text(of: shown).utf8))
+    }
+
+    static func checkThatItReadsBack(_ rule: SiteRule) throws {
+        guard rules(in: SmallTextFile.lines(in: rule.line)) == [rule] else {
             throw Problem("a rule cannot be stored, because it would change when it is read back. The last profile of "
                 + "a rule cannot have a name that ends with a space.")
         }
-        try store(text, in: rulesFile)
     }
 
     private static func rules(in lines: [String]) -> [SiteRule] {
@@ -89,11 +108,22 @@ public struct RouterSettings {
     private var rulesFile: URL { folder.appendingPathComponent("rules") }
     private var defaultProfileFile: URL { folder.appendingPathComponent("default-copy") }
 
-    private func store(_ text: String, in file: URL) throws {
+    private var rulesLines: [String] {
+        SmallTextFile.lines(of: rulesFile, atMost: RouterSettings.largestRulesFile)
+    }
+
+    private func checkThatRulesAreStill(_ shown: [SiteRule]) throws {
+        if let rulesProblem { throw Problem(rulesProblem) }
+        guard rules == shown else {
+            throw Problem("the rules file was changed in the meantime. Look at the list again, then try again.")
+        }
+    }
+
+    private func store(_ text: String, in file: URL, atMost largest: Int = SmallTextFile.largestSize) throws {
         guard !text.isEmpty else {
             return try removeUnlessMissing(file)
         }
-        try SmallTextFile.replace(file, with: text)
+        try SmallTextFile.replace(file, with: text, atMost: largest)
     }
 
     private func removeUnlessMissing(_ file: URL) throws {

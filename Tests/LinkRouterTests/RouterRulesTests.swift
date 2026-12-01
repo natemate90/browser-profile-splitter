@@ -92,6 +92,15 @@ final class HeldWork {
                                 "102 https://gist.github.com/"])
     }
 
+    @Test func theLastOfFiveThousandRulesIsFound() async throws {
+        defer { scene.remove() }
+        let others = (1..<5000).map { "site\tsite\($0).example.com/team/project\tWork\tPersonal\n" }
+        try scene.writeSetting("rules", others.joined() + "site\texample.org\tClient A\n")
+        system.running = [work, clientA]
+        await accept("https://example.org/a")
+        #expect(system.sent == ["103 https://example.org/a"])
+    }
+
     @Test func aRuleWithSeveralProfilesShowsOnlyThoseEvenWhenNoneOfThemRuns() async throws {
         defer { scene.remove() }
         try scene.makePlainBrave()

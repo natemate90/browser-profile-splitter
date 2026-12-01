@@ -1,6 +1,9 @@
 import Foundation
 
 struct Site {
+    private static let hostName =
+        #/[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+/#
+
     let root: String
 
     init?(startingAt address: SiteAddress) {
@@ -11,8 +14,7 @@ struct Site {
     }
 
     static func isHostName(_ text: String) -> Bool {
-        let shape = #/[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+/#
-        return text.wholeMatch(of: shape) != nil
+        text.wholeMatch(of: hostName) != nil
     }
 
     func holds(_ address: SiteAddress) -> Bool {

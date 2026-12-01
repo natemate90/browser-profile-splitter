@@ -323,6 +323,22 @@ import Testing
         #expect(settings.profileOrder.isEmpty && settings.defaultProfile == nil)
     }
 
+    @Test func theOtherSmallFilesHoldExactly4096BytesAtMost() throws {
+        defer { scene.remove() }
+        let order = folder.appendingPathComponent("order")
+        let names = Array(repeating: try scene.name(String(repeating: "a", count: 31)), count: 128)
+        try settings.setProfileOrder(names)
+        #expect(Files.size(of: order) == 4096 && settings.profileOrder == names)
+        #expect(refusal { try settings.setProfileOrder(names + [names[0]]) }
+            == "order would be larger than 4096 bytes.")
+        try scene.write((scene.text(of: order) ?? "") + "\n", to: order)
+        #expect(settings.profileOrder.isEmpty)
+        try scene.write("Work\n" + String(repeating: "\n", count: 4091), to: folder.appendingPathComponent("default-copy"))
+        #expect(settings.defaultProfile?.text == "Work")
+        try scene.write("Work\n" + String(repeating: "\n", count: 4092), to: folder.appendingPathComponent("default-copy"))
+        #expect(settings.defaultProfile == nil)
+    }
+
     @Test func anOrderTooLongToBeReadBackIsRefused() throws {
         defer { scene.remove() }
         let names = try (0..<200).map { try scene.name("Profile with a long name \($0)") }
