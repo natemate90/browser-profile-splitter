@@ -39,6 +39,7 @@ private func refusal<Outcome>(_ work: () throws -> Outcome) -> String? {
         let first = try rule("example.com/a,b;c", "Work ", "Client A")
         let rules = [first, try rule("example.com", "Personal"), first, try rule("example.org/'~", "Client A", "Work")]
         try settings.setRules(rules, replacing: [])
+        try scene.write("old", to: csv)
         try settings.exportRules(rules, toCSV: csv)
         #expect(scene.text(of: csv) == "\"example.com/a,b;c\",Work ,Client A\r\nexample.com,Personal\r\n"
             + "\"example.com/a,b;c\",Work ,Client A\r\nexample.org/'~,Client A,Work\r\n")
