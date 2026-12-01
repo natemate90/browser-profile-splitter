@@ -36,7 +36,7 @@ import Testing
     private func id(_ index: Int) -> RuleRow.ID { model.rows.all[index].id }
 
     private func choices(_ index: Int) -> [RuleProfileChoice] {
-        model.settings.choices(for: model.rows.all[index])
+        model.choices(for: model.rows.all[index])
     }
 
     private func storedRules(during work: () async -> Void) async -> [[SiteRule]] {
@@ -83,7 +83,7 @@ import Testing
         model.type("a.example", in: id(0))
         await model.saveSite(in: id(0))?.value
         #expect(model.rows.all[0].problem == "A rule needs at least one profile." && !app.scene.exists(file))
-        model.restoreSite(in: id(0))
+        await model.restoreSite(in: id(0)).value
         #expect(model.rows.all.count == 1 && model.rows.all[0].isEmpty && model.rows.all[0].problem == nil)
         #expect(model.saveSite(in: id(0)) == nil)
     }
@@ -97,26 +97,125 @@ import Testing
         model.toggle(try app.scene.name("Personal"), in: new)
         await model.saveSite(in: new)?.value
         #expect(stored.rules == rules + [try rule("d.example", "Work", "Personal")])
-        #expect(model.activity.problem == nil && model.rows.all.count == 5 && model.rows.all[4].isEmpty)
+        #expect(model.rulesActivity.problem == nil && model.rows.all.count == 5 && model.rows.all[4].isEmpty)
     }
 
-    @Test func aClickDuringARefreshWaitsForItAndIsNotRefused() async throws {
+    @Test func aClickDuringARefreshWithoutOutsideChangesCounts() async throws {
         defer { app.remove() }
         let rules = [try rule("a.example", "Work")]
         try stored.setRules(rules, replacing: [])
-        let held = HeldCall()
+        let held = HeldCall(afterCalls: 1)
         app.beforeProfiles = held.waitIfFirst
         let model = LinksModel(services: app.services, longWork: app.longWork)
+        await model.refresh()
         let refresh = Task { await model.refresh() }
         await held.isHeld.wait()
-        let new = model.rows.all[0].id
+        let new = model.rows.all[1].id
         model.type("b.example", in: new)
         let click = model.toggle(app.work, in: new)
         held.release()
         await refresh.value
         await click.value
         #expect(stored.rules == rules + [try rule("b.example", "Work")])
-        #expect(model.activity.problem == nil && model.rows[new]?.isStored == true)
+        #expect(model.rulesActivity.problem == nil && model.rows[new]?.isStored == true)
+    }
+
+    @Test func aClickOnARuleThatARefreshFindsGoneIsNotMadeAndSaysWhy() async throws {
+        defer { app.remove() }
+        let rules = [try rule("a.example", "Work"), try rule("b.example", "Work", "Personal")]
+        try stored.setRules(rules, replacing: [])
+        let held = HeldCall(afterCalls: 1)
+        app.beforeProfiles = held.waitIfFirst
+        let model = LinksModel(services: app.services, longWork: app.longWork)
+        await model.refresh()
+        let gone = model.rows.all[1].id
+        model.type("typed.example", in: gone)
+        try stored.setRules([rules[0]], replacing: rules)
+        let refresh = Task { await model.refresh() }
+        await held.isHeld.wait()
+        let click = model.toggle(app.work, in: gone)
+        held.release()
+        await refresh.value
+        await click.value
+        #expect(stored.rules == [rules[0]] && model.rulesActivity.problem == LinksModel.rulesChangedOutside)
+        #expect(model.rows[gone]?.typedSite == "typed.example" && model.rows[gone]?.profiles == [])
+        #expect(model.rows[gone]?.problem == RuleRow.ruleIsGone)
+    }
+
+    @Test func aClickOnARuleThatAFailedWriteFindsGoneStoresNoNewRule() async throws {
+        defer { app.remove() }
+        let rules = try await storeThreeRules()
+        let gone = id(2)
+        model.type("typed.example", in: gone)
+        try stored.setRules([rules[0], rules[1]], replacing: rules)
+        model.toggle(try app.scene.name("Personal"), in: id(0))
+        await model.toggle(app.work, in: gone).value
+        #expect(stored.rules == [rules[0], rules[1]] && model.rows[gone]?.profiles == [])
+        #expect(model.rows[gone]?.typedSite == "typed.example" && model.rows[gone]?.problem == RuleRow.ruleIsGone)
+    }
+
+    @Test func afterAFailedWriteEarlierClicksAreNotMadeAndTheProblemStays() async throws {
+        defer { app.remove() }
+        let rules = try await storeThreeRules()
+        let changed = rules + [try rule("d.example", "Work")]
+        try stored.setRules(changed, replacing: rules)
+        model.toggle(try app.scene.name("Personal"), in: id(0))
+        await model.toggle(app.work, in: id(1)).value
+        await model.setSwitcherSeconds(2)
+        #expect(stored.rules == changed && model.settings.rules == changed)
+        #expect(model.rulesActivity.problem?.hasPrefix("The rules file was changed in the meantime.") == true)
+        await model.toggle(app.work, in: id(1)).value
+        #expect(stored.rules == [rules[0], try rule("b.example", "Personal", "Work"), rules[2], changed[3]])
+        #expect(model.rulesActivity.problem == nil)
+    }
+
+    @Test func aNewRuleThatWasNotStoredKeepsItsProfileForReturn() async throws {
+        defer { app.remove() }
+        let rules = try await storeThreeRules()
+        let new = id(3)
+        model.type("d.example", in: new)
+        await model.saveSite(in: new)?.value
+        #expect(model.rows[new]?.problem == "A rule needs at least one profile.")
+        try stored.setRules([rules[0]], replacing: rules)
+        await model.toggle(app.work, in: new).value
+        #expect(stored.rules == [rules[0]] && model.rows[new]?.problem == RuleRow.notSaved)
+        #expect(model.rows[new]?.typedSite == "d.example" && model.rows[new]?.profiles == [app.work])
+        await model.saveSite(in: new)?.value
+        #expect(stored.rules == [rules[0], try rule("d.example", "Work")])
+        #expect(model.rulesActivity.problem == nil && model.rows[new]?.problem == nil)
+    }
+
+    @Test func escapeClearsTheNewRowAlsoRightAfterAClick() async throws {
+        defer { app.remove() }
+        let rules = try await storeThreeRules()
+        let new = id(3)
+        model.type("d.example", in: new)
+        #expect(app.longWork.begin("Updating Brave"))
+        await model.toggle(app.work, in: new).value
+        app.longWork.end()
+        model.toggle(app.work, in: new)
+        await model.restoreSite(in: new).value
+        #expect(stored.rules == rules && model.rows[new]?.isEmpty == true && model.rows[new]?.problem == nil)
+    }
+
+    @Test func aClickDuringAnImportCountsAfterIt() async throws {
+        defer { app.remove() }
+        let rules = [try rule("a.example", "Work")]
+        try stored.setRules(rules, replacing: [])
+        let csv = app.scene.outside.appendingPathComponent("import.csv")
+        try app.scene.write("b.example,Work\n", to: csv)
+        let held = HeldCall(afterCalls: 1)
+        app.beforeRouter = held.waitIfFirst
+        let model = LinksModel(services: app.services, longWork: app.longWork)
+        await model.refresh()
+        let load = Task { await model.importRules(from: .success(csv)) }
+        await held.isHeld.wait()
+        let click = model.toggle(try app.scene.name("Personal"), in: model.rows.all[0].id)
+        held.release()
+        await load.value
+        await click.value
+        #expect(stored.rules == [try rule("a.example", "Work", "Personal"), try rule("b.example", "Work")])
+        #expect(model.rulesActivity.problem == nil && model.activity.problem == nil)
     }
 
     @Test func aTypedSiteIsStoredOnlyWhenItIsSavedAndChangesOnlyThatRule() async throws {
@@ -144,18 +243,24 @@ import Testing
             await click.value
             await focusLoss?.value
         }
-        #expect(shown == [rules, changed] && stored.rules == changed && model.activity.problem == nil)
+        #expect(shown == [rules, changed] && stored.rules == changed && model.rulesActivity.problem == nil)
     }
 
     @Test func textTypedWhileTheSiteIsBeingStoredIsKeptAndNotStored() async throws {
         defer { app.remove() }
-        let rules = try await storeThreeRules()
-        model.type("d.example", in: id(0))
-        let click = model.toggle(try app.scene.name("Personal"), in: id(0))
-        model.type("d.example/team", in: id(0))
+        let held = HeldCall()
+        app.beforeRouter = held.waitIfFirst
+        let model = LinksModel(services: app.services, longWork: app.longWork)
+        let new = model.rows.all[0].id
+        model.type("d.example", in: new)
+        let click = model.toggle(app.work, in: new)
+        await held.isHeld.wait()
+        #expect(app.longWork.running == LinksModel.storing)
+        model.type("d.example/team", in: new)
+        held.release()
         await click.value
-        #expect(stored.rules == [try rule("d.example", "Work", "Personal"), rules[1], rules[2]])
-        #expect(model.rows.all[0].typedSite == "d.example/team")
+        #expect(stored.rules == [try rule("d.example", "Work")])
+        #expect(model.rows[new]?.isStored == true && model.rows[new]?.typedSite == "d.example/team")
     }
 
     @Test func anInvalidOrEmptySiteIsExplainedAndTheStoredRuleStays() async throws {
@@ -183,9 +288,24 @@ import Testing
         model.toggle(app.work, in: id(2))
         await model.toggle(personal, in: id(2)).value
         #expect(stored.rules == [rules[0], rules[1], try rule("c.example", "Personal")])
-        #expect(choices(2).map(\.canChange) == [false, true] && model.activity.problem == nil)
+        #expect(choices(2).map(\.canChange) == [false, true] && model.rulesActivity.problem == nil)
         #expect(choices(2)[0].help == "Personal. A rule needs at least one profile. Turn on another one first.")
         #expect(choices(3).map(\.canChange) == [true, true])
+    }
+
+    @Test func aQuickSwapCanTurnOffWhatWasTheLastProfile() async throws {
+        defer { app.remove() }
+        let rules = try await storeThreeRules()
+        var updates = 0
+        let subscription = model.objectWillChange.sink { updates += 1 }
+        #expect(choices(0).map(\.canChange) == [true, false])
+        model.toggle(try app.scene.name("Personal"), in: id(0))
+        #expect(choices(0).map(\.canChange) == [true, true] && updates > 0)
+        let last = model.toggle(app.work, in: id(0))
+        await last.value
+        subscription.cancel()
+        #expect(stored.rules == [try rule("a.example", "Personal"), rules[1], rules[2]])
+        #expect(choices(0).map(\.canChange) == [false, true])
     }
 
     @Test func profilesKeepTheOrderTheyWereSelectedInAndShowIt() async throws {
@@ -205,7 +325,8 @@ import Testing
     @Test func aProfileWithoutAnIconShowsTwoLettersOfItsName() throws {
         defer { app.remove() }
         let initials = try ["Work", "Client A", "a-b-c", "X"].map { name in
-            RuleProfileChoice(profile: try app.scene.name(name), isInstalled: true, row: RuleRow()).initials
+            RuleProfileChoice(profile: try app.scene.name(name), isInstalled: true, canChange: true,
+                              row: RuleRow()).initials
         }
         #expect(initials == ["Wo", "CA", "ab", "X"])
     }
@@ -247,16 +368,73 @@ import Testing
         let rules = try await storeThreeRules()
         let (removed, undoManager) = (id(1), UndoManager())
         model.type("d.example", in: removed)
-        undoManager.groupsByEvent = false
-        undoManager.beginUndoGrouping()
-        await model.removeRule(removed, undoManager: undoManager).value
-        undoManager.endUndoGrouping()
+        await inOneUndo(undoManager) { await model.removeRule(removed, undoManager: undoManager).value }
         #expect(stored.rules == [rules[0], rules[2]] && model.rows[removed] == nil)
         #expect(undoManager.undoActionName == "Remove Rule")
         undoManager.undo()
         await model.refresh()
         #expect(stored.rules == rules && id(1) == removed && model.rows[removed]?.typedSite == "d.example")
         #expect(model.rows[removed]?.problem == RuleRow.notSaved && model.rows.all.count == 4)
+    }
+
+    private func inOneUndo(_ undoManager: UndoManager, _ work: () async -> Void) async {
+        undoManager.groupsByEvent = false
+        undoManager.beginUndoGrouping()
+        await work()
+        undoManager.endUndoGrouping()
+    }
+
+    private func undoAndWait(_ undoManager: UndoManager) async {
+        undoManager.undo()
+        await inOneUndo(undoManager) { await model.refresh() }
+    }
+
+    @Test func anUndoWithoutTheRouterSaysWhyAndCanBeTriedAgain() async throws {
+        defer { app.remove() }
+        try app.makeAnotherBrowserTheDefault()
+        await model.setInstalled(true)
+        let rules = try await storeThreeRules()
+        let (removed, undoManager) = (id(1), UndoManager())
+        model.type("typed.example", in: removed)
+        await inOneUndo(undoManager) { await model.removeRule(removed, undoManager: undoManager).value }
+        await model.setInstalled(false)
+        #expect(!model.isInstalled)
+        await undoAndWait(undoManager)
+        #expect(model.rulesActivity.problem == LinksModel.routerIsMissing && stored.rules == [rules[0], rules[2]])
+        await model.setInstalled(true)
+        await undoAndWait(undoManager)
+        #expect(stored.rules == rules && model.rows[removed]?.typedSite == "typed.example")
+        #expect(model.rulesActivity.problem == nil)
+    }
+
+    @Test func anUndoThatCannotBeStoredSaysWhyAndCanBeTriedAgain() async throws {
+        defer { app.remove() }
+        await model.setInstalled(true)
+        let rules = try await storeThreeRules()
+        let (undoManager, added) = (UndoManager(), try rule("d.example", "Work"))
+        await inOneUndo(undoManager) { await model.removeRule(id(1), undoManager: undoManager).value }
+        try stored.setRules([rules[0], rules[2], added], replacing: [rules[0], rules[2]])
+        await undoAndWait(undoManager)
+        #expect(model.rulesActivity.problem?.hasPrefix("The rules file was changed in the meantime.") == true)
+        #expect(stored.rules == [rules[0], rules[2], added])
+        await undoAndWait(undoManager)
+        #expect(stored.rules == rules + [added] && model.rulesActivity.problem == nil)
+    }
+
+    @Test func twoUndosThatWereRefusedStillPutTheRulesBackInOrder() async throws {
+        defer { app.remove() }
+        await model.setInstalled(true)
+        let rules = try await storeThreeRules()
+        let undoManager = UndoManager()
+        await inOneUndo(undoManager) { await model.removeRule(id(0), undoManager: undoManager).value }
+        await inOneUndo(undoManager) { await model.removeRule(id(0), undoManager: undoManager).value }
+        #expect(app.longWork.begin("Updating Brave"))
+        undoManager.undo()
+        await undoAndWait(undoManager)
+        #expect(model.rulesActivity.problem == app.longWork.reasonToWait && stored.rules == [rules[2]])
+        app.longWork.end()
+        await undoAndWait(undoManager)
+        #expect(stored.rules == rules)
     }
 
     @Test func aRuleThatCouldNotBeRemovedStaysAndLeavesNothingToUndo() async throws {
@@ -291,11 +469,28 @@ import Testing
         #expect(stored.rules == [rules[2], rules[1], rules[0]] && id(3) == new)
         await model.moveRules(from: IndexSet(integer: 3), to: 0)?.value
         #expect(stored.rules == [rules[2], rules[1], rules[0]] && id(3) == new)
-        #expect(!model.canMoveRule(id(0), by: -1) && model.canMoveRule(id(0), by: 1))
-        #expect(!model.canMoveRule(id(2), by: 1) && !model.canMoveRule(new, by: -1))
         model.moveRule(id(0), by: 1)
         await model.moveRule(id(0), by: 1)?.value
-        #expect(stored.rules == [rules[1], rules[0], rules[2]] && model.activity.problem == nil)
+        #expect(stored.rules == [rules[1], rules[0], rules[2]] && model.rulesActivity.problem == nil)
+    }
+
+    @Test func theMoveChoicesFollowAddedAndMovedRules() async throws {
+        defer { app.remove() }
+        await model.setInstalled(true)
+        try stored.setRules([try rule("a.example", "Work")], replacing: [])
+        await model.refresh()
+        let (first, second) = (id(0), id(1))
+        #expect(model.rows.all.map(model.canMoveUp) == [false, false])
+        #expect(model.rows.all.map(model.canMoveDown) == [false, false])
+        model.type("b.example", in: second)
+        await model.toggle(app.work, in: second).value
+        #expect(model.rows.all.map(model.canMoveUp) == [false, true, false])
+        #expect(model.rows.all.map(model.canMoveDown) == [true, false, false])
+        await model.moveRule(first, by: 1)?.value
+        let moved = try #require(model.rows[first])
+        #expect(id(0) == second && model.canMoveUp(moved) && !model.canMoveDown(moved))
+        #expect(app.longWork.begin("Updating Brave"))
+        #expect(!model.canMoveUp(moved))
     }
 
     @Test func typedTextStaysWithItsOwnRowWhenIdenticalRulesMoveOrGo() async throws {
@@ -329,7 +524,7 @@ import Testing
         #expect(model.settings.rulesProblem?.hasPrefix("The rules cannot be changed or exported, because some lines in ") == true)
         model.type("b.example", in: id(0))
         await model.saveSite(in: id(0))?.value
-        #expect(model.activity.problem == model.settings.rulesProblem && app.scene.text(of: file) == text)
+        #expect(model.rulesActivity.problem == model.settings.rulesProblem && app.scene.text(of: file) == text)
         #expect(model.rows.all[0].typedSite == "b.example" && model.rows.all[0].problem == RuleRow.notSaved)
     }
 
@@ -341,7 +536,7 @@ import Testing
         model.type("d.example", in: kept)
         try stored.setRules([rules[1]], replacing: rules)
         await model.saveSite(in: kept)?.value
-        #expect(model.activity.problem?.hasPrefix("The rules file was changed in the meantime.") == true)
+        #expect(model.rulesActivity.problem?.hasPrefix("The rules file was changed in the meantime.") == true)
         #expect(stored.rules == [rules[1]] && model.settings.rules == [rules[1]])
         #expect(model.rows.all.map(\.id) == [kept, gone, new])
         #expect(model.rows.all.map(\.typedSite) == ["d.example", "typed.example", nil])
@@ -361,6 +556,9 @@ import Testing
         model.markUnsavedSite(in: id(1))
         #expect(model.rows.all.map(\.problem) == [RuleRow.notSaved, nil, nil, nil])
         #expect(model.rows.all[0].typedSite == "d.example" && stored.rules == rules)
+        model.type("e.example", in: id(3))
+        model.markUnsavedSite(in: id(3))
+        #expect(model.rows.all[3].problem == "A rule needs at least one profile.")
     }
 
     private func importRules(_ text: String) async throws {
@@ -449,11 +647,11 @@ import Testing
         #expect(app.longWork.begin("Updating Brave"))
         model.type("d.example", in: id(0))
         await model.saveSite(in: id(0))?.value
-        #expect(model.activity.problem == app.longWork.reasonToWait && stored.rules == rules)
+        #expect(model.rulesActivity.problem == app.longWork.reasonToWait && stored.rules == rules)
         #expect(model.rows.all[0].typedSite == "d.example" && model.rows.all[0].problem == RuleRow.notSaved)
         app.longWork.end()
         await model.saveSite(in: id(0))?.value
-        #expect(model.activity.problem == nil && model.rows.all[0].problem == nil)
+        #expect(model.rulesActivity.problem == nil && model.rows.all[0].problem == nil)
         #expect(stored.rules == [try rule("d.example", "Work"), rules[1], rules[2]])
     }
 }

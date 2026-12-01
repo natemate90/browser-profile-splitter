@@ -21,6 +21,7 @@ struct LinksView: View {
     var body: some View {
         VStack(spacing: 0) {
             ActivityMessagesView(activity: activity, notice: $model.notice)
+            ActivityMessagesView(activity: model.rulesActivity)
             Form {
                 router
                 Group {
@@ -143,7 +144,8 @@ struct LinksView: View {
     private var ruleList: some View {
         List {
             ForEach(model.rows.all) { row in
-                RuleRowView(row: row, choices: model.settings.choices(for: row), icons: profiles.icons, model: model)
+                RuleRowView(row: row, choices: model.choices(for: row), icons: profiles.icons,
+                            canMoveUp: model.canMoveUp(row), canMoveDown: model.canMoveDown(row), model: model)
                     .disabled(!model.canChangeRules)
                     .moveDisabled(!model.canChangeRules || !row.isStored)
             }

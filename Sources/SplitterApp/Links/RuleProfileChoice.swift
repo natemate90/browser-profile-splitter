@@ -11,10 +11,10 @@ struct RuleProfileChoice: Identifiable, Equatable {
     private let isOneOfSeveral: Bool
     private let ruleName: String
 
-    init(profile: ProfileName, isInstalled: Bool, row: RuleRow) {
+    init(profile: ProfileName, isInstalled: Bool, canChange: Bool, row: RuleRow) {
         self.profile = profile
         self.isInstalled = isInstalled
-        canChange = row.canToggle(profile)
+        self.canChange = canChange
         position = row.profiles.firstIndex(of: profile).map { $0 + 1 }
         isOneOfSeveral = row.profiles.count > 1
         ruleName = row.name

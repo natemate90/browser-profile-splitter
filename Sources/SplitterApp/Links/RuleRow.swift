@@ -49,27 +49,38 @@ struct RuleRow: Identifiable, Equatable {
     mutating func restore() {
         typedSite = nil
         problem = nil
+    }
+
+    mutating func clearChoices() {
         chosen = []
     }
 
     mutating func markUnsaved() {
         guard typedSite != nil, problem == nil else { return }
-        problem = RuleRow.notSaved
+        do {
+            _ = try SiteRule(site: SitePattern(site), profiles: profiles)
+            problem = RuleRow.notSaved
+        } catch {
+            problem = PlainText.sentence(error)
+        }
+    }
+
+    mutating func choose(_ profile: ProfileName) {
+        guard !isStored else { return }
+        chosen = profilesAfterToggling(profile)
+        problem = nil
     }
 
     mutating func save(typed: String?, toggling profile: ProfileName?) {
-        let wanted = profile.map(profilesAfterToggling) ?? profiles
         let site = typed ?? storedSite
-        if !isStored {
-            chosen = wanted
-            guard !site.isEmpty else { return }
-        }
+        guard isStored || !site.isEmpty else { return }
+        let wanted = isStored ? profile.map(profilesAfterToggling) ?? profiles : chosen
         do {
             rule = try SiteRule(site: SitePattern(site), profiles: wanted)
             if typedSite == typed { typedSite = nil }
             problem = nil
         } catch {
-            problem = PlainText.sentence(error)
+            if typedSite == typed { problem = PlainText.sentence(error) }
         }
     }
 

@@ -128,7 +128,7 @@ The app does not remove a router that is the default browser. Choose another def
 | Add a rule | Click in the empty row, type the site and click a profile. |
 | Change the profiles | Click a profile to turn it on or off. |
 | Change the site | Type in its field and press Return, or click in another field. |
-| Remove a rule | Click the minus button in its row. "Undo" in the Edit menu puts it back. There is no "Redo" for this. |
+| Remove a rule | Click the minus button in its row. "Undo" in the Edit menu puts it back. If that fails, the app says why, and you can use "Undo" again. There is no "Redo" for this. |
 | Move a rule | Drag it by the three lines. Or right-click the three lines and choose "Move Up" or "Move Down". VoiceOver has both as actions of the three lines. |
 
 Each change is saved at once. There is no "Save" button.
@@ -148,7 +148,7 @@ A site is saved when you press Return, leave its field or click a profile in its
 - Quitting or closing the window does not save a typed site by itself. What is not saved by then is lost, and the stored rule stays as it was.
 - Moving, removing, importing and exporting leave text you typed in other rows alone. An export holds only the stored rules.
 
-The rules are not changed or exported when their file holds a line that cannot be read, or when it changed after the app read it. The list then shows what is stored. What you typed stays in its row. If that rule is gone, the text moves to a new row below the rules. See [Rules](link-router.md#rules).
+The rules are not changed or exported when their file holds a line that cannot be read, or when it changed after the app read it. The list then shows what is stored. Changes you made before the list was read again are not made. The app says why. What you typed stays in its row. Profiles you clicked earlier in a new row stay selected. If that rule is gone, the text moves to a new row below the rules. See [Rules](link-router.md#rules).
 
 ## Updates
 

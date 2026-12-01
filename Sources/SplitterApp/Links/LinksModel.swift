@@ -10,34 +10,46 @@ final class LinksModel: ObservableObject {
         var ruleProfiles: [ProfileName] = []
         var rules: [SiteRule] = []
         var rulesProblem: String?
+    }
 
-        func choices(for row: RuleRow) -> [RuleProfileChoice] {
-            let missing = row.profiles.filter { !ruleProfiles.contains($0) }
-            return ruleProfiles.map { RuleProfileChoice(profile: $0, isInstalled: true, row: row) }
-                + missing.map { RuleProfileChoice(profile: $0, isInstalled: false, row: row) }
-        }
+    private struct RulesVersion {
+        var number = 0
+        var reason = ""
+    }
+
+    private struct RemovedRule {
+        let row: RuleRow
+        let position: Int
     }
 
     static let storing = "Storing the link settings"
+    static let rulesChangedOutside = "The rules were changed outside the app, so one or more of your changes were not "
+        + "made. Look at the list again, then try again."
+    static let routerIsMissing = "The link router is not installed. Install it first, then try again."
     static let stepsAfterInstalling = "The link router is installed. Click \"Make Default…\" and confirm the question "
         + "macOS asks. At the first link, macOS asks once if the router may control Brave Browser. Allow it."
 
     @Published private(set) var state: RouterState?
     @Published private(set) var settings = Settings()
     @Published private(set) var rows = RuleRows()
+    @Published private var waitingEdits = 0
     @Published var selectedInOrder: String?
     @Published var isAskingWhetherAnotherBrowserIsTheDefault = false
     @Published var notice: String?
 
     let activity: Activity
+    let rulesActivity: Activity
     private let services: Services
     private let longWork: LongWork
     private var lastInTurn: Task<Void, Never>?
+    private var rulesVersion = RulesVersion()
+    private var removedRules: [RemovedRule] = []
 
     init(services: Services, longWork: LongWork) {
         self.services = services
         self.longWork = longWork
         activity = Activity(longWork: longWork)
+        rulesActivity = Activity(longWork: longWork)
     }
 
     var isInstalled: Bool { state?.isInstalled ?? false }
@@ -138,8 +150,18 @@ final class LinksModel: ObservableObject {
         rows.change(id) { $0.type(site) }
     }
 
-    func restoreSite(in id: RuleRow.ID) {
+    func choices(for row: RuleRow) -> [RuleProfileChoice] {
+        let missing = row.profiles.filter { !settings.ruleProfiles.contains($0) }
+        return (settings.ruleProfiles + missing).map { profile in
+            RuleProfileChoice(profile: profile, isInstalled: !missing.contains(profile),
+                              canChange: waitingEdits > 0 || row.canToggle(profile), row: row)
+        }
+    }
+
+    @discardableResult
+    func restoreSite(in id: RuleRow.ID) -> Task<Void, Never> {
         rows.change(id) { $0.restore() }
+        return inTurn { self.rows.change(id) { $0.clearChoices() } }
     }
 
     func markUnsavedSite(in id: RuleRow.ID) {
@@ -160,12 +182,16 @@ final class LinksModel: ObservableObject {
 
     @discardableResult
     func removeRule(_ id: RuleRow.ID, undoManager: UndoManager? = nil) -> Task<Void, Never> {
-        inTurn {
-            guard let position = self.rows.index(of: id) else { return }
-            var removed = self.rows.all[position]
-            removed.markUnsaved()
-            guard await self.storeRules({ $0.remove(id) }), removed.isStored else { return }
-            self.registerUndo(of: removed, at: position, with: undoManager)
+        edit(id) { [weak undoManager] in
+            guard let position = self.rows.index(of: id) else { return true }
+            var row = self.rows.all[position]
+            row.markUnsaved()
+            guard await self.storeRules({ $0.remove(id) }) else { return false }
+            if row.isStored {
+                self.removedRules.append(RemovedRule(row: row, position: position))
+                self.registerUndo(with: undoManager)
+            }
+            return true
         }
     }
 
@@ -173,18 +199,23 @@ final class LinksModel: ObservableObject {
     func moveRules(from offsets: IndexSet, to destination: Int) -> Task<Void, Never>? {
         let shown = rows.all
         guard let first = offsets.first, shown.indices.contains(first) else { return nil }
+        let id = shown[first].id
         let next = shown.indices.contains(destination) ? shown[destination].id : nil
-        return inTurn { await self.storeRules { $0.move(shown[first].id, before: next) } }
+        return edit(id) { await self.storeRules { $0.move(id, before: next) } }
     }
 
-    func canMoveRule(_ id: RuleRow.ID, by step: Int) -> Bool {
-        canChangeRules && rows.canMove(id, by: step)
+    func canMoveUp(_ row: RuleRow) -> Bool {
+        canChangeRules && rows.canMoveUp(row)
+    }
+
+    func canMoveDown(_ row: RuleRow) -> Bool {
+        canChangeRules && rows.canMoveDown(row)
     }
 
     @discardableResult
     func moveRule(_ id: RuleRow.ID, by step: Int) -> Task<Void, Never>? {
         guard canChangeRules else { return nil }
-        return inTurn { await self.storeRules { $0.move(id, by: step) } }
+        return edit(id) { await self.storeRules { $0.move(id, by: step) } }
     }
 
     func importRules(from chosen: Result<URL, Error>) async {
@@ -236,10 +267,14 @@ final class LinksModel: ObservableObject {
     private func add(from file: URL) async {
         let (services, shown) = (services, settings.rules)
         notice = nil
-        let outcome = await activity.run("Importing the rules") { messages, _ in
-            try services.router(messages).settings.addRules(fromCSV: file, to: shown)
+        let done = await activity.run("Importing the rules") { messages, _ in
+            let settings = services.router(messages).settings
+            return (outcome: try settings.addRules(fromCSV: file, to: shown), stored: settings.rules)
         }
-        if let outcome { notice = LinksModel.text(of: outcome) }
+        if let done {
+            notice = LinksModel.text(of: done.outcome)
+            show(done.stored, expecting: shown + done.stored.suffix(done.outcome.added))
+        }
         await read()
     }
 
@@ -266,27 +301,68 @@ final class LinksModel: ObservableObject {
 
     private func save(_ id: RuleRow.ID, toggling profile: ProfileName?) -> Task<Void, Never> {
         let typed = rows[id]?.typedSite
-        return inTurn {
-            let isStored = await self.storeRules { rows in
+        return edit(id) {
+            if let profile { self.rows.change(id) { $0.choose(profile) } }
+            return await self.storeRules { rows in
                 rows.change(id) { $0.save(typed: typed, toggling: profile) }
             }
-            if !isStored { self.markUnsavedSite(in: id) }
         }
     }
 
-    private func registerUndo(of removed: RuleRow, at position: Int, with undoManager: UndoManager?) {
-        undoManager?.registerUndo(withTarget: self) { model in
-            MainActor.assumeIsolated { model.putBack(removed, at: position) }
+    private func registerUndo(with undoManager: UndoManager?) {
+        guard let undoManager else { return }
+        undoManager.registerUndo(withTarget: undoManager) { [weak self] undoManager in
+            MainActor.assumeIsolated { self?.putBackTheLastRemovedRule(with: undoManager) }
         }
-        undoManager?.setActionName("Remove Rule")
+        undoManager.setActionName("Remove Rule")
     }
 
-    private func putBack(_ row: RuleRow, at position: Int) {
-        guard canChangeRules else { return }
-        inTurn { await self.storeRules { $0.putBack(row, at: position) } }
+    private func putBackTheLastRemovedRule(with undoManager: UndoManager) {
+        let tryAgainLater = { [weak undoManager] in self.registerUndo(with: undoManager) }
+        edit(ifNotMade: tryAgainLater) {
+            guard let removed = self.removedRules.last else { return true }
+            guard self.isInstalled else {
+                self.rulesActivity.refuse(LinksModel.routerIsMissing)
+                return false
+            }
+            guard await self.storeRules({ $0.putBack(removed.row, at: removed.position) }) else { return false }
+            self.removedRules.removeLast()
+            return true
+        }
     }
 
     @discardableResult
+    private func edit(_ id: RuleRow.ID? = nil, ifNotMade: @escaping @MainActor () -> Void = {},
+                      _ work: @escaping @MainActor () async -> Bool) -> Task<Void, Never> {
+        let version = rulesVersion.number
+        waitingEdits += 1
+        return inTurn {
+            if await !self.make(work, for: version) {
+                if let id { self.markUnsavedSite(in: id) }
+                ifNotMade()
+            }
+            self.waitingEdits -= 1
+        }
+    }
+
+    private func make(_ work: @MainActor () async -> Bool, for version: Int) async -> Bool {
+        guard version == rulesVersion.number else {
+            rulesActivity.refuse(rulesVersion.reason)
+            return false
+        }
+        return await work()
+    }
+
+    private func startNewVersion(because reason: String) {
+        rulesVersion = RulesVersion(number: rulesVersion.number + 1, reason: reason)
+    }
+
+    private func show(_ stored: [SiteRule], expecting expected: [SiteRule]) {
+        if stored != expected { startNewVersion(because: LinksModel.rulesChangedOutside) }
+        settings.rules = stored
+        rows.show(stored)
+    }
+
     private func storeRules(_ change: (inout RuleRows) -> Void) async -> Bool {
         var changed = rows
         change(&changed)
@@ -295,18 +371,19 @@ final class LinksModel: ObservableObject {
             rows = changed
             return true
         }
-        let stored = await activity.run(LinksModel.storing) { messages, _ in
+        let stored = await rulesActivity.run(LinksModel.storing) { messages, _ in
             let settings = services.router(messages).settings
             try settings.setRules(rules, replacing: shown)
             return settings.rules
         }
         guard let stored else {
+            let reason = rulesActivity.problem ?? LinksModel.rulesChangedOutside
             await read()
+            startNewVersion(because: reason)
             return false
         }
         change(&rows)
-        settings.rules = stored
-        rows.show(stored)
+        show(stored, expecting: rules)
         return true
     }
 
@@ -331,8 +408,9 @@ final class LinksModel: ObservableObject {
                                         ruleProfiles: router.places.installedProfiles))
         }
         if let found {
+            let expected = settings.rules
             (state, settings) = found
-            rows.show(settings.rules)
+            show(settings.rules, expecting: expected)
         }
         if isDefaultBrowser, notice?.hasPrefix(LinksModel.stepsAfterInstalling) == true { notice = nil }
     }

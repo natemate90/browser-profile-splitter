@@ -11,6 +11,7 @@ final class AppScene {
     let longWork = LongWork()
     var updates: ((@escaping MessageSink) -> UpdateService)?
     var beforeProfiles: () -> Void = {}
+    var beforeRouter: () -> Void = {}
     var sites: ((StopRequest) -> SiteFetcher)?
     var newerAppVersion: () throws -> String? = { nil }
     let settings: UserDefaults
@@ -30,7 +31,7 @@ final class AppScene {
     var otherBrowser: URL { scene.otherBrowser }
 
     var services: Services {
-        let (scene, beforeProfiles, sites) = (scene, beforeProfiles, sites)
+        let (scene, beforeProfiles, beforeRouter, sites) = (scene, beforeProfiles, beforeRouter, sites)
         let mac = { () -> Mac in
             var mac = scene.mac
             if let sites { mac.sites = sites }
@@ -42,7 +43,10 @@ final class AppScene {
                 beforeProfiles()
                 return Profiles(mac: mac(), output: Output(sendingTo: messages))
             },
-            router: { RouterSetup(mac: mac(), output: Output(sendingTo: $0)) },
+            router: { messages in
+                beforeRouter()
+                return RouterSetup(mac: mac(), output: Output(sendingTo: messages))
+            },
             updates: updates ?? { Updates(mac: mac(), output: Output(sendingTo: $0)) },
             uninstall: { Uninstall(mac: mac(), output: Output(sendingTo: $0)) },
             installedParts: { InstalledParts(mac: mac(), output: Output(sendingTo: $0)) },

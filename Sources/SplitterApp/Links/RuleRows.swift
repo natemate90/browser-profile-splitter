@@ -14,10 +14,12 @@ struct RuleRows: Equatable {
         all.firstIndex { $0.id == id }
     }
 
-    func canMove(_ id: RuleRow.ID, by step: Int) -> Bool {
-        guard let index = index(of: id) else { return false }
-        let places = 0..<storedCount
-        return places.contains(index) && places.contains(index + step)
+    func canMoveUp(_ row: RuleRow) -> Bool {
+        row.isStored && row.id != all.first?.id
+    }
+
+    func canMoveDown(_ row: RuleRow) -> Bool {
+        row.isStored && row.id != all.last(where: \.isStored)?.id
     }
 
     mutating func change(_ id: RuleRow.ID, _ change: (inout RuleRow) -> Void) {
@@ -46,7 +48,8 @@ struct RuleRows: Equatable {
     }
 
     mutating func move(_ id: RuleRow.ID, by step: Int) {
-        guard canMove(id, by: step), let index = index(of: id) else { return }
+        let places = 0..<storedCount
+        guard let index = index(of: id), places.contains(index), places.contains(index + step) else { return }
         all.swapAt(index, index + step)
     }
 
@@ -58,7 +61,7 @@ struct RuleRows: Equatable {
         all = shown + all.filter { !kept.contains($0.id) }.compactMap(\.withoutItsRule)
     }
 
-    private var storedCount: Int { all.firstIndex { !$0.isStored } ?? all.count }
+    private var storedCount: Int { all.lastIndex(where: \.isStored).map { $0 + 1 } ?? 0 }
 
     private static func wording(of rule: SiteRule?) -> [String] {
         guard let rule else { return [] }

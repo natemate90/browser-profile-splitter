@@ -4,6 +4,8 @@ struct RuleRowView: View {
     let row: RuleRow
     let choices: [RuleProfileChoice]
     let icons: [ProfileItem.ID: NSImage]
+    let canMoveUp: Bool
+    let canMoveDown: Bool
     let model: LinksModel
     @FocusState private var isEditing: Bool
     @Environment(\.undoManager) private var undoManager
@@ -22,9 +24,9 @@ struct RuleRowView: View {
         .padding(.vertical, RuleLayout.spacing / 2)
         .contextMenu {
             Button("Move Up") { model.moveRule(row.id, by: -1) }
-                .disabled(!model.canMoveRule(row.id, by: -1))
+                .disabled(!canMoveUp)
             Button("Move Down") { model.moveRule(row.id, by: 1) }
-                .disabled(!model.canMoveRule(row.id, by: 1))
+                .disabled(!canMoveDown)
         }
         .onDisappear { model.markUnsavedSite(in: row.id) }
     }
