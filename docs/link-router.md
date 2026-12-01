@@ -6,7 +6,7 @@
 
 ## Install
 
-In [the app](app.md#links), open Links and turn on "Open links with Brave Link Router". Then click "Make Default…".
+In [the app](app.md#links), open Links and turn on "Install Brave Link Router". Then click "Make Default…".
 
 With `psplit`:
 

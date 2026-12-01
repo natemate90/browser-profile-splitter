@@ -109,7 +109,7 @@ When something on the disk changed since the list was made, nothing is removed. 
 
 | Control | What it does |
 | --- | --- |
-| "Open links with Brave Link Router" | Installs the router in `~/Applications`, or removes it. |
+| "Install Brave Link Router" | Installs the router in `~/Applications`, or removes it. |
 | "Make Default…" | Asks macOS to make the router the default browser. macOS shows its own question. |
 | "Time to choose a profile" | How long the switcher waits, from 0 to 5 seconds. "Off" hides the switcher. |
 | "Profile to start when none was used before" | The profile the router starts when no Brave runs. |

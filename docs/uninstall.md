@@ -68,7 +68,7 @@ The regular Brave and its data are never touched.
 
 ## Remove single parts
 
-- The link router: turn off "Open links with Brave Link Router" in the app, or run `psplit router off`. The `router` folder with your settings stays.
+- The link router: turn off "Install Brave Link Router" in the app, or run `psplit router off`. The `router` folder with your settings stays.
 - The daily check: turn off "Check for a new Brave every day" in the app, or run `psplit autoupdate off`. The master and `update.log` stay.
 
 See [Link router and switcher](link-router.md#install) and [The daily check](updates.md#the-daily-check).

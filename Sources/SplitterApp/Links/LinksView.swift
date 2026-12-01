@@ -43,9 +43,14 @@ struct LinksView: View {
 
     private var router: some View {
         Section {
-            Toggle("Open links with Brave Link Router", isOn: isInstalled)
-                .disabled(longWork.isRunning)
-                .help(longWork.reasonToWait ?? "")
+            Toggle(isOn: isInstalled) {
+                Text("Install Brave Link Router")
+                Text("This small app opens the links you click in your Brave profiles. It only does this once it is "
+                    + "your default browser. To remove it, first choose another default browser, then turn this off. "
+                    + "Your link settings and rules are kept.")
+            }
+            .disabled(longWork.isRunning)
+            .help(longWork.reasonToWait ?? "")
             LabeledContent("Router", value: model.statusText)
             HStack {
                 Text("Default browser")
@@ -57,9 +62,6 @@ struct LinksView: View {
                 .disabled(!model.isInstalled || model.isDefaultBrowser || longWork.isRunning)
                 .help("Asks macOS to open links with Brave Link Router")
             }
-        } footer: {
-            Text("The router is a small app without a window. As the default browser, it passes each clicked link to "
-                + "the Brave profile you used last.")
         }
     }
 
