@@ -6,6 +6,7 @@ enum Chrome {
     static let appFileName = "Google Chrome.app"
     static let versionKey = "KSVersion"
     static let withoutUpdaterSchedule = "--disable-updater-scheduler"
+    static let withoutFirstRun = "--no-first-run"
     static let updaterToolPlace = "Library/Google/GoogleSoftwareUpdate/GoogleSoftwareUpdate.bundle/Contents/Helpers/ksadmin"
 
     static let developerIDApp = SigningRequirement.developerID(identifier: bundleIdentifier, team: teamIdentifier,

@@ -88,13 +88,13 @@ import Testing
         #expect(!scene.exists(scene.locations.appCopy(of: work, browser: .brave)))
     }
 
-    @Test func aChromeProfileStartsWithItsOwnDataAndWithoutGooglesUpdateSchedule() throws {
+    @Test func aChromeProfileStartsWithItsOwnDataWithoutGooglesUpdateScheduleOrWelcome() throws {
         defer { scene.remove() }
         _ = try addChromeProfile()
         #expect(try launch().isEmpty)
         let start = try #require(scene.apps.starts.last)
         #expect(start.app == copy)
-        #expect(start.arguments == ["--user-data-dir=\(scene.locations.data(of: work).path)", "--disable-updater-scheduler"])
+        #expect(start.arguments == ["--user-data-dir=\(scene.locations.data(of: work).path)", "--disable-updater-scheduler", "--no-first-run"])
     }
 
     @Test func everyStartPointsGooglesUpdaterBackAndSaysSoOnceADayWhenItCannot() throws {

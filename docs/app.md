@@ -102,10 +102,11 @@ The Delete key alone also starts "Remove…" for the selected profile.
 - The app never downloads Chrome. Google's own updater keeps the Chrome in `/Applications` up to date.
 - A profile takes a newer Chrome from `/Applications` at its next start.
 - Each copy starts with `--disable-updater-scheduler`, so it does not take over Google's updater.
+- Each copy starts with `--no-first-run`, so Chrome shows no welcome dialog.
 - Chrome profiles have no link rules yet. The link router and the switcher leave them out.
 - Each profile name is used by one browser only.
 
-Seen on a test Mac with Chrome 158: the copy kept Google's signature with its own icon, and showed that icon in the Dock. Google's updater still updated the Chrome in `/Applications`. At its first start, Chrome showed its welcome dialog, with "Make Google Chrome the default browser" ticked. Untick it if the router or another browser should stay the default. See [Updates of Chrome](updates.md#updates-of-chrome).
+Seen on a test Mac with Chrome 158: the copy kept Google's signature with its own icon, and showed that icon in the Dock. Google's updater still updated the Chrome in `/Applications`. See [Updates of Chrome](updates.md#updates-of-chrome).
 
 ### Removing and profile data
 

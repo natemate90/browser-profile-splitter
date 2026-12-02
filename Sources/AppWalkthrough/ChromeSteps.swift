@@ -38,6 +38,7 @@ extension Walkthrough {
         let copy = try need("the running Chrome copy", seconds: 60) { Machine.running(at: ChromePlace.appCopy) }
         let arguments = Machine.run("/bin/ps", ["-o", "args=", "-p", "\(copy.processIdentifier)"])
         try require(arguments.contains("--disable-updater-scheduler"), "the copy started without --disable-updater-scheduler")
+        try require(arguments.contains("--no-first-run"), "the copy started without --no-first-run")
         pause(ChromePlace.secondsForTheUpdaterToSaveItsPrefs)
         let updated = ChromePlace.appGooglesUpdaterUpdates()
         try require(updated == ChromePlace.installedChrome.path, "Google's updater now updates \(updated ?? "nothing")")
@@ -48,7 +49,7 @@ extension Walkthrough {
         _ = try need("the Close button", seconds: 60) { button("Close") }
         try require(!Place.exists(ChromePlace.launcher) && !Place.exists(ChromePlace.appCopy), "launcher or app copy is still there")
         try closeSheetAfterRemoval()
-        return "Chrome was chosen, the copy ran with --disable-updater-scheduler, Google's updater still updates "
+        return "Chrome was chosen, the copy ran with --disable-updater-scheduler and --no-first-run, Google's updater still updates "
             + "\(ChromePlace.installedChrome.path), and Remove took launcher and app copy"
     }
 }
