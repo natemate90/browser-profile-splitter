@@ -16,6 +16,7 @@ On one Mac with Apple Silicon and macOS 26.6. Where it says so, on a test Mac wi
 - On a test Mac: rules added, changed, dragged and removed in the Links pane. Escape brought a site back, and Undo brought a removed rule back.
 - On a test Mac: rules exported to a CSV file and imported again. A file with a bad row changed nothing.
 - On a test Mac: clicked links that followed a rule, with one profile and with several. One waited for an open switcher, and the next switcher took its key press.
+- On a test Mac with Chrome 158: a Chrome profile added with `psplit` and through the app, opened and removed. The copy kept Google's signature with its own icon, in the Dock too. Google's updater stayed on `/Applications`, and `psplit update` pointed it back after it was moved by hand.
 
 ## Seen to fail
 
@@ -31,6 +32,8 @@ A new profile copied from an existing profile folder could not read the browser'
 - Keyboard focus between switchers while a profile is still opening a link.
 - The first open of a downloaded disk image.
 - A real new Brave version passing through the updater to the profiles.
+- A real new Chrome version in `/Applications` passing to a Chrome profile.
+- Opening `chrome://settings/help` in a Chrome copy, and the daily check pointing Google's updater back after that.
 - Any macOS version other than 26.6, and any Intel Mac.
 
 ## Build
@@ -52,7 +55,7 @@ You need Apple's command line tools. The `Makefile` is the only build entry.
 make test
 ```
 
-The 913 tests are in `Tests/`. CI runs them for every pull request. Earlier versions of them passed on a Mac with only the command line tools installed.
+The 928 tests are in `Tests/`. CI runs them for every pull request. Earlier versions of them passed on a Mac with only the command line tools installed.
 
 - They use fake folders and fake tools, with no network.
 - They prove the logic. They do not prove real downloads or real removals.
@@ -67,9 +70,9 @@ The 913 tests are in `Tests/`. CI runs them for every pull request. Earlier vers
 | --- | --- | --- |
 | CI, `.github/workflows/ci.yml` | GitHub, on every push and pull request | `make test` passes and `make dmg` builds on a clean Apple Silicon Mac. The disk image and its checksum are kept as a workflow artifact. |
 | `make lint` | Anywhere the tests run | The rules in [AGENTS.md](../AGENTS.md) hold: no comments, no shell, no environment switches, nothing private, no `.sh` files, and every link and anchor in the README and `docs/` leads somewhere. |
-| `make walkthrough` | A throwaway test Mac only | The installed app can be driven through its window: the update bar, new profile, remove, reuse kept data, delete data, Updates and Links. In Links it adds, changes, drags and removes rules, uses Undo, and exports and imports them. It also opens a link that follows a rule. It checks the files on disk after most steps. |
+| `make walkthrough` | A throwaway test Mac only | The installed app can be driven through its window: the update bar, new profile, remove, reuse kept data, delete data, a Chrome profile, Updates and Links. In Links it adds, changes, drags and removes rules, uses Undo, and exports and imports them. It also opens a link that follows a rule. It checks the files on disk after most steps. |
 
-`make walkthrough` adds and removes a profile named "Walkthrough Test" and turns the daily check off and on. It adds rules for `walkthrough.example`, and a folder named "Walkthrough Test CSV" in the home folder. At the end it removes that folder and puts back the link settings, the last click and the last used profile. The router log keeps its entry for the test link. It refuses to run when one of those files cannot be read. It refuses to run unless the file `~/.walkthrough-allowed` exists. Create that file by hand on the test Mac, never on a Mac you use. The process that runs it needs the Accessibility permission. It prints PASS or FAIL for each step and exits with an error if one failed.
+`make walkthrough` adds and removes a profile named "Walkthrough Test" and turns the daily check off and on. When Google Chrome is in `/Applications`, it also adds a Chrome profile named "Walkthrough Chrome". It checks that the copy runs with `--disable-updater-scheduler` and that Google's updater still updates `/Applications/Google Chrome.app`. Then it removes that profile and its data. It adds rules for `walkthrough.example`, and a folder named "Walkthrough Test CSV" in the home folder. At the end it removes that folder and puts back the link settings, the last click and the last used profile. The router log keeps its entry for the test link. It refuses to run when one of those files cannot be read. It refuses to run unless the file `~/.walkthrough-allowed` exists. Create that file by hand on the test Mac, never on a Mac you use. The process that runs it needs the Accessibility permission. It prints PASS or FAIL for each step and exits with an error if one failed.
 
 It needs the link router and two other profiles. Quit the app before you start it. Do not use the Mac while it runs: it moves the pointer and types. The update bar is only checked when an installed part differs. The walkthrough does not prove a switcher with several profiles.
 

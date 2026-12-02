@@ -67,7 +67,7 @@ import Testing
     }
 
     @Test func aProfileWithoutAReadableVersionSaysSo() {
-        let summary = ProfileSummary(name: app.work, braveVersion: nil, isRunning: false, missingParts: [])
+        let summary = ProfileSummary(name: app.work, browser: .brave, appVersion: nil, isRunning: false, missingParts: [])
         #expect(ProfileItem(summary: summary).detail == "Brave version unknown")
         app.remove()
     }
@@ -107,7 +107,7 @@ import Testing
         model.startChangingIcon(of: selected)
         model.startRemoving(selected)
         model.startAdding()
-        #expect(model.iconEdit?.profile == app.work && model.removal?.subject == .profile(app.work))
+        #expect(model.iconEdit?.profile == app.work && model.removal?.subject == .profile(app.work, .brave))
         #expect(model.newProfile != nil)
     }
 
@@ -126,7 +126,7 @@ import Testing
 
     @Test func theNoticeAfterAddingNamesWhatWentWrong() throws {
         defer { app.remove() }
-        let troubled = AddedProfile(name: app.work, launcher: app.locations.launcher(of: app.work),
+        let troubled = AddedProfile(name: app.work, browser: .brave, launcher: app.locations.launcher(of: app.work),
                                     dataFolder: app.locations.data(of: app.work), label: IconLabel(startOf: app.work),
                                     reasonTheIconWasNotMade: "the picture was refused.", wasOpened: false)
         #expect(ProfilesModel.notice(after: troubled, usingKeptData: true)

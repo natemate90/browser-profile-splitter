@@ -14,7 +14,7 @@ struct ProfilesView: View {
                 ContentUnavailableView {
                     Label("No Profiles", systemImage: "person.2")
                 } description: {
-                    Text("Add a profile to get Brave as an app of its own.")
+                    Text("Add a profile to get Brave or Chrome as an app of its own.")
                 } actions: {
                     Button("New Profile…", action: model.startAdding)
                 }

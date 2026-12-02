@@ -22,6 +22,9 @@ Launchers and the link router are in `~/Applications`. Everything else is in `~/
 | Message | What to do |
 | --- | --- |
 | `Stopped: no Brave app passed its signature check. ...` | Fetch Brave: "Update Now" in the app, or `psplit update`. |
+| `Stopped: no Chrome app passed its signature check. ...` | Install Google Chrome in `/Applications`, from Google. |
+| `Google's updater was left as it is: ...` in a log | Chrome or Google's `ksadmin` is missing or not signed by Google. Open the regular Chrome once, so that Google's updater installs itself. |
+| "Chrome" is missing from "New Profile…" | Google Chrome is not in `/Applications`, or it is not signed by Google. |
 | `Stopped: a profile named "..." already exists: ...` | That profile is set up already. Remove it first, or choose another name. |
 | `Stopped: see the list above. Nothing was changed.` | The removal found a reason to stop. Read the lines under "This stops the run:". |
 | `Another update run is in progress. Nothing was done.` | Wait. If it stays for hours, restart the Mac. |
@@ -38,6 +41,8 @@ Launchers and the link router are in `~/Applications`. Everything else is in `~/
 - **Router skips the launcher.** A profile started by the router is not brought up to date first.
 - **Nine numbers.** The switcher numbers nine profiles. A tenth is not listed, unless you used it last.
 - **Leftover copies.** macOS may refuse to delete an old copy. The log names it in `previous.noindex`.
+- **No link rules for Chrome.** The link router and the switcher only know Brave profiles.
+- **Kept data and the browser.** "Use the data that is still there" does not know which browser made that data. Choose the same browser as before.
 
 ## FAQ
 

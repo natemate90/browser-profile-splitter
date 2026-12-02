@@ -16,6 +16,9 @@ guard AXIsProcessTrusted() else {
 guard !Place.exists(Place.launcher), !Place.exists(Place.data) else {
     refuse("a profile named \(Place.profile) already exists here.")
 }
+guard !Place.exists(ChromePlace.launcher), !Place.exists(ChromePlace.data) else {
+    refuse("a profile named \(ChromePlace.profile) already exists here.")
+}
 guard !Place.exists(Place.csvFolder), !TestRule.stored().contains(where: { $0.contains(TestRule.domain) }) else {
     refuse("the folder \(Place.csvFolder.lastPathComponent) or a rule for \(TestRule.domain) already exists here.")
 }
@@ -42,17 +45,18 @@ if walkthrough.failures == 0 {
     walkthrough.step("g. Links: rules as a CSV file", walkthrough.rulesAreExportedAndImported)
     walkthrough.step("h. a link follows its rule", walkthrough.linkFollowsItsRule)
     walkthrough.step("i. the data goes only after typing delete", walkthrough.dataIsDeletedAfterTheWord)
-    walkthrough.step("j. Updates: Check Now and the daily check", walkthrough.updatesPaneWorks)
-    walkthrough.step("k. Links: time and order", walkthrough.linksPaneWorks)
+    walkthrough.step("j. Chrome: a profile is added, opened and removed", walkthrough.chromeProfileIsAddedOpenedAndRemoved)
+    walkthrough.step("k. Updates: Check Now and the daily check", walkthrough.updatesPaneWorks)
+    walkthrough.step("l. Links: time and order", walkthrough.linksPaneWorks)
 }
 
 if walkthrough.layoutProblems.isEmpty {
-    walkthrough.report(passed: true, "l. layout", "the sidebar was on screen in a sane frame after each of \(walkthrough.layoutChecks) steps")
+    walkthrough.report(passed: true, "m. layout", "the sidebar was on screen in a sane frame after each of \(walkthrough.layoutChecks) steps")
 } else {
-    walkthrough.layoutProblems.forEach { walkthrough.report(passed: false, "l. layout", $0) }
+    walkthrough.layoutProblems.forEach { walkthrough.report(passed: false, "m. layout", $0) }
 }
 
-walkthrough.step("m. the machine is left as it was found", walkthrough.leaveTheMachineAsFound)
+walkthrough.step("n. the machine is left as it was found", walkthrough.leaveTheMachineAsFound)
 if walkthrough.startedTheApp { walkthrough.app?.terminate() }
 
 print(walkthrough.failures == 0 ? "All steps passed." : "\(walkthrough.failures) step(s) failed.")

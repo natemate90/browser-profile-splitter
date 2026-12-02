@@ -402,7 +402,7 @@ final class LinksModel: ObservableObject {
         let services = services
         let found = await activity.read { () -> (RouterState, Settings) in
             let router = services.router { _ in }
-            let profiles = try services.profiles { _ in }.list().filter(\.isComplete).map(\.name)
+            let profiles = try services.profiles { _ in }.list().filter { $0.isComplete && $0.browser == .brave }.map(\.name)
             return (try router.state(comparedWith: services.shipped.linkRouter),
                     LinksModel.settings(stored: router.settings, profiles: profiles,
                                         ruleProfiles: router.places.installedProfiles))

@@ -30,10 +30,10 @@ import Testing
         defer { scene.remove() }
         #expect(try profiles.list().isEmpty)
         let added = try profiles.add(NewProfile(name: work, colour: blue), launcher: scene.launcherProgram)
-        #expect(added.launcher == profiles.launcher(of: work) && added.dataFolder == profiles.dataFolder(of: work))
+        #expect(added.launcher == profiles.launcher(of: work, browser: .brave) && added.dataFolder == profiles.dataFolder(of: work))
         #expect(added.label.text == "Work" && added.reasonTheIconWasNotMade == nil && added.wasOpened)
         #expect(try profiles.list() == [ProfileSummary(
-            name: work, braveVersion: ProfileScene.masterVersion, isRunning: false, missingParts: [], colour: blue,
+            name: work, browser: .brave, appVersion: ProfileScene.masterVersion, isRunning: false, missingParts: [], colour: blue,
             label: IconLabel("Work"), icon: scene.locations.icon(of: work), hasLogo: false)])
         try profiles.changeIcon(IconRequest(name: work, colour: IconColour("#22AA44"), label: IconLabel("Lab")),
                                 launcher: scene.launcherProgram)
@@ -43,7 +43,7 @@ import Testing
         #expect(plan.reasonsThatStopIt.isEmpty && plan.leftAlone.isEmpty && !plan.hasNothingToRemove)
         let removed = try profiles.remove(plan, confirmation: nil).removed
         #expect(removed.count == 5 && removed.allSatisfy { !$0.outcome.isProblem })
-        #expect(try profiles.list() == [ProfileSummary(name: work, braveVersion: nil, isRunning: false,
+        #expect(try profiles.list() == [ProfileSummary(name: work, browser: .brave, appVersion: nil, isRunning: false,
                                                        missingParts: [.launcher, .appCopy])])
         #expect(Files.isFolderNotLink(added.dataFolder))
     }
@@ -64,7 +64,7 @@ import Testing
         scene.apps.running = [scene.locations.appCopy(of: work)]
         #expect(try profiles.list().first?.isRunning == true)
         let plan = try profiles.removalPlan(for: work, deletingData: false)
-        #expect(plan.reasonsThatStopIt == [.profileIsRunning(work)])
+        #expect(plan.reasonsThatStopIt == [.profileIsRunning(work, .brave)])
         #expect(plan.reasonsThatStopIt.map(\.sentence) == ["Brave Work is running. Quit it first."])
         #expect(!scene.exists(scene.locations.launcherLog))
     }

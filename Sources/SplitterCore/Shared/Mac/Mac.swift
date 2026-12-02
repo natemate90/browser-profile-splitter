@@ -26,7 +26,12 @@ struct Mac {
 
     var ordinaryUser: OrdinaryUser { OrdinaryUser(userID: userID, home: locations.home) }
     var ownFolders: OwnFolders { OwnFolders(locations: locations) }
-    var bundleCheck: BraveBundleCheck { BraveBundleCheck(verifier: verifier) }
+    var bundleCheck: BrowserBundleCheck { BrowserBundleCheck(verifier: verifier) }
+    var googleUpdater: GoogleUpdater { GoogleUpdater(locations: locations, verifier: verifier, tools: tools) }
+    var copyUpdater: CopyUpdater {
+        CopyUpdater(locations: locations, bundleCheck: bundleCheck, icons: icons, googleUpdater: googleUpdater,
+                    log: LogFile(locations.launcherLog))
+    }
     var defaultBrowser: DefaultBrowser { DefaultBrowser(locations: locations, openers: webLinkOpeners) }
     var operationLog: OperationLog { OperationLog(log: LogFile(locations.launcherLog), now: now) }
     var dailyJobService: DailyJobService { DailyJobService(tools: tools, userID: userID) }

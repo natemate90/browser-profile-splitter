@@ -6,6 +6,8 @@ final class NewProfileModel: ObservableObject, Identifiable {
     static let usualColour = IconColour(red: 0.2, green: 0.4, blue: 0.8)
 
     @Published var name = ""
+    @Published var browser = Browser.brave
+    @Published private(set) var browsers: [Browser] = [.brave]
     @Published var colour = NewProfileModel.usualColour
     @Published var label = ""
     @Published var usesKeptData = false
@@ -39,9 +41,16 @@ final class NewProfileModel: ObservableObject, Identifiable {
 
     var request: NewProfile? {
         guard canAdd, let profileName else { return nil }
-        return NewProfile(name: profileName, colour: colour, label: IconLabel(label),
+        return NewProfile(name: profileName, browser: browser, colour: colour, label: IconLabel(label),
                           newLogo: storedLogo == nil ? logoPicker.logo : nil,
                           usesExistingData: keptData != nil && usesKeptData)
+    }
+
+    func lookForBrowsers() async {
+        let services = services
+        guard let found = try? await Blocking.run({ try services.profiles { _ in }.browsersToChoose() }) else { return }
+        browsers = found
+        if !found.contains(browser) { browser = .brave }
     }
 
     func checkName() async {
@@ -67,7 +76,7 @@ final class NewProfileModel: ObservableObject, Identifiable {
     func add() async -> AddedProfile? {
         guard let request else { return nil }
         let services = services
-        return await activity.run("Adding Brave \(request.name.text)") { messages, _ in
+        return await activity.run("Adding \(request.browser.title(of: request.name))") { messages, _ in
             try services.profiles(messages).add(request, launcher: services.shipped.launcher)
         }
     }

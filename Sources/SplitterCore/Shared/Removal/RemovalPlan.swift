@@ -8,7 +8,7 @@ public struct ProfileDataFolder: Equatable {
 
 public struct RemovalPlan {
     public enum Subject: Equatable {
-        case profile(ProfileName)
+        case profile(ProfileName, Browser)
         case everything
     }
 

@@ -28,7 +28,7 @@ struct UninstallPlanner {
     }
 
     func reasonsThatStopIt() -> [StopReason] {
-        runningProfiles.map(StopReason.profileIsRunning) + [updateRuns, routerIsDefaultBrowser].compactMap { $0 }
+        runningProfiles + [updateRuns, routerIsDefaultBrowser].compactMap { $0 }
     }
 
     var routerFolderLink: URL? {
@@ -91,9 +91,12 @@ struct UninstallPlanner {
             .map { LeftAloneItem(place: locations.base.appendingPathComponent($0), reason: "not made by this tool") }
     }
 
-    private var runningProfiles: [ProfileName] {
-        Files.names(in: locations.appCopies).compactMap { ProfileName(appFileName: $0) }
-            .filter { mac.apps.isRunning(locations.appCopy(of: $0)) }
+    private var runningProfiles: [StopReason] {
+        Browser.allCases.flatMap { browser in
+            Files.names(in: locations.appCopies).compactMap(browser.profile(namedBy:))
+                .filter { mac.apps.isRunning(locations.appCopy(of: $0, browser: browser)) }
+                .map { StopReason.profileIsRunning($0, browser) }
+        }
     }
 
     private var updateRuns: StopReason? {

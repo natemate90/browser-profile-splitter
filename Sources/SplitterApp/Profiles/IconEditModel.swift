@@ -9,6 +9,7 @@ final class IconEditModel: ObservableObject, Identifiable {
     @Published private(set) var isRunning: Bool
 
     let profile: ProfileName
+    let profileTitle: String
     let hasLogo: Bool
     let logoPicker: LogoPickerModel
     let activity: Activity
@@ -16,6 +17,7 @@ final class IconEditModel: ObservableObject, Identifiable {
 
     init(item: ProfileItem, services: Services, longWork: LongWork) {
         profile = item.name
+        profileTitle = item.title
         colour = item.summary.colour ?? NewProfileModel.usualColour
         label = (item.summary.label ?? IconLabel(startOf: item.name)).text
         hasLogo = item.summary.hasLogo
@@ -25,8 +27,8 @@ final class IconEditModel: ObservableObject, Identifiable {
         activity = Activity(longWork: longWork)
     }
 
-    var title: String { "Icon of Brave \(profile.text)" }
-    var buttonTitle: String { isRunning ? "Quit and Reopen Brave \(profile.text)" : "Save" }
+    var title: String { "Icon of \(profileTitle)" }
+    var buttonTitle: String { isRunning ? "Quit and Reopen \(profileTitle)" : "Save" }
     var canSave: Bool { labelProblem == nil && !activity.isBusy }
 
     var labelProblem: String? {
@@ -39,7 +41,7 @@ final class IconEditModel: ObservableObject, Identifiable {
 
     func save() async -> Bool {
         let (services, request) = (services, request)
-        let isSaved = await activity.run("Changing the icon of Brave \(profile.text)") { messages, _ in
+        let isSaved = await activity.run("Changing the icon of \(profileTitle)") { messages, _ in
             try services.profiles(messages).changeIcon(request, launcher: services.shipped.launcher)
             return true
         } ?? false
@@ -49,7 +51,7 @@ final class IconEditModel: ObservableObject, Identifiable {
 
     func quitSaveAndReopen() async -> Bool {
         let (services, request) = (services, request)
-        let isSaved = await activity.run("Changing the icon of Brave \(profile.text)") { messages, _ in
+        let isSaved = await activity.run("Changing the icon of \(profileTitle)") { messages, _ in
             let profiles = services.profiles(messages)
             try profiles.quit(request.name)
             do {

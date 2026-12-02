@@ -135,8 +135,8 @@ import Testing
         defer { scene.remove() }
         let work = try scene.name("Work")
         scene.apps.running = [locations.appCopy(of: work)]
-        #expect(try uninstall.plan(deletingData: false).reasonsThatStopIt == [.profileIsRunning(work)])
-        for reason in [StopReason.profileIsRunning(work), .updateIsRunning, .routerIsDefaultBrowser] {
+        #expect(try uninstall.plan(deletingData: false).reasonsThatStopIt == [.profileIsRunning(work, .brave)])
+        for reason in [StopReason.profileIsRunning(work, .brave), .updateIsRunning, .routerIsDefaultBrowser] {
             #expect(!reason.sentence.contains("psplit") && !reason.sentence.contains("pkill"))
         }
     }
@@ -267,7 +267,7 @@ import Testing
         let added = try scene.profiles.add(NewProfile(name: work, colour: blue, usesExistingData: true), launcher: scene.launcherProgram)
         #expect(added.dataFolder == data && fingerprint() == kept)
         let listed = try #require(try scene.profiles.list().first)
-        #expect(listed.name == work && listed.isComplete && listed.braveVersion == ProfileScene.masterVersion)
+        #expect(listed.name == work && listed.isComplete && listed.appVersion == ProfileScene.masterVersion)
         #expect(try scene.profiles.dataKeptWithoutProfile(named: work) == nil)
     }
 

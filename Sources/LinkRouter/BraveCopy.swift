@@ -21,7 +21,7 @@ struct BraveCopy: Equatable {
         }
         let parts = clean as NSString
         guard parts.deletingLastPathComponent == places.appCopies.path,
-              let profile = ProfileName(appFileName: parts.lastPathComponent),
+              let profile = Browser.brave.profile(namedBy: parts.lastPathComponent),
               places.hasAppCopyAndOwnData(of: profile) else { return nil }
         return BraveCopy(appPath: clean, dataPath: places.dataFolder(of: profile).path)
     }

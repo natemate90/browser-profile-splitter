@@ -269,11 +269,15 @@ import Testing
     }
 
     @Test func readsAProfileNameOnlyFromAnAppNameWithTheFixedStart() {
-        #expect(ProfileName(appFileName: "Brave Client A.app")?.text == "Client A")
-        #expect(ProfileName(appFileName: "Brave Work.app")?.appFileName == "Brave Work.app")
-        #expect(ProfileName(appFileName: "Brave .app") == nil)
-        #expect(ProfileName(appFileName: "Brave Work") == nil)
-        #expect(ProfileName(appFileName: "Other Work.app") == nil)
-        #expect(ProfileName(appFileName: "Brave bad_name.app") == nil)
+        let brave = Browser.brave
+        #expect(brave.profile(namedBy: "Brave Client A.app")?.text == "Client A")
+        #expect(brave.profile(namedBy: "Brave Work.app").map(brave.appFileName) == "Brave Work.app")
+        #expect(brave.profile(namedBy: "Brave .app") == nil)
+        #expect(brave.profile(namedBy: "Brave Work") == nil)
+        #expect(brave.profile(namedBy: "Other Work.app") == nil)
+        #expect(brave.profile(namedBy: "Chrome Work.app") == nil)
+        #expect(brave.profile(namedBy: "Brave bad_name.app") == nil)
+        #expect(Browser.chrome.profile(namedBy: "Chrome Client A.app")?.text == "Client A")
+        #expect(Browser.chrome.profile(namedBy: "Brave Work.app") == nil)
     }
 }

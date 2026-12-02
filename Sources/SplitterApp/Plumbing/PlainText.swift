@@ -25,6 +25,10 @@ enum PlainText {
         "Brave \(Brave.shortVersion(ofAppVersion: appVersion))"
     }
 
+    static func version(_ appVersion: String, of browser: Browser) -> String {
+        browser == .brave ? brave(appVersion) : "\(browser.name) \(appVersion)"
+    }
+
     static func counted(_ count: Int, _ one: String, _ many: String) -> String {
         "\(count) \(count == 1 ? one : many)"
     }

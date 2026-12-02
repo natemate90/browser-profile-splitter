@@ -44,6 +44,15 @@ import Testing
             == .add(name: work, colour: blue, label: nil, logo: "a.png", assumeYes: true))
     }
 
+    @Test func understandsTheBrowserOfANewProfile() {
+        #expect(profile("add", "Work", "--browser", "chrome")
+            == .add(name: work, colour: nil, label: nil, logo: nil, assumeYes: false, browser: .chrome))
+        #expect(profile("add", "Work", "--browser=brave")
+            == .add(name: work, colour: nil, label: nil, logo: nil, assumeYes: false, browser: .brave))
+        #expect(problem("profile", "add", "Work", "--browser", "firefox") == "\"firefox\" is not a browser. Use brave or chrome.")
+        #expect(problem("profile", "icon", "Work", "--browser", "chrome") == "\"--browser\" is not an option here.")
+    }
+
     @Test func colorIsAnotherSpellingOfColour() {
         #expect(profile("icon", "Work", "--color", "#3366CC") == profile("icon", "Work", "--colour", "#3366CC"))
     }

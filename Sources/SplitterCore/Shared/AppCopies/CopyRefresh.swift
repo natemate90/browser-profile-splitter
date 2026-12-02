@@ -5,13 +5,14 @@ struct CopyRefresh {
     let copyUpdater: CopyUpdater
 
     func replaceCopy(of profile: ProfileName, withNewestOf sources: [CopySource], at time: Date) throws {
+        let browser = locations.browser(of: profile)
         guard !sources.isEmpty else {
-            throw Problem("there is no Brave app to copy from. Fetch Brave with an update first.")
+            throw Problem("there is no \(browser.name) app to copy from. \(browser.howToGetIt)")
         }
         let current = Version.ofApp(at: locations.appCopy(of: profile))
         let notOlder = sources.filter { !Version.isNewer(current, than: $0.version) }
         guard !notOlder.isEmpty else {
-            throw Problem("every Brave app to copy from is older than the app copy of \"\(profile.text)\".")
+            throw Problem("every \(browser.name) app to copy from is older than the app copy of \"\(profile.text)\".")
         }
         switch copyUpdater.replaceCopy(of: profile, withFirstUsableOf: notOlder, at: time) {
         case .replaced:

@@ -319,6 +319,30 @@ import Testing
         #expect(terminal.printed("The profile could not be opened from here. Open it yourself: \(locations.launcher(of: work).path)"))
     }
 
+    @Test func browserChromeSetsUpAChromeProfileFromTheChromeInApplications() throws {
+        defer { terminal.remove() }
+        #expect(add("Work", "--browser", "chrome", "--colour", "#3366CC", "--yes") == 1)
+        #expect(terminal.stopped(because: "Chrome cannot be used. Install Google Chrome in /Applications first. Nothing was changed."))
+        #expect(nothingWasSetUp)
+        try scene.makeInstalledChrome()
+        #expect(add("Work", "--browser", "chrome", "--colour", "#3366CC", "--yes") == 0)
+        #expect(terminal.printed("  Browser: Chrome"))
+        #expect(terminal.printed("  App to start it: \(locations.launcher(of: work, browser: .chrome).path)"))
+        #expect(terminal.printed("Chrome Work is set up.") && !terminal.printed("Join your sync chain there with your sync code."))
+        #expect(scene.names(in: locations.appCopies) == ["Chrome Work.app"])
+        #expect(terminal.run("profile", "list") == 0)
+        #expect(terminal.printed("Work  Chrome \(ProfileScene.chromeVersion)"))
+    }
+
+    @Test func atATerminalItAsksForTheBrowserOnlyWhenChromeCanBeUsed() throws {
+        defer { terminal.remove() }
+        terminal.isAtTerminal = true
+        try scene.makeInstalledChrome()
+        #expect(add("Work", "--colour", "#3366CC", typing: ["firefox", "chrome", "", "", "yes"]) == 0)
+        #expect(terminal.printed("Type brave or chrome."))
+        #expect(scene.names(in: locations.appCopies) == ["Chrome Work.app"])
+    }
+
     @Test func withYesAtATerminalItAsksNoOptionalQuestion() throws {
         defer { terminal.remove() }
         terminal.isAtTerminal = true

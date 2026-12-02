@@ -11,7 +11,9 @@ struct ProfileLister {
     }
 
     private var appCopyNames: [String] {
-        Files.names(in: locations.appCopies).compactMap { ProfileName(appFileName: $0)?.text }
+        Files.names(in: locations.appCopies).compactMap { name in
+            Browser.allCases.lazy.compactMap { $0.profile(namedBy: name) }.first?.text
+        }
     }
 
     private var dataFolderNames: [String] {
@@ -20,7 +22,8 @@ struct ProfileLister {
     }
 
     private func summary(of profile: ProfileName, hasLauncher: Bool) -> ProfileSummary {
-        let copy = locations.appCopy(of: profile)
+        let browser = locations.browser(of: profile)
+        let copy = locations.appCopy(of: profile, browser: browser)
         let hasCopy = Files.isFolderNotLink(copy)
         let missing: [ProfilePart?] = [
             hasLauncher ? nil : .launcher,
@@ -28,7 +31,7 @@ struct ProfileLister {
             Files.isFolderNotLink(locations.data(of: profile)) ? nil : .dataFolder,
         ]
         let icon = locations.icon(of: profile)
-        return ProfileSummary(name: profile, braveVersion: Version.ofApp(at: copy)?.description,
+        return ProfileSummary(name: profile, browser: browser, appVersion: Version.ofApp(at: copy)?.description,
                               isRunning: hasCopy && apps.isRunning(copy), missingParts: missing.compactMap { $0 },
                               colour: IconColour.stored(in: locations.colour(of: profile)),
                               label: IconLabel.stored(in: locations.label(of: profile)),

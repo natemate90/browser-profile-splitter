@@ -89,16 +89,16 @@ final class Walkthrough {
         }
     }
 
-    func selectProfileRow() throws {
-        let row = try need("the row of \(Place.profile)") {
-            window?.all(kAXRowRole).first { $0.texts().contains { $0.contains(Place.profile) } }
+    func selectProfileRow(of profile: String = Place.profile) throws {
+        let row = try need("the row of \(profile)") {
+            window?.all(kAXRowRole).first { $0.texts().contains { $0.contains(profile) } }
         }
         row.select()
     }
 
-    func openRemoval() throws {
+    func openRemoval(of profile: String = Place.profile) throws {
         try show(.profiles)
-        try selectProfileRow()
+        try selectProfileRow(of: profile)
         try press("Remove…")
         _ = try need("the removal sheet") { sheet }
         _ = try need("the list of what goes", seconds: 30) { button("Remove") ?? button("Remove and Delete Data") }

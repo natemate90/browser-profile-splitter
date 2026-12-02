@@ -6,12 +6,13 @@ struct ProfileItem: Identifiable, Equatable {
 
     var id: String { summary.name.text }
     var name: ProfileName { summary.name }
-    var title: String { "Brave \(summary.name.text)" }
+    var browser: Browser { summary.browser }
+    var title: String { browser.title(of: summary.name) }
     var isRunning: Bool { summary.isRunning }
     var canOpen: Bool { summary.isComplete }
     var canChangeIcon: Bool { !isMissing(.launcher) && !isMissing(.appCopy) }
     var hasOnlyItsData: Bool { summary.missingParts == [.launcher, .appCopy] }
-    var fullVersion: String? { summary.isComplete ? summary.braveVersion.map { "App version \($0)" } : nil }
+    var fullVersion: String? { summary.isComplete ? summary.appVersion.map { "App version \($0)" } : nil }
 
     var detail: String {
         if hasOnlyItsData {
@@ -20,7 +21,7 @@ struct ProfileItem: Identifiable, Equatable {
         guard summary.isComplete else {
             return "Incomplete. Missing: \(summary.missingParts.map(ProfileItem.name).joined(separator: ", "))."
         }
-        return summary.braveVersion.map(PlainText.brave) ?? "Brave version unknown"
+        return summary.appVersion.map { PlainText.version($0, of: browser) } ?? "\(browser.name) version unknown"
     }
 
     private func isMissing(_ part: ProfilePart) -> Bool {

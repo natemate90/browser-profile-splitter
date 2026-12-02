@@ -161,7 +161,8 @@ extension Walkthrough {
         if !routerWasRunning { Machine.quitRouter() }
         let lost = routerFilesBefore.filter { file, bytes in (try? Place.putBack(bytes, to: file)) == nil }.keys
         try require(lost.isEmpty, "not put back: \(lost.map(\.lastPathComponent).joined(separator: ", "))")
-        let leftovers = [Place.launcher, Place.appCopy, Place.data, Place.csvFolder].filter(Place.exists)
+        let leftovers = [Place.launcher, Place.appCopy, Place.data, Place.csvFolder, ChromePlace.launcher,
+                         ChromePlace.appCopy, ChromePlace.data].filter(Place.exists)
         try require(leftovers.isEmpty, "still there: \(leftovers.map(\.lastPathComponent).joined(separator: ", "))")
         try require(Machine.dailyCheckIsLoaded() == dailyCheckWasLoaded, "the daily check is not in its original state")
         try require(Machine.profileBraveCopies().isEmpty, "a Brave copy of the test profile is still running")

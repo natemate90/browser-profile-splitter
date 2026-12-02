@@ -109,10 +109,15 @@ struct TeamFileVerifier: SignatureVerifier {
         }
         let isFreshCopy = code.lastPathComponent.hasPrefix(".incoming-")
         let lacksNotarization = requirement == Brave.notarizedApp && isMarked(code, "not-notarized")
-        guard [Brave.developerIDApp, Brave.notarizedApp].contains(requirement), fact("team", of: code) == Brave.teamIdentifier,
+        guard let team = TeamFileVerifier.team(meeting: requirement), fact("team", of: code) == team,
               !isMarked(code, "bad-signature"), !lacksNotarization, !(rejectsFreshCopies && isFreshCopy) else {
             throw Problem("the fake signature is not from Brave.")
         }
+    }
+
+    private static func team(meeting requirement: SigningRequirement) -> String? {
+        if [Brave.developerIDApp, Brave.notarizedApp].contains(requirement) { return Brave.teamIdentifier }
+        return requirement == Chrome.developerIDApp ? Chrome.teamIdentifier : nil
     }
 
     private func verifyAdHoc(_ app: URL) throws {
@@ -124,6 +129,12 @@ struct TeamFileVerifier: SignatureVerifier {
     }
 
     private func verifyImage(_ image: URL, meeting requirement: SigningRequirement) throws {
+        if requirement == Chrome.updaterTool {
+            guard FakeImage.fact("team", of: image) == Chrome.teamIdentifier else {
+                throw Problem("the fake tool signature is not from Google.")
+            }
+            return
+        }
         guard requirement == Brave.notarizedDiskImage, FakeImage.fact("team", of: image) == Brave.teamIdentifier,
               FakeImage.fact("notarized", of: image) != "no" else {
             throw Problem("the fake image signature is not from Brave.")

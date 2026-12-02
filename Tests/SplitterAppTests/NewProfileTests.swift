@@ -30,6 +30,21 @@ import Testing
         #expect(model.canAdd && model.nameProblem == nil && model.usualLabel == "Work")
     }
 
+    @Test func chromeIsOfferedOnlyWhenItIsInstalledAndAChromeProfileIsAddedAsChrome() async throws {
+        defer { app.remove() }
+        await model.lookForBrowsers()
+        #expect(model.browsers == [.brave] && model.browser == .brave)
+        try app.scene.makeInstalledChrome()
+        await model.lookForBrowsers()
+        #expect(model.browsers == [.brave, .chrome])
+        model.browser = .chrome
+        await type("Work")
+        #expect(model.request?.browser == .chrome)
+        let added = try #require(await model.add())
+        #expect(added.browser == .chrome && added.launcher == app.locations.launcher(of: app.work, browser: .chrome))
+        #expect(ProfilesModel.notice(after: added, usingKeptData: false) == "Chrome Work is set up.")
+    }
+
     @Test(arguments: ["Work/..", " Work", "Wörk", String(repeating: "a", count: 32)])
     func aNameThatBreaksTheRuleIsRefusedWithTheRule(_ name: String) async {
         defer { app.remove() }

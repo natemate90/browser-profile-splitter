@@ -12,6 +12,7 @@ The app was built with `make dmg` and opened on macOS 26.6, on a Mac with profil
 - Seen: the "Finish Update" button, then called "Update Installed Parts", replaced the installed programs.
 - Not yet seen: adding, changing and removing a profile, and uninstalling, through the app's sheets.
 - Seen on a test Mac: adding, changing, dragging and removing rules, and importing and exporting them, in the Links pane.
+- Seen on a test Mac: adding a Chrome profile, opening it and removing it, through the app's sheets.
 - Seen: macOS blocks the first open of a downloaded copy and lists it under Privacy & Security. Not yet seen: the click on "Open Anyway" itself.
 
 The parts not yet seen have only passed their tests. See [Project status](project-status.md).
@@ -77,7 +78,7 @@ With a profile on the Mac, the app opens its main window at once. It takes over 
 
 ## Profiles
 
-The list shows each profile with its icon, its Brave version and whether it runs. An incomplete profile says what is missing.
+The list shows each profile with its icon, its browser and version, and whether it runs. An incomplete profile says what is missing.
 
 | Button | Menu and keys | What it does |
 | --- | --- | --- |
@@ -92,6 +93,19 @@ The Delete key alone also starts "Remove…" for the selected profile.
 - A logo comes from a PNG file or from a website. See [Icons and logos](icons.md).
 - When data of an earlier profile with the same name is still there, the app offers "Use the data that is still there". Nothing inside that data is changed.
 - An icon can only change while the profile is closed. For an open profile named Work, the button reads "Quit and Reopen Brave Work". The app never quits a profile without that click.
+
+### Chrome profiles
+
+"New Profile…" shows a choice between Brave and Chrome when Google Chrome is in `/Applications`. It is offered only when that Chrome is signed by Google, team `EQHXZ8M8AV`, as `com.google.Chrome`.
+
+- A Chrome profile copies that Chrome. Its launcher is named, for example, `Chrome Work.app`.
+- The app never downloads Chrome. Google's own updater keeps the Chrome in `/Applications` up to date.
+- A profile takes a newer Chrome from `/Applications` at its next start.
+- Each copy starts with `--disable-updater-scheduler`, so it does not take over Google's updater.
+- Chrome profiles have no link rules yet. The link router and the switcher leave them out.
+- Each profile name is used by one browser only.
+
+Seen on a test Mac with Chrome 158: the copy kept Google's signature with its own icon, and showed that icon in the Dock. Google's updater still updated the Chrome in `/Applications`. At its first start, Chrome showed its welcome dialog, with "Make Google Chrome the default browser" ticked. Untick it if the router or another browser should stay the default. See [Updates of Chrome](updates.md#updates-of-chrome).
 
 ### Removing and profile data
 

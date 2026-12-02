@@ -8,7 +8,8 @@ public enum ProfilePart: Equatable {
 
 public struct ProfileSummary: Equatable {
     public let name: ProfileName
-    public let braveVersion: String?
+    public let browser: Browser
+    public let appVersion: String?
     public let isRunning: Bool
     public let missingParts: [ProfilePart]
     public let colour: IconColour?
@@ -18,10 +19,11 @@ public struct ProfileSummary: Equatable {
 
     public var isComplete: Bool { missingParts.isEmpty }
 
-    init(name: ProfileName, braveVersion: String?, isRunning: Bool, missingParts: [ProfilePart],
+    init(name: ProfileName, browser: Browser, appVersion: String?, isRunning: Bool, missingParts: [ProfilePart],
          colour: IconColour? = nil, label: IconLabel? = nil, icon: URL? = nil, hasLogo: Bool = false) {
         self.name = name
-        self.braveVersion = braveVersion
+        self.browser = browser
+        self.appVersion = appVersion
         self.isRunning = isRunning
         self.missingParts = missingParts
         self.colour = colour

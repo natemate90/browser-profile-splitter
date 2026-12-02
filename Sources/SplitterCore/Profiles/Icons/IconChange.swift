@@ -12,14 +12,15 @@ struct IconChange {
 
     func apply(_ request: IconRequest, launcher launcherProgram: URL) throws {
         let profile = request.name
+        let browser = locations.browser(of: profile)
         let program = try installer.launcherProgram(at: launcherProgram)
-        let brave = BraveToCopy(locations: locations, bundleCheck: installer.bundleCheck)
-        let braveIcon = try brave.icon(of: brave.newestThatPassesItsSignatureCheck())
-        let launcher = try launcherOfQuitProfile(profile)
+        let toCopy = BrowserToCopy(browser: browser, locations: locations, bundleCheck: installer.bundleCheck)
+        let browserIcon = try toCopy.icon(of: toCopy.newestThatPassesItsSignatureCheck())
+        let launcher = try launcherOfQuitProfile(profile, browser)
         let colour = try request.colour ?? storedColour(of: profile)
         let label = request.label ?? IconLabel.stored(in: locations.label(of: profile)) ?? IconLabel(startOf: profile)
         let logo = try trimmedLogo(of: profile, after: request.logo)
-        let picture = try picture(from: braveIcon, colour: colour, label: label, logo: logo)
+        let picture = try picture(from: browserIcon, colour: colour, label: label, logo: logo)
         let iconFile = try IconFile.bytes(showing: picture)
         try storedLogo.apply(request.logo, for: profile)
         try store(picture, colour, label, for: profile)
@@ -27,19 +28,20 @@ struct IconChange {
         try launcher.replaceProgram(with: program)
         launcher.markAsChanged(at: now())
         output.line("Replacing the app copy with a fresh one that carries the new icon.")
-        try copyRefresh.replaceCopy(of: profile, withNewestOf: CopySource.newestFirst(in: locations), at: now())
+        try copyRefresh.replaceCopy(of: profile, withNewestOf: CopySource.newestFirst(of: browser, in: locations), at: now())
     }
 
-    private func launcherOfQuitProfile(_ profile: ProfileName) throws -> LauncherApp {
-        let launcher = LauncherApp(app: locations.launcher(of: profile))
-        guard Files.isFolder(locations.appCopy(of: profile)) else {
-            throw Problem("no Brave copy for \"\(profile.text)\". Add the profile first.")
+    private func launcherOfQuitProfile(_ profile: ProfileName, _ browser: Browser) throws -> LauncherApp {
+        let launcher = LauncherApp(app: locations.launcher(of: profile, browser: browser))
+        let copy = locations.appCopy(of: profile, browser: browser)
+        guard Files.isFolder(copy) else {
+            throw Problem("no \(browser.name) copy for \"\(profile.text)\". Add the profile first.")
         }
         guard launcher.profile == profile else {
             throw Problem("\"\(launcher.app.path)\" is not a launcher made by the installer. It is left alone.")
         }
-        guard !apps.isRunning(locations.appCopy(of: profile)) else {
-            throw Problem("quit Brave \(profile.text) first, so its app copy can be replaced.")
+        guard !apps.isRunning(copy) else {
+            throw Problem("quit \(browser.title(of: profile)) first, so its app copy can be replaced.")
         }
         return launcher
     }
@@ -51,9 +53,9 @@ struct IconChange {
         return colour
     }
 
-    private func picture(from braveIcon: URL, colour: IconColour, label: IconLabel, logo: CGImage?) throws -> CGImage {
-        guard let original = IconFile.largestPicture(in: braveIcon) else {
-            throw Problem("cannot read \(braveIcon.path).")
+    private func picture(from browserIcon: URL, colour: IconColour, label: IconLabel, logo: CGImage?) throws -> CGImage {
+        guard let original = IconFile.largestPicture(in: browserIcon) else {
+            throw Problem("cannot read \(browserIcon.path).")
         }
         return try IconPainter.picture(from: original, colour: colour, label: label, logo: logo)
     }

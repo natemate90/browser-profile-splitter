@@ -4,6 +4,7 @@ import SplitterCore
 struct ProfileWizard {
     struct Given {
         var name: ProfileName?
+        var browser: Browser?
         var colour: IconColour?
         var label: IconLabel?
         var logo: String?
@@ -41,12 +42,13 @@ struct ProfileWizard {
     func request(from given: Given) throws -> NewProfile {
         let name = try name(given)
         try requireNoProfile(named: name, given)
+        let browser = try browser(given)
         let colour = try colour(given)
         let logo = try logo(for: name, given)
         let label = try label(for: name, given, askingWhen: logo.isNone)
-        showPlan(for: name, colour: colour, logo: logo, label: label, usingExistingData: given.useExistingData)
+        showPlan(for: name, browser, colour: colour, logo: logo, label: label, usingExistingData: given.useExistingData)
         try confirm(given)
-        return NewProfile(name: name, colour: colour, label: label, newLogo: logo.newLogo,
+        return NewProfile(name: name, browser: browser, colour: colour, label: label, newLogo: logo.newLogo,
                           usesExistingData: given.useExistingData)
     }
 
@@ -74,10 +76,27 @@ struct ProfileWizard {
         guard console.isAtTerminal else {
             throw TerminalStop("give the name. There is no terminal to ask at.")
         }
-        console.line("This sets up one Brave profile as its own app.")
+        console.line("This sets up one browser profile as its own app.")
         while true {
             if let name = ProfileName(try answer(to: "Profile name, for example Work: ")) { return name }
             console.line("The \(ProfileName.rule)")
+        }
+    }
+
+    private func browser(_ given: Given) throws -> Browser {
+        let offered = try profiles.browsersToChoose()
+        if let browser = given.browser {
+            guard offered.contains(browser) else {
+                throw TerminalStop("\(browser.name) cannot be used. \(browser.howToGetIt) Nothing was changed.")
+            }
+            return browser
+        }
+        guard offered.count > 1, asksOptionalQuestions(given) else { return .brave }
+        while true {
+            let typed = try answer(to: "Browser, brave or chrome. Press Enter for brave: ")
+            if typed.isEmpty { return .brave }
+            if let browser = Browser(rawValue: typed.lowercased()), offered.contains(browser) { return browser }
+            console.line("Type brave or chrome.")
         }
     }
 
@@ -152,13 +171,14 @@ struct ProfileWizard {
         }
     }
 
-    private func showPlan(for name: ProfileName, colour: IconColour, logo: LogoChoice, label: IconLabel,
-                          usingExistingData: Bool) {
+    private func showPlan(for name: ProfileName, _ browser: Browser, colour: IconColour, logo: LogoChoice,
+                          label: IconLabel, usingExistingData: Bool) {
         let data = profiles.dataFolder(of: name).path
         console.line("")
         console.line("This will be set up:")
         console.line("  Profile name: \(name.text)")
-        console.line("  App to start it: \(profiles.launcher(of: name).path)")
+        console.line("  Browser: \(browser.name)")
+        console.line("  App to start it: \(profiles.launcher(of: name, browser: browser).path)")
         console.line(usingExistingData
             ? "  Data folder, EXISTING data is used and nothing in it is changed: \(data)"
             : "  Data folder, new and empty: \(data)")

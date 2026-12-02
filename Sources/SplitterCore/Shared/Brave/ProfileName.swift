@@ -17,13 +17,6 @@ public struct ProfileName: Equatable {
         return isLetterOrDigit(first) && characters.dropFirst().allSatisfy(isAllowedAfterFirst)
     }
 
-    public var appFileName: String { "\(Brave.profileAppNameStart)\(text).app" }
-
-    public init?(appFileName: String) {
-        guard appFileName.hasPrefix(Brave.profileAppNameStart), appFileName.hasSuffix(".app") else { return nil }
-        self.init(String(appFileName.dropFirst(Brave.profileAppNameStart.count).dropLast(".app".count)))
-    }
-
     static func written(in nameFile: URL) -> ProfileName? {
         guard let bytes = FileManager.default.contents(atPath: nameFile.path),
               let text = String(data: bytes.prefix(64), encoding: .utf8) else { return nil }

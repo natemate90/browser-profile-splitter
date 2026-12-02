@@ -42,7 +42,7 @@ struct MasterCheck {
               Files.isFileNotLink(InfoPlist.file(ofApp: app)) else {
             return "app folder (its Info.plist is missing or is a link)"
         }
-        guard (try? BraveBundleCheck.requireFolderHoldingOnlyContents(at: app)) != nil else {
+        guard (try? BrowserBundleCheck.requireFolderHoldingOnlyContents(at: app)) != nil else {
             return "app folder (it holds more than its Contents folder)"
         }
         return nil

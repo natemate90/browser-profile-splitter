@@ -126,7 +126,7 @@ import Testing
         let personal = try scene.name("Personal")
         try scene.makeProfileAsTheBashInstallerDid("Work")
         try LauncherApp(app: locations.launcher(of: personal))
-            .create(for: personal, program: Data("an older launcher".utf8), icon: Data("icon".utf8))
+            .create(for: personal, .brave, program: Data("an older launcher".utf8), icon: Data("icon".utf8))
         let stranger = locations.launchers.appendingPathComponent("Brave Lab (old shortcut).app", isDirectory: true)
         try scene.makeLauncher(at: stranger, identifier: "local.brave-profile.Profile-1", name: nil)
         try scene.makeApp(at: locations.routerApp, identifier: "local.brave-profiles.link-router")

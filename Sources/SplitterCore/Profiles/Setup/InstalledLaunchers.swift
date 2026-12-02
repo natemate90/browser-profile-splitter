@@ -13,7 +13,9 @@ struct InstalledLaunchers {
     }
 
     var strangersNamedLikeLaunchers: [URL] {
-        apps.filter { $0.lastPathComponent.hasPrefix(Brave.profileAppNameStart) && LauncherApp(app: $0).profile == nil }
+        apps.filter { app in
+            Browser.allCases.contains { $0.isNamedLikeAProfileApp(app.lastPathComponent) } && LauncherApp(app: app).profile == nil
+        }
     }
 
     func launchers(of profile: ProfileName) -> [LauncherApp] {

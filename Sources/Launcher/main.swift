@@ -18,7 +18,7 @@ func showAlert(_ text: String) {
     NSApplication.shared.delegate = reopenHandler
     NSApp.setActivationPolicy(.accessory)
     let alert = NSAlert()
-    alert.messageText = "Brave profiles"
+    alert.messageText = "Browser Profile Splitter"
     alert.informativeText = text
     alert.addButton(withTitle: "OK")
     let givingUp = Timer(timeInterval: secondsUntilAlertGivesUp, repeats: false) { _ in NSApp.abortModal() }

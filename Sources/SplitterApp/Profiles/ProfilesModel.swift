@@ -63,7 +63,7 @@ final class ProfilesModel: ObservableObject {
 
     func startRemoving(_ item: ProfileItem) {
         notice = nil
-        removal = RemovalModel(of: .profile(item.name), services: services, longWork: longWork)
+        removal = RemovalModel(of: .profile(item.name, item.browser), services: services, longWork: longWork)
     }
 
     func profileWasAdded(_ added: AddedProfile, usingKeptData: Bool) async {
@@ -73,16 +73,18 @@ final class ProfilesModel: ObservableObject {
     }
 
     static func notice(after added: AddedProfile, usingKeptData: Bool) -> String {
-        var sentences = ["Brave \(added.name.text) is set up."]
+        var sentences = ["\(added.browser.title(of: added.name)) is set up."]
         if let reason = added.reasonTheIconWasNotMade {
-            sentences.append("Its icon could not be made, so it has Brave's own icon: \(reason)")
+            sentences.append("Its icon could not be made, so it has \(added.browser.name)'s own icon: \(reason)")
         }
         if !added.wasOpened {
             sentences.append("It could not be opened from here. Open it yourself.")
         }
-        sentences.append(usingKeptData
-            ? "It uses the data that was still there."
-            : "In the new Brave window, open Settings, then Sync, and join your sync chain.")
+        if usingKeptData {
+            sentences.append("It uses the data that was still there.")
+        } else if added.browser == .brave {
+            sentences.append("In the new Brave window, open Settings, then Sync, and join your sync chain.")
+        }
         return sentences.joined(separator: " ")
     }
 }

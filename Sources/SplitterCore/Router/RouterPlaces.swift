@@ -26,11 +26,11 @@ public struct RouterPlaces {
     public var hasInstalledBrave: Bool { Files.isFolderNotLink(installedBrave) }
 
     public var installedProfiles: [ProfileName] {
-        Files.names(in: appCopies).compactMap { ProfileName(appFileName: $0) }.filter(hasAppCopyAndOwnData)
+        Files.names(in: appCopies).compactMap(Browser.brave.profile(namedBy:)).filter(hasAppCopyAndOwnData)
     }
 
     public func appCopy(of profile: ProfileName) -> URL {
-        locations.appCopy(of: profile)
+        locations.appCopy(of: profile, browser: .brave)
     }
 
     public func dataFolder(of profile: ProfileName) -> URL {

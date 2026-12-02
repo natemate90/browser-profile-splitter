@@ -11,6 +11,7 @@ struct Launch {
     }
 
     private let profile: ProfileName
+    private let browser: Browser
     private let mode: Mode
     private let locations: Locations
     private let apps: Apps
@@ -23,10 +24,11 @@ struct Launch {
     init(profile: ProfileName, mode: Mode, mac: Mac) {
         let log = LogFile(mac.locations.launcherLog)
         self.profile = profile
+        self.browser = mac.locations.browser(of: profile)
         self.mode = mode
         self.locations = mac.locations
         self.apps = mac.apps
-        self.copyUpdater = CopyUpdater(locations: mac.locations, bundleCheck: mac.bundleCheck, icons: mac.icons, log: log)
+        self.copyUpdater = mac.copyUpdater
         self.dailyJobService = mac.dailyJobService
         self.board = NoticeBoard(locations: mac.locations, log: log)
         self.log = log
@@ -42,7 +44,7 @@ struct Launch {
 
     func run() throws -> [Notice] {
         try requireInstalledProfile()
-        let sources = CopySource.newestFirst(in: locations)
+        let sources = CopySource.newestFirst(of: browser, in: locations)
         let current = Version.ofApp(at: copy)
         if apps.isRunning(copy) {
             return try attendRunningProfile(on: current, newest: sources.first?.version)
@@ -57,13 +59,14 @@ struct Launch {
         }
     }
 
-    private var copy: URL { locations.appCopy(of: profile) }
+    private var copy: URL { locations.appCopy(of: profile, browser: browser) }
     private var data: URL { locations.data(of: profile) }
     private var quotedName: String { "\"\(profile.text)\"" }
+    private var title: String { browser.title(of: profile) }
 
     private func requireInstalledProfile() throws {
         guard Files.isFolder(copy) else {
-            throw Problem("the Brave copy for \(quotedName) is missing. Add the profile again.")
+            throw Problem("the \(browser.name) copy for \(quotedName) is missing. Add the profile again.")
         }
         guard Files.isOwnFolderNotLink(data) else {
             throw Problem("the data folder for \(quotedName) is missing or is not yours.")
@@ -72,12 +75,12 @@ struct Launch {
 
     private func attendRunningProfile(on running: Version?, newest: Version?) throws -> [Notice] {
         guard mode == .startProfile else {
-            throw Problem("quit Brave \(profile.text) first, so its app copy can be replaced.")
+            throw Problem("quit \(title) first, so its app copy can be replaced.")
         }
         do {
             try apps.bringToFront(copy)
         } catch {
-            throw Problem("Brave \(profile.text) could not be brought to the front: \(error.localizedDescription)")
+            throw Problem("\(title) could not be brought to the front: \(error.localizedDescription)")
         }
         return [restartNotice(running: running, newest: newest)].compactMap { $0 } + watchUpdates()
     }
@@ -94,7 +97,7 @@ struct Launch {
     private func logWhatStarts(after update: CopyUpdater.Outcome?) {
         switch update {
         case .failed:
-            log.record("No Brave app could be used to update \(quotedName). Starting the old copy.")
+            log.record("No \(browser.name) app could be used to update \(quotedName). Starting the old copy.")
         case .anotherUpdateRuns:
             log.record("Another update is running. Starting \(quotedName) as it is.")
         case .replaced, nil:
@@ -104,26 +107,27 @@ struct Launch {
 
     private func start() throws {
         do {
-            try apps.startNewInstance(of: copy, arguments: ["--user-data-dir=\(data.path)"])
+            try apps.startNewInstance(of: copy, arguments: ["--user-data-dir=\(data.path)"] + browser.extraStartArguments)
         } catch {
-            throw Problem("Brave \(profile.text) could not be started: \(error.localizedDescription)")
+            throw Problem("\(title) could not be started: \(error.localizedDescription)")
         }
     }
 
     private func copyUpdateFailed(to newest: Version?, stayingOn current: Version?) -> Notice? {
-        let text = "Brave \(profile.text) could not be updated to \(readable(newest)). "
+        let text = "\(title) could not be updated to \(readable(newest)). "
             + "It started on version \(readable(current)). Details: \(locations.launcherLog.path)"
         return oncePerDay(DailyNotice(text: text, stampName: "copy-\(profile.text)", identity: text))
     }
 
     private func restartNotice(running: Version?, newest: Version?) -> Notice? {
         guard let running, let newest, newest > running else { return nil }
-        let text = "Brave \(profile.text) is still running version \(running). Version \(newest) is ready. "
-            + "Quit Brave \(profile.text) and open it again to apply it."
+        let text = "\(title) is still running version \(running). Version \(newest) is ready. "
+            + "Quit \(title) and open it again to apply it."
         return board.noticeUnlessAnnounced(text, about: newest, readyFor: profile)
     }
 
     private func watchUpdates() -> [Notice] {
+        guard browser == .brave else { return [] }
         let advice = UpdateWatch(locations: locations, now: now).advice
         let failedRequest = advice.shortestPauseBetweenUpdaterStarts.flatMap(askUpdaterToCheck)
         return [advice.problem, failedRequest].compactMap { $0 }.compactMap(oncePerDay)

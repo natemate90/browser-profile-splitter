@@ -17,9 +17,9 @@ struct LauncherApp {
     var icon: URL { resources.appendingPathComponent(LauncherApp.iconName + ".icns") }
     var facts: URL { InfoPlist.file(ofApp: app) }
 
-    static func facts(about profile: ProfileName) -> [String: Any] {
+    static func facts(about profile: ProfileName, _ browser: Browser) -> [String: Any] {
         [
-            "CFBundleName": Brave.profileAppNameStart + profile.text,
+            "CFBundleName": browser.title(of: profile),
             "CFBundleIdentifier": LauncherIdentifier.of(profile),
             "CFBundleExecutable": programName,
             "CFBundleIconFile": iconName,
@@ -40,15 +40,15 @@ struct LauncherApp {
         return name
     }
 
-    func create(for profile: ProfileName, program launcher: Data, icon braveIcon: Data) throws {
+    func create(for profile: ProfileName, _ browser: Browser, program launcher: Data, icon browserIcon: Data) throws {
         try makeFolder(app)
         do {
             try [contents, programFolder, resources].forEach(makeFolder)
-            let list = try PropertyListSerialization.data(fromPropertyList: LauncherApp.facts(about: profile),
+            let list = try PropertyListSerialization.data(fromPropertyList: LauncherApp.facts(about: profile, browser),
                                                           format: .xml, options: 0)
             try Files.replace(facts, with: list, permissions: LauncherApp.filePermissions)
             try Files.replace(nameFile, with: Data(profile.text.utf8), permissions: LauncherApp.filePermissions)
-            try replaceIcon(with: braveIcon)
+            try replaceIcon(with: browserIcon)
             try replaceProgram(with: launcher)
         } catch {
             try? FileManager.default.removeItem(at: app)

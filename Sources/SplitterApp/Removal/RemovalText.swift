@@ -15,15 +15,15 @@ enum RemovalText {
     static let deletedForGood = "Deleted for good"
     static let kept = "Kept"
     static let leftAlone = "Left alone"
-    static let regularBrave = "The regular Brave in /Applications and its own data. They are never touched."
+    static let regularBrave = "The regular Brave and Chrome in /Applications and their own data. They are never touched."
 
     static let linkSettings = "The link settings and the click log"
 
     static func title(for subject: RemovalPlan.Subject, after result: RemovalResult? = nil) -> String {
         switch (subject, result?.problemCount) {
-        case (.profile(let name), nil): return "Remove Brave \(name.text)?"
-        case (.profile(let name), 0?): return "Brave \(name.text) was removed"
-        case (.profile(let name), _?): return "Brave \(name.text) was not removed completely"
+        case (.profile(let name, let browser), nil): return "Remove \(browser.title(of: name))?"
+        case (.profile(let name, let browser), 0?): return "\(browser.title(of: name)) was removed"
+        case (.profile(let name, let browser), _?): return "\(browser.title(of: name)) was not removed completely"
         case (.everything, nil): return "Uninstall everything?"
         case (.everything, 0?): return "Everything was uninstalled"
         case (.everything, _?): return "Not everything was uninstalled"
@@ -32,7 +32,7 @@ enum RemovalText {
 
     static func work(for subject: RemovalPlan.Subject) -> String {
         switch subject {
-        case .profile(let name): return "Removing Brave \(name.text)"
+        case .profile(let name, let browser): return "Removing \(browser.title(of: name))"
         case .everything: return "Uninstalling everything"
         }
     }

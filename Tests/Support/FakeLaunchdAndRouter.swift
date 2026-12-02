@@ -37,6 +37,7 @@ final class FakeLaunchdAndRouter: ToolRunner, RouterProcesses, WebLinkOpeners {
         case (FakeLaunchdAndRouter.launchctl, "bootstrap"): return status(load(arguments.last ?? "") ? 0 : 5)
         case (FakeLaunchdAndRouter.codesign, _): return status(sign(arguments.last ?? "") ? 0 : 1)
         case (_, "-f"), (_, "-u"): return status(refusesToRegister ? 1 : 0)
+        case (_, "--register"): return status(0)
         default: return status(1)
         }
     }

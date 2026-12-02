@@ -8,8 +8,9 @@ struct CopyUpdater {
     }
 
     let locations: Locations
-    let bundleCheck: BraveBundleCheck
+    let bundleCheck: BrowserBundleCheck
     let icons: IconApplier
+    let googleUpdater: GoogleUpdater
     let log: LogFile
     private let files = FileManager.default
 
@@ -17,16 +18,20 @@ struct CopyUpdater {
         guard let lock = ProfileCopyLock.take(at: locations.profileCopyLock, now: time) else { return .anotherUpdateRuns }
         defer { lock.release() }
         removeLeftoverIncomingCopies(of: profile)
-        let usable = sources.first { replaceCopy(of: profile, with: $0, at: time) }
-        return usable == nil ? .failed : .replaced
+        let browser = locations.browser(of: profile)
+        let usable = sources.first { replaceCopy(of: profile, browser, with: $0, at: time) }
+        guard usable != nil else { return .failed }
+        if browser == .chrome { log.record(googleUpdater.pointAtInstalledChrome()) }
+        return .replaced
     }
 
-    private func replaceCopy(of profile: ProfileName, with source: CopySource, at time: Date) -> Bool {
+    private func replaceCopy(of profile: ProfileName, _ browser: Browser, with source: CopySource, at time: Date) -> Bool {
         let name = "\"\(profile.text)\""
-        let current = Version.ofApp(at: locations.appCopy(of: profile))?.description ?? "an unknown version"
+        let current = Version.ofApp(at: locations.appCopy(of: profile, browser: browser))?.description
+            ?? "an unknown version"
         log.record("Updating \(name) from \(current) to \(source.version), taken from \(source.app.path).")
         do {
-            try replaceCopy(of: profile, withVerifiedCopyOf: source.app, at: time)
+            try replaceCopy(of: profile, browser, withVerifiedCopyOf: source.app, at: time)
             log.record("Update of \(name) finished.")
             return true
         } catch {
@@ -35,16 +40,17 @@ struct CopyUpdater {
         }
     }
 
-    private func replaceCopy(of profile: ProfileName, withVerifiedCopyOf source: URL, at time: Date) throws {
-        try bundleCheck.requireGenuineBrave(at: source)
+    private func replaceCopy(of profile: ProfileName, _ browser: Browser, withVerifiedCopyOf source: URL,
+                             at time: Date) throws {
+        try bundleCheck.requireGenuine(browser, at: source)
         let fresh = locations.incomingCopy(of: profile, madeByProcess: ProcessInfo.processInfo.processIdentifier)
         do {
             try Files.makeFolder(locations.appCopies)
             try files.copyItem(at: source, to: fresh)
-            try bundleCheck.requireGenuineBrave(at: fresh)
-            try refuseDowngrade(of: profile, to: fresh)
+            try bundleCheck.requireGenuine(browser, at: fresh)
+            try refuseDowngrade(of: locations.appCopy(of: profile, browser: browser), to: fresh)
             applyStoredIcon(of: profile, to: fresh)
-            try swap(fresh, intoPlaceOf: profile, at: time)
+            try swap(fresh, intoPlaceOf: profile, browser, at: time)
         } catch {
             try? files.removeItem(at: fresh)
             throw error
@@ -70,8 +76,8 @@ struct CopyUpdater {
         return !processID.isEmpty && processID.unicodeScalars.allSatisfy { ("0"..."9").contains($0) }
     }
 
-    private func refuseDowngrade(of profile: ProfileName, to fresh: URL) throws {
-        guard let current = Version.ofApp(at: locations.appCopy(of: profile)) else { return }
+    private func refuseDowngrade(of copy: URL, to fresh: URL) throws {
+        guard let current = Version.ofApp(at: copy) else { return }
         guard let offered = Version.ofApp(at: fresh), offered >= current else {
             throw Problem("the fresh copy is older than version \(current).")
         }
@@ -87,9 +93,9 @@ struct CopyUpdater {
         }
     }
 
-    private func swap(_ fresh: URL, intoPlaceOf profile: ProfileName, at time: Date) throws {
-        let current = locations.appCopy(of: profile)
-        let retired = locations.retiredCopy(of: profile, at: time)
+    private func swap(_ fresh: URL, intoPlaceOf profile: ProfileName, _ browser: Browser, at time: Date) throws {
+        let current = locations.appCopy(of: profile, browser: browser)
+        let retired = locations.retiredCopy(of: profile, browser: browser, at: time)
         try Files.makeFolder(locations.retiredCopies)
         try files.moveItem(at: current, to: retired)
         do {

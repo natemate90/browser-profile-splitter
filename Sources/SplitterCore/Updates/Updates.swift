@@ -43,10 +43,24 @@ public struct Updates {
     }
 
     public func updateNow(checkOnly: Bool = false, stop: StopRequest = StopRequest()) -> UpdateOutcome {
-        MasterUpdate(mode: checkOnly ? .checkOnly : .update, mac: mac, output: output, stop: stop).run()
+        let outcome = MasterUpdate(mode: checkOnly ? .checkOnly : .update, mac: mac, output: output, stop: stop).run()
+        if !checkOnly, !wasRefused(outcome), hasChromeProfile {
+            let log = LogFile(locations.updateLog, startingAfreshAbove: UpdaterMessages.largestLogSize)
+            UpdaterMessages(output: output, log: log, now: mac.now).say(mac.googleUpdater.pointAtInstalledChrome())
+        }
+        return outcome
+    }
+
+    private func wasRefused(_ outcome: UpdateOutcome) -> Bool {
+        guard case .failed(.refusedToStart) = outcome else { return false }
+        return true
     }
 
     private var locations: Locations { mac.locations }
+
+    private var hasChromeProfile: Bool {
+        Files.names(in: locations.appCopies).contains { Browser.chrome.profile(namedBy: $0) != nil }
+    }
 
     private func programsThatDiffer(from shipped: ShippedPrograms) -> [URL] {
         InstalledPrograms(locations: locations).places(differingFrom: shipped)

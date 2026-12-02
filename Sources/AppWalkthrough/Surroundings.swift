@@ -93,10 +93,15 @@ enum Machine {
     }
 
     static func profileBraveCopies() -> [NSRunningApplication] {
-        NSWorkspace.shared.runningApplications.filter {
-            guard let path = $0.bundleURL?.path else { return false }
-            return path.hasPrefix(Place.appCopy.path) || path.hasPrefix(Place.launcher.path)
+        let places = [Place.appCopy, Place.launcher, ChromePlace.appCopy, ChromePlace.launcher].map(\.path)
+        return NSWorkspace.shared.runningApplications.filter { app in
+            guard let path = app.bundleURL?.path else { return false }
+            return places.contains { path.hasPrefix($0) }
         }
+    }
+
+    static func running(at app: URL) -> NSRunningApplication? {
+        NSWorkspace.shared.runningApplications.first { $0.bundleURL?.standardizedFileURL.path == app.path }
     }
 
     static func quitProfileBraveCopies() {
@@ -119,9 +124,11 @@ enum Machine {
     }
 
     static func removeWhatTheTestMade() {
-        let folders = [Place.launcher, Place.appCopy, Place.data, Place.csvFolder] + Place.iconFiles
+        let chrome = [ChromePlace.launcher, ChromePlace.appCopy, ChromePlace.data] + ChromePlace.leftovers
+        let folders = [Place.launcher, Place.appCopy, Place.data, Place.csvFolder] + Place.iconFiles + chrome
         folders.forEach { try? FileManager.default.removeItem(at: $0) }
         let trashed = (try? FileManager.default.contentsOfDirectory(at: Place.trash, includingPropertiesForKeys: nil)) ?? []
-        trashed.filter { $0.lastPathComponent.contains(Place.profile) }.forEach { try? FileManager.default.removeItem(at: $0) }
+        trashed.filter { [Place.profile, ChromePlace.profile].contains(where: $0.lastPathComponent.contains) }
+            .forEach { try? FileManager.default.removeItem(at: $0) }
     }
 }

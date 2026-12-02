@@ -15,6 +15,8 @@ struct Locations {
 
     var base: URL { folder("Library/Application Support/BraveProfiles", in: home) }
     var installedBrave: URL { folder(Brave.appFileName, in: systemApplications) }
+    var installedChrome: URL { folder(Chrome.appFileName, in: systemApplications) }
+    var googleUpdaterTool: URL { home.appendingPathComponent(Chrome.updaterToolPlace) }
     var launchers: URL { folder("Applications", in: home) }
     var launchAgents: URL { folder("Library/LaunchAgents", in: home) }
 
@@ -62,8 +64,16 @@ struct Locations {
         folder("\(Locations.previousMasterStart)\(processID).app", in: master)
     }
 
+    func browser(of profile: ProfileName) -> Browser {
+        browserNamedIn(appCopies, for: profile) ?? browserNamedIn(launchers, for: profile) ?? .brave
+    }
+
     func appCopy(of profile: ProfileName) -> URL {
-        folder(profile.appFileName, in: appCopies)
+        appCopy(of: profile, browser: browser(of: profile))
+    }
+
+    func appCopy(of profile: ProfileName, browser: Browser) -> URL {
+        folder(browser.appFileName(of: profile), in: appCopies)
     }
 
     func incomingCopy(of profile: ProfileName, madeByProcess processID: Int32) -> URL {
@@ -74,8 +84,8 @@ struct Locations {
         ".incoming-\(profile.text)-"
     }
 
-    func retiredCopy(of profile: ProfileName, at time: Date) -> URL {
-        folder("\(Brave.profileAppNameStart)\(profile.text) \(Timestamp.compact(time)).app", in: retiredCopies)
+    func retiredCopy(of profile: ProfileName, browser: Browser, at time: Date) -> URL {
+        folder("\(browser.title(of: profile)) \(Timestamp.compact(time)).app", in: retiredCopies)
     }
 
     func data(of profile: ProfileName) -> URL {
@@ -99,7 +109,11 @@ struct Locations {
     }
 
     func launcher(of profile: ProfileName) -> URL {
-        folder(profile.appFileName, in: launchers)
+        launcher(of: profile, browser: browser(of: profile))
+    }
+
+    func launcher(of profile: ProfileName, browser: Browser) -> URL {
+        folder(browser.appFileName(of: profile), in: launchers)
     }
 
     func routerStagingFolder(madeByProcess processID: Int32) -> URL {
@@ -108,6 +122,10 @@ struct Locations {
 
     func notice(_ stampName: String) -> URL {
         notices.appendingPathComponent(stampName)
+    }
+
+    private func browserNamedIn(_ parent: URL, for profile: ProfileName) -> Browser? {
+        Browser.allCases.first { Files.existsEvenAsLink(folder($0.appFileName(of: profile), in: parent)) }
     }
 
     private func folder(_ name: String, in parent: URL) -> URL {

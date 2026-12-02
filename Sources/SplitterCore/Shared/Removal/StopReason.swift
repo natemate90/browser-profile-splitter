@@ -1,14 +1,14 @@
 import Foundation
 
 public enum StopReason: Equatable {
-    case profileIsRunning(ProfileName)
+    case profileIsRunning(ProfileName, Browser)
     case updateIsRunning
     case routerIsDefaultBrowser
 
     public var sentence: String {
         switch self {
-        case .profileIsRunning(let profile):
-            return "Brave \(profile.text) is running. Quit it first."
+        case .profileIsRunning(let profile, let browser):
+            return "\(browser.title(of: profile)) is running. Quit it first."
         case .updateIsRunning:
             return "An update run is in progress. Wait until it has finished."
         case .routerIsDefaultBrowser:

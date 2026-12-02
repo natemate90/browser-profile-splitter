@@ -2,13 +2,14 @@ import SplitterCore
 
 enum ProfileCommand: Equatable {
     case add(name: ProfileName?, colour: IconColour?, label: IconLabel?, logo: String?, assumeYes: Bool,
-             useExistingData: Bool = false)
+             useExistingData: Bool = false, browser: Browser? = nil)
     case icon(name: ProfileName, colour: IconColour?, label: IconLabel?, logo: String?)
     case remove(name: ProfileName, deleteData: Bool, dryRun: Bool, assumeYes: Bool)
     case list
     case renew
 
     static let iconOptions = ["--colour": "colour", "--color": "colour", "--label": "label", "--logo": "logo"]
+    static let addOptions = iconOptions.merging(["--browser": "browser"]) { kept, _ in kept }
 
     static func parsed(_ arguments: [String]) throws -> ProfileCommand? {
         let rest = Array(arguments.dropFirst())
@@ -25,12 +26,12 @@ enum ProfileCommand: Equatable {
     }
 
     private static func adding(_ arguments: [String]) throws -> ProfileCommand? {
-        let words = try CommandWords(arguments, options: iconOptions, switches: ["--yes", "--use-existing-data"])
+        let words = try CommandWords(arguments, options: addOptions, switches: ["--yes", "--use-existing-data"])
         if words.asksForHelp { return nil }
         guard words.names.count <= 1 else { throw UsageProblem("\"\(words.names[1])\" is one name too many.") }
         return .add(name: try words.names.first.map(name), colour: try colour(in: words), label: try label(in: words),
                     logo: words.value(of: "logo"), assumeYes: words.has("--yes"),
-                    useExistingData: words.has("--use-existing-data"))
+                    useExistingData: words.has("--use-existing-data"), browser: try browser(in: words))
     }
 
     private static func changingIcon(_ arguments: [String]) throws -> ProfileCommand? {
@@ -73,6 +74,15 @@ enum ProfileCommand: Equatable {
                 throw UsageProblem("\"\(text)\" cannot be a colour. The \(IconColour.rule)")
             }
             return colour
+        }
+    }
+
+    private static func browser(in words: CommandWords) throws -> Browser? {
+        try words.value(of: "browser").map { text in
+            guard let browser = Browser(rawValue: text) else {
+                throw UsageProblem("\"\(text)\" is not a browser. Use brave or chrome.")
+            }
+            return browser
         }
     }
 

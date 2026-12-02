@@ -14,8 +14,8 @@ enum Command: Equatable {
     static let usage = """
         usage: psplit update [--check]
                psplit autoupdate on | off | status
-               psplit profile add [<Name>] [--colour <#RRGGBB>] [--label <text>] [--logo <PNG file or site>]
-                                  [--use-existing-data] [--yes]
+               psplit profile add [<Name>] [--browser brave | chrome] [--colour <#RRGGBB>] [--label <text>]
+                                  [--logo <PNG file or site>] [--use-existing-data] [--yes]
                psplit profile icon <Name> [--colour <#RRGGBB>] [--label <text>] [--logo <PNG file or site>]
                psplit profile remove <Name> [--delete-data] [--dry-run] [--yes]
                psplit profile list
@@ -27,7 +27,7 @@ enum Command: Equatable {
         """
 
     static let helpText = """
-        psplit runs each Brave profile as its own app and keeps their Brave up to date.
+        psplit runs each Brave or Chrome profile as its own app and keeps Brave up to date.
 
         \(usage)
 
@@ -43,6 +43,7 @@ enum Command: Equatable {
         profile add      Set up a new profile with an empty data folder, its own app and its own icon.
                          It asks for what you leave out, then waits for you to type yes.
                          Without a terminal it needs the name, --colour and --yes.
+                         --browser chrome copies Google Chrome from /Applications. Without it, the profile uses Brave.
                          It never copies an existing Brave profile. A copied profile was seen to lose Brave's sync key.
                          --use-existing-data builds the profile around a data folder that was kept by "profile remove".
                          Nothing inside that folder is changed.

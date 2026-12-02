@@ -1,6 +1,6 @@
 # Updates
 
-The tool keeps one checked copy of Brave, called the master. No profile runs from it.
+The tool keeps one checked copy of Brave, called the master. No profile runs from it. Chrome is not fetched. See [Updates of Chrome](#updates-of-chrome).
 
 1. The updater asks Brave for the latest stable version. It stops if the master is not older.
 2. It downloads the disk image and checks it.
@@ -72,12 +72,27 @@ Nothing that fails a check is installed. The old master stays in place.
 
 A failed update never blocks a profile from starting. The old copy starts.
 
-A message box titled "Brave profiles" tells you about it, at most once a day.
+A message box titled "Browser Profile Splitter" tells you about it, at most once a day.
 
 - After a failed check, it appears at the next profile start.
 - When Brave cannot be reached, it appears only after 3 days without a successful check.
 - "The daily check for a new Brave is off" means what it says. Turn it on in the app, under Updates, or with `psplit autoupdate on`.
 - The details are in `update.log`. See [Troubleshooting](troubleshooting.md#where-things-are).
+
+## Updates of Chrome
+
+The tool never downloads Chrome. Google's own updater updates the Google Chrome in `/Applications`. A Chrome profile takes that version at its next start, after the same checks as at its first copy.
+
+A running copy of Chrome can tell Google's updater that it is the Chrome to update. The normal Chrome would then miss updates. Two things stop that.
+
+- Each copy starts with `--disable-updater-scheduler`. Then the copy does not register itself on its own.
+- Google's updater is pointed back at `/Applications/Google Chrome.app`. This runs in the daily check while a Chrome profile exists, and after each new copy of Chrome.
+
+Opening `chrome://settings/help` in a copy still registers that copy. The next daily check or new copy points the updater back.
+
+To point it back, the tool runs Google's `ksadmin` with `--register`. It runs only `~/Library/Google/GoogleSoftwareUpdate/GoogleSoftwareUpdate.bundle/Contents/Helpers/ksadmin`. That file must be signed by Google, team `EQHXZ8M8AV`, as `ksadmin`. When Chrome or `ksadmin` is missing, nothing is changed and the log says so.
+
+Seen on a test Mac with Chrome 158: a copy started this way left Google's updater on `/Applications`. After the updater was pointed at a copy by hand, `psplit update` pointed it back.
 
 ## An older setup
 

@@ -13,6 +13,12 @@ struct NewProfileSheetView: View {
             Form {
                 Section("Profile") {
                     TextField("Name", text: $model.name, prompt: Text("Work"))
+                    if model.browsers.count > 1 {
+                        Picker("Browser", selection: $model.browser) {
+                            ForEach(model.browsers, id: \.self) { Text($0.name).tag($0) }
+                        }
+                        .pickerStyle(.segmented)
+                    }
                     if let problem = model.nameProblem {
                         Text(problem).font(.callout).foregroundStyle(.red)
                     }
@@ -38,6 +44,7 @@ struct NewProfileSheetView: View {
             SheetButtonsView(activity: model.activity, longWork: longWork, confirm: confirm, cancel: { dismiss() })
         }
         .frame(width: 500)
+        .task { await model.lookForBrowsers() }
         .task(id: model.name) { await model.checkName() }
     }
 

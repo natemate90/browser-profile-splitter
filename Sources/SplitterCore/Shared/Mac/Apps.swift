@@ -47,7 +47,7 @@ struct WorkspaceApps: Apps {
 
     private func instances(of app: URL) -> [NSRunningApplication] {
         let place = app.resolvingSymlinksInPath().path
-        return NSRunningApplication.runningApplications(withBundleIdentifier: Brave.bundleIdentifier).filter {
+        return NSWorkspace.shared.runningApplications.filter {
             !$0.isTerminated && $0.bundleURL?.resolvingSymlinksInPath().path == place
         }
     }

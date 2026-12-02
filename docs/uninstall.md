@@ -57,14 +57,14 @@ The `router` folder, with your link settings and the click log, is kept together
 
 ## What "removed" means
 
-- Most items are moved to the Trash of macOS. An item keeps its own name there, for example `Brave Work.app` or `Work`.
+- Most items are moved to the Trash of macOS. An item keeps its own name there, for example `Brave Work.app`, `Chrome Work.app` or `Work`.
 - `psplit` prints where each item went. "Put Back" in Finder works for it.
 - An item the Trash does not take is deleted for good.
 - The daily check, its installed programs, its status files and the router app are deleted for good.
 
 Deleted profile data cannot be brought back once the Trash is empty.
 
-The regular Brave and its data are never touched.
+The regular Brave and Chrome and their data are never touched. Google's updater keeps updating the Chrome in `/Applications`.
 
 ## Remove single parts
 

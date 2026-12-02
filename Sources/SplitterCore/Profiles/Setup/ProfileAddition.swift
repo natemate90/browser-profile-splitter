@@ -15,10 +15,11 @@ struct ProfileAddition {
         try installer.requireNoTrace(of: profile, usingExistingData: request.usesExistingData)
         if request.newLogo != nil { try storedLogo.requireNone(for: profile) }
         _ = try storedLogo.file(of: profile)
-        try installer.install(profile, usingExistingData: request.usesExistingData, launcher: launcher)
+        try installer.install(profile, browser: request.browser, usingExistingData: request.usesExistingData,
+                              launcher: launcher)
         let icon = IconRequest(name: profile, colour: request.colour, label: label,
                                logo: request.newLogo.map(LogoChange.replace) ?? .keep)
-        return AddedProfile(name: profile, launcher: locations.launcher(of: profile),
+        return AddedProfile(name: profile, browser: request.browser, launcher: locations.launcher(of: profile),
                             dataFolder: locations.data(of: profile), label: label,
                             reasonTheIconWasNotMade: reasonTheIconWasNotMade(for: icon, launcher), wasOpened: open(profile))
     }

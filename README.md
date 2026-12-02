@@ -1,6 +1,6 @@
 # Browser Profile Splitter
 
-**Every Brave profile as its own Mac app. Switch between them with Command-Tab.**
+**Every Brave or Chrome profile as its own Mac app. Switch between them with Command-Tab.**
 
 [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/natemate90)
 [![CI](https://github.com/natemate90/browser-profile-splitter/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/natemate90/browser-profile-splitter/actions/workflows/ci.yml)
@@ -13,6 +13,7 @@
 - **One app per profile**, each with its own name, colour and logo.
 - **Links open in the profile you used last.** Press `1` to `9` to pick another.
 - **Brave stays up to date.** It is fetched from Brave's servers and verified before use.
+- **Chrome works too.** A Chrome profile copies the Google Chrome in `/Applications`. See [Chrome profiles](docs/app.md#chrome-profiles).
 - **No `sudo`, no telemetry.** Written in Swift. It never runs a shell.
 
 <p>
@@ -35,7 +36,7 @@ Want to build it yourself, or use the command line? See [Install: extras](docs/i
 
 ## Disclaimer
 
-Unofficial and experimental. Not affiliated with or endorsed by Brave Software, Inc. or Apple Inc. It is not a security sandbox.
+Unofficial and experimental. Not affiliated with or endorsed by Brave Software, Inc., Google LLC or Apple Inc. It is not a security sandbox.
 
 This project ships no browser and no logo files. The screenshots show what the tool made on a test Mac. The icon and the name belong to their owner. They are shown only to illustrate what the tool does.
 

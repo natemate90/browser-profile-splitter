@@ -99,7 +99,7 @@ final class RemovalModel: ObservableObject, Identifiable {
     private nonisolated static func plan(of subject: RemovalPlan.Subject, deletingData: Bool,
                                          _ services: Services) throws -> RemovalPlan {
         switch subject {
-        case .profile(let name): return try services.profiles { _ in }.removalPlan(for: name, deletingData: deletingData)
+        case .profile(let name, _): return try services.profiles { _ in }.removalPlan(for: name, deletingData: deletingData)
         case .everything: return try services.uninstall { _ in }.plan(deletingData: deletingData)
         }
     }

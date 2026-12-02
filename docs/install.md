@@ -66,6 +66,7 @@ psplit profile list
 | Part | What it does |
 | --- | --- |
 | `<Name>` | The profile name. Leave it out and `psplit` asks for it. |
+| `--browser brave` or `--browser chrome` | The browser. Without it, `psplit` asks at a terminal when Chrome can be used, and takes Brave otherwise. |
 | `--colour <#hex>` | The icon colour. `--color` works too. |
 | `--logo <path or address>` | A PNG file or a website address. See [Icons and logos](icons.md#a-logo-from-a-website). |
 | `--label <text>` | The label on the icon. The default is the first 12 characters of the name. |
@@ -82,7 +83,9 @@ A name may hold letters, digits, spaces and dashes, 31 characters at most. Quote
 
 A space is written as a dash in the app id, as in `local.brave-profile.Client-A`. So "Client A" and "Client-A" would get one id. The second of two such names is refused.
 
-`psplit profile list` shows every profile with its Brave version. It says which one is running.
+`psplit profile list` shows every profile with its browser and version. It says which one is running.
+
+`--browser chrome` copies the Google Chrome in `/Applications`. See [Chrome profiles](app.md#chrome-profiles).
 
 - A wrong option, name, colour or label stops `psplit` with exit status 2. It names the wrong word first.
 - A logo that cannot be used stops it with exit status 1. Only a site that has no fitting icon lets it go on with the label.
@@ -112,9 +115,9 @@ Use an empty profile and join your sync chain inside it.
 
 ## Daily use
 
-- Start a profile with its launcher in `~/Applications`, for example `Brave Work.app`.
+- Start a profile with its launcher in `~/Applications`, for example `Brave Work.app` or `Chrome Work.app`.
 - Always use the launcher. The app copy started on its own opens your regular Brave data.
-- A profile takes a new Brave version at its next start. Quit and reopen it to update.
+- A profile takes a new Brave or Chrome version at its next start. Quit and reopen it to update.
 - To keep a profile in the Dock, add the launcher, not the running app.
 
 ## Upgrade from the older scripts

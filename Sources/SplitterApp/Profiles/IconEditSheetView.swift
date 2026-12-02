@@ -28,7 +28,7 @@ struct IconEditSheetView: View {
                 }
                 if model.isRunning {
                     Section {
-                        Text("Brave \(model.profile.text) is open. Its icon can only change while it is closed.")
+                        Text("\(model.profileTitle) is open. Its icon can only change while it is closed.")
                     }
                 }
             }

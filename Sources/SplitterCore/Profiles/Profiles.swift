@@ -13,8 +13,12 @@ public struct Profiles {
         given = output
     }
 
-    public func launcher(of name: ProfileName) -> URL {
-        locations.launcher(of: name)
+    public func browser(of name: ProfileName) -> Browser {
+        locations.browser(of: name)
+    }
+
+    public func launcher(of name: ProfileName, browser: Browser) -> URL {
+        locations.launcher(of: name, browser: browser)
     }
 
     public func dataFolder(of name: ProfileName) -> URL {
@@ -29,8 +33,14 @@ public struct Profiles {
     public func quit(_ name: ProfileName) throws {
         try mac.ordinaryUser.require()
         guard mac.apps.quit(locations.appCopy(of: name), waitingWith: mac.pause) else {
-            throw Problem("Brave \(name.text) did not quit. Quit it yourself, then try again.")
+            throw Problem("\(browser(of: name).title(of: name)) did not quit. Quit it yourself, then try again.")
         }
+    }
+
+    public func browsersToChoose() throws -> [Browser] {
+        try mac.ordinaryUser.require()
+        let chrome = InstalledChrome(locations: locations, verifier: mac.verifier)
+        return chrome.isSignedAsChrome ? [.brave, .chrome] : [.brave]
     }
 
     public func list() throws -> [ProfileSummary] {
@@ -45,8 +55,7 @@ public struct Profiles {
 
     public func dataKeptWithoutProfile(named name: ProfileName) throws -> URL? {
         try mac.ordinaryUser.require()
-        let apps = [locations.launcher(of: name), locations.appCopy(of: name)]
-        return apps.contains(where: Files.existsEvenAsLink) ? nil : installer.existingData(of: name)
+        return installer.hasApp(named: name) ? nil : installer.existingData(of: name)
     }
 
     public func storedLogo(of name: ProfileName) throws -> URL? {
@@ -84,7 +93,7 @@ public struct Profiles {
     }
 
     public func remove(_ plan: RemovalPlan, confirmation: DataDeletionConfirmation?) throws -> RemovalResult {
-        guard case .profile(let profile) = plan.subject else {
+        guard case .profile(let profile, _) = plan.subject else {
             throw Problem("this plan does not remove one profile. Nothing was changed.")
         }
         return try logged("Removing the profile \"\(profile.text)\"") {
@@ -101,10 +110,9 @@ public struct Profiles {
     }
 
     private var iconChange: IconChange {
-        let copyUpdater = CopyUpdater(locations: locations, bundleCheck: mac.bundleCheck, icons: mac.icons, log: log)
-        return IconChange(locations: locations, installer: installer, storedLogo: storedLogo, apps: mac.apps,
-                          copyRefresh: CopyRefresh(locations: locations, copyUpdater: copyUpdater), output: output,
-                          now: mac.now)
+        IconChange(locations: locations, installer: installer, storedLogo: storedLogo, apps: mac.apps,
+                   copyRefresh: CopyRefresh(locations: locations, copyUpdater: mac.copyUpdater), output: output,
+                   now: mac.now)
     }
 
     private func logged<Outcome>(_ deed: String, _ work: () throws -> Outcome) throws -> Outcome {

@@ -19,14 +19,14 @@ import Testing
 
     @Test func findsNoSourceWhenNeitherAppExists() {
         defer { home.remove() }
-        #expect(CopySource.newestFirst(in: home.locations).isEmpty)
+        #expect(CopySource.newestFirst(of: .brave, in: home.locations).isEmpty)
     }
 
     @Test func putsTheNewerInstalledBraveFirst() throws {
         defer { home.remove() }
         try home.makeApp(at: home.locations.masterApp, version: "159.1.101.5")
         try home.makeApp(at: home.locations.installedBrave, version: "159.1.101.9")
-        let sources = CopySource.newestFirst(in: home.locations)
+        let sources = CopySource.newestFirst(of: .brave, in: home.locations)
         #expect(sources.map(\.app) == [home.locations.installedBrave, home.locations.masterApp])
     }
 
@@ -34,32 +34,32 @@ import Testing
         defer { home.remove() }
         try home.makeApp(at: home.locations.masterApp, version: "159.1.101.5")
         try home.makeApp(at: home.locations.installedBrave, version: "159.1.101.5")
-        #expect(CopySource.newestFirst(in: home.locations).map(\.app)
+        #expect(CopySource.newestFirst(of: .brave, in: home.locations).map(\.app)
             == [home.locations.masterApp, home.locations.installedBrave])
     }
 
     @Test func ignoresAMasterThatIsALink() throws {
         defer { home.remove() }
         try linkedApp(at: home.locations.masterApp, version: "159.1.101.5")
-        #expect(CopySource.newestFirst(in: home.locations).isEmpty)
+        #expect(CopySource.newestFirst(of: .brave, in: home.locations).isEmpty)
     }
 
     @Test func ignoresAnInstalledBraveThatIsALink() throws {
         defer { home.remove() }
         try linkedApp(at: home.locations.installedBrave, version: "159.1.101.5")
-        #expect(CopySource.newestFirst(in: home.locations).isEmpty)
+        #expect(CopySource.newestFirst(of: .brave, in: home.locations).isEmpty)
     }
 
     @Test func ignoresAMasterWithoutAReadableVersion() throws {
         defer { home.remove() }
         try home.makeApp(at: home.locations.masterApp, version: "unknown")
-        #expect(CopySource.newestFirst(in: home.locations).isEmpty)
+        #expect(CopySource.newestFirst(of: .brave, in: home.locations).isEmpty)
     }
 }
 
 @Suite struct BraveBundleCheckTests {
     let home: TestHome
-    let check = BraveBundleCheck(verifier: TeamFileVerifier())
+    let check = BrowserBundleCheck(verifier: TeamFileVerifier())
 
     init() throws {
         home = try TestHome()
@@ -70,14 +70,14 @@ import Testing
     @Test func acceptsABundleThatHoldsOnlyItsContents() throws {
         defer { home.remove() }
         try home.makeApp(at: app, version: "159.1.101.5")
-        try check.requireGenuineBrave(at: app)
+        try check.requireGenuine(.brave, at: app)
     }
 
     @Test func refusesAnExtraEntryInTheTopFolder() throws {
         defer { home.remove() }
         try home.makeApp(at: app, version: "159.1.101.5")
         try home.write("extra", to: app.appendingPathComponent("extra"))
-        #expect(throws: Problem.self) { try check.requireGenuineBrave(at: app) }
+        #expect(throws: Problem.self) { try check.requireGenuine(.brave, at: app) }
     }
 
     @Test func refusesABundleThatIsALink() throws {
@@ -85,7 +85,7 @@ import Testing
         let real = home.root.appendingPathComponent("Real.app", isDirectory: true)
         try home.makeApp(at: real, version: "159.1.101.5")
         try FileManager.default.createSymbolicLink(at: app, withDestinationURL: real)
-        #expect(throws: Problem.self) { try check.requireGenuineBrave(at: app) }
+        #expect(throws: Problem.self) { try check.requireGenuine(.brave, at: app) }
     }
 
     @Test func refusesAContentsFolderThatIsALink() throws {
@@ -95,13 +95,13 @@ import Testing
         try FileManager.default.createDirectory(at: app, withIntermediateDirectories: true)
         try FileManager.default.createSymbolicLink(at: app.appendingPathComponent("Contents"),
                                                    withDestinationURL: real.appendingPathComponent("Contents"))
-        #expect(throws: Problem.self) { try check.requireGenuineBrave(at: app) }
+        #expect(throws: Problem.self) { try check.requireGenuine(.brave, at: app) }
     }
 
     @Test func refusesABundleThatFailsItsSignatureCheck() throws {
         defer { home.remove() }
         try home.makeApp(at: app, version: "159.1.101.5", team: "EVILTEAM99")
-        #expect(throws: Problem.self) { try check.requireGenuineBrave(at: app) }
+        #expect(throws: Problem.self) { try check.requireGenuine(.brave, at: app) }
     }
 }
 
@@ -120,8 +120,8 @@ import Testing
     private var master: URL { home.locations.masterApp }
 
     private func replaceCopy(with app: URL, verifier: TeamFileVerifier = TeamFileVerifier()) -> CopyUpdater.Outcome {
-        let updater = CopyUpdater(locations: home.locations, bundleCheck: BraveBundleCheck(verifier: verifier),
-                                  icons: icons, log: LogFile(home.locations.launcherLog))
+        let updater = CopyUpdater(locations: home.locations, bundleCheck: BrowserBundleCheck(verifier: verifier),
+                                  icons: icons, googleUpdater: home.mac.googleUpdater, log: LogFile(home.locations.launcherLog))
         let sources = Version.ofApp(at: app).map { [CopySource(app: app, version: $0)] } ?? []
         return updater.replaceCopy(of: work, withFirstUsableOf: sources, at: home.now)
     }

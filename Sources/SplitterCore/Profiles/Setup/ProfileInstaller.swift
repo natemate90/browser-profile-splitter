@@ -2,13 +2,16 @@ import Foundation
 
 struct ProfileInstaller {
     let locations: Locations
-    let bundleCheck: BraveBundleCheck
+    let bundleCheck: BrowserBundleCheck
     let output: Output
     private let files = FileManager.default
 
+    func hasApp(named profile: ProfileName) -> Bool {
+        appsNamed(profile).contains(where: Files.existsEvenAsLink)
+    }
+
     func requireNoTrace(of profile: ProfileName, usingExistingData: Bool = false) throws {
-        let apps = [locations.launcher(of: profile), locations.appCopy(of: profile)]
-        if let part = apps.first(where: Files.existsEvenAsLink) {
+        if let part = appsNamed(profile).first(where: Files.existsEvenAsLink) {
             throw Problem("a profile named \"\(profile.text)\" already exists: \(part.path). "
                 + "Choose another name, or remove that profile first.")
         }
@@ -44,16 +47,17 @@ struct ProfileInstaller {
         return program
     }
 
-    func install(_ profile: ProfileName, usingExistingData: Bool = false, launcher: URL) throws {
+    func install(_ profile: ProfileName, browser: Browser, usingExistingData: Bool = false,
+                 launcher: URL) throws {
         let program = try launcherProgram(at: launcher)
-        let brave = BraveToCopy(locations: locations, bundleCheck: bundleCheck)
-        let source = try brave.newestThatPassesItsSignatureCheck()
-        let icon = try Data(contentsOf: brave.icon(of: source))
-        output.line("Using Brave \(source.version) from \(source.app.path).")
+        let toCopy = BrowserToCopy(browser: browser, locations: locations, bundleCheck: bundleCheck)
+        let source = try toCopy.newestThatPassesItsSignatureCheck()
+        let icon = try Data(contentsOf: toCopy.icon(of: source))
+        output.line("Using \(browser.name) \(source.version) from \(source.app.path).")
         try requireNoTrace(of: profile, usingExistingData: usingExistingData)
         var made: [MadePart] = []
         do {
-            try makeEveryPart(of: profile, from: source, program: program, icon: icon,
+            try makeEveryPart(of: profile, browser, from: source, program: program, icon: icon,
                               usingExistingData: usingExistingData, noting: &made)
         } catch {
             takeBack(made)
@@ -61,22 +65,22 @@ struct ProfileInstaller {
         }
     }
 
-    private func makeEveryPart(of profile: ProfileName, from source: CopySource, program: Data, icon: Data,
-                               usingExistingData: Bool, noting made: inout [MadePart]) throws {
+    private func makeEveryPart(of profile: ProfileName, _ browser: Browser, from source: CopySource, program: Data,
+                               icon: Data, usingExistingData: Bool, noting made: inout [MadePart]) throws {
         let fresh = locations.incomingCopy(of: profile, madeByProcess: ProcessInfo.processInfo.processIdentifier)
-        let launcher = LauncherApp(app: locations.launcher(of: profile))
+        let launcher = LauncherApp(app: locations.launcher(of: profile, browser: browser))
         try [locations.appCopies, locations.profileData, locations.launchers].forEach { try Files.makeFolder($0) }
-        output.line("Copying the Brave app. This takes a few seconds.")
+        output.line("Copying the \(browser.name) app. This takes a few seconds.")
         made.append(.app(fresh))
-        try copyBrave(from: source.app, to: fresh)
+        try copy(browser, from: source.app, to: fresh)
         if usingExistingData {
             try requireExistingData(of: profile)
         } else {
             try makeEmptyDataFolder(of: profile, noting: &made)
         }
-        try launcher.create(for: profile, program: program, icon: icon)
+        try launcher.create(for: profile, browser, program: program, icon: icon)
         made.append(.app(launcher.app))
-        try files.moveItem(at: fresh, to: locations.appCopy(of: profile))
+        try files.moveItem(at: fresh, to: locations.appCopy(of: profile, browser: browser))
     }
 
     private func makeEmptyDataFolder(of profile: ProfileName, noting made: inout [MadePart]) throws {
@@ -88,14 +92,18 @@ struct ProfileInstaller {
         made.append(.emptyDataFolder(data))
     }
 
-    private func copyBrave(from source: URL, to fresh: URL) throws {
+    private func copy(_ browser: Browser, from source: URL, to fresh: URL) throws {
         try? files.removeItem(at: fresh)
         try files.copyItem(at: source, to: fresh)
         do {
-            try bundleCheck.requireGenuineBrave(at: fresh)
+            try bundleCheck.requireGenuine(browser, at: fresh)
         } catch {
-            throw Problem("the copy of Brave failed its signature check.")
+            throw Problem("the copy of \(browser.name) failed its signature check.")
         }
+    }
+
+    private func appsNamed(_ profile: ProfileName) -> [URL] {
+        Browser.allCases.flatMap { [locations.launcher(of: profile, browser: $0), locations.appCopy(of: profile, browser: $0)] }
     }
 
     func takeBack(_ made: [MadePart]) {

@@ -14,6 +14,7 @@ final class UnreachableSites: SiteFetcher {
 final class ProfileScene {
     static let launcherProgramBytes = Data("the launcher program".utf8)
     static let masterVersion = "159.1.101.5"
+    static let chromeVersion = "158.0.8127.108"
 
     let root: URL
     let locations: Locations
@@ -63,7 +64,7 @@ final class ProfileScene {
     var profiles: Profiles { Profiles(mac: mac, output: output) }
 
     var installer: ProfileInstaller {
-        ProfileInstaller(locations: locations, bundleCheck: BraveBundleCheck(verifier: verifier), output: output)
+        ProfileInstaller(locations: locations, bundleCheck: BrowserBundleCheck(verifier: verifier), output: output)
     }
     var log: String { text(of: locations.launcherLog) ?? "" }
 
@@ -112,6 +113,28 @@ final class ProfileScene {
         try write(facts, to: app.appendingPathComponent("Contents/Info.plist"))
         try write(team, to: app.appendingPathComponent("Contents/team"))
         try write(try TestPicture.braveIcon(), to: app.appendingPathComponent("Contents/Resources/app.icns"))
+    }
+
+    func makeChrome(at app: URL, version: String, team: String = Chrome.teamIdentifier) throws {
+        let facts: [String: Any] = ["CFBundleShortVersionString": version, "KSVersion": version,
+                                    "CFBundleIdentifier": Chrome.bundleIdentifier]
+        try write(try PropertyListSerialization.data(fromPropertyList: facts, format: .xml, options: 0),
+                  to: app.appendingPathComponent("Contents/Info.plist"))
+        try write(team, to: app.appendingPathComponent("Contents/team"))
+        try write(Chrome.bundleIdentifier, to: app.appendingPathComponent("Contents/identifier"))
+        try write(try TestPicture.braveIcon(), to: app.appendingPathComponent("Contents/Resources/app.icns"))
+    }
+
+    func makeInstalledChrome(_ version: String = ProfileScene.chromeVersion) throws {
+        try makeChrome(at: locations.installedChrome, version: version)
+    }
+
+    func makeGoogleUpdaterTool(team: String = Chrome.teamIdentifier) throws {
+        try write("team=\(team)\n", to: locations.googleUpdaterTool)
+    }
+
+    var googleUpdaterCalls: [[String]] {
+        system.calls.filter { $0.tool == locations.googleUpdaterTool }.map(\.arguments)
     }
 
     func makeMaster(_ version: String = ProfileScene.masterVersion, team: String = Brave.teamIdentifier) throws {

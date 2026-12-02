@@ -9,10 +9,12 @@ There is no security guarantee. See [Security](disclaimer.md#security) in the di
 - Nothing needs `sudo`. Everything is created inside your home folder. The programs refuse to run as root.
 - No program runs a shell. System tools are called by a fixed full path with a list of arguments.
 - Profile data and logs are readable by you only.
-- The regular Brave app and its profiles are only read.
+- The regular Brave app and its profiles are only read. So is the Google Chrome in `/Applications`.
+- Google's updater is told which Chrome to update. Only Google's own `ksadmin` is run for that, after its signature check. See [Updates of Chrome](updates.md#updates-of-chrome).
 - Brave comes only from fixed addresses on Brave's own hosts. See [What is checked](updates.md#what-is-checked).
 - Signatures are checked through Apple's Security framework. The requirement is tied to Apple's certificate chain and Brave's team id.
 - Every copy of Brave is checked against that requirement when it is made. Nothing that fails is installed or swapped in.
+- Every copy of Chrome is checked the same way, against Google's team id `EQHXZ8M8AV` and the bundle id `com.google.Chrome`. Nothing inside the copy is changed or signed again.
 - Deleting profile data needs the typed word `delete`. No option answers that for you.
 - A removal lists every item first. An item that changed since the list was made is left alone.
 
@@ -26,6 +28,8 @@ There is no security guarantee. See [Security](disclaimer.md#security) in the di
 - App copies sit in your home folder. Any program running as you can change them between checks.
 - Launchers, the router app and the background job file can be readable by other users of the Mac.
 - A custom icon is set on the app copy after its signature check.
+- All Chrome copies share one "Chrome Safe Storage" item in the keychain, with the regular Chrome. Their data stays in separate folders.
+- Before it points Google's updater back, the tool only reads the name and the team in the signature of the Chrome in `/Applications`. It does not check every file of it then.
 - The app, its programs and the router are signed ad hoc. That names no developer. They are not notarized, so macOS cannot say who made them.
 - When the router starts Brave with a link, the full address is on Brave's command line. Other programs can read that.
 - A wrong rule can open a private link in the wrong profile. Whole host names and whole path parts are compared, so a lookalike such as `evilgithub.com` does not match `github.com`.

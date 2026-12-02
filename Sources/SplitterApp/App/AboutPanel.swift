@@ -2,7 +2,7 @@ import AppKit
 import SplitterCore
 
 enum AboutPanel {
-    static let credits = "Unofficial. Not affiliated with Brave Software, Inc. or Apple Inc. No warranty."
+    static let credits = "Unofficial. Not affiliated with Brave Software, Inc., Google LLC or Apple Inc. No warranty."
 
     @MainActor
     static func show() {

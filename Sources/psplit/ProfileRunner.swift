@@ -21,9 +21,9 @@ struct ProfileRunner {
 
     private func perform(_ command: ProfileCommand) throws {
         switch command {
-        case .add(let name, let colour, let label, let logo, let assumeYes, let useExistingData):
-            try add(ProfileWizard.Given(name: name, colour: colour, label: label, logo: logo, assumeYes: assumeYes,
-                                        useExistingData: useExistingData))
+        case .add(let name, let colour, let label, let logo, let assumeYes, let useExistingData, let browser):
+            try add(ProfileWizard.Given(name: name, browser: browser, colour: colour, label: label, logo: logo,
+                                        assumeYes: assumeYes, useExistingData: useExistingData))
         case .icon(let name, let colour, let label, let logo):
             try changeIcon(IconRequest(name: name, colour: colour, label: label), logoSource: logo)
         case .remove(let name, let deleteData, let dryRun, let assumeYes):
@@ -53,8 +53,8 @@ struct ProfileRunner {
             let missing = profile.missingParts.map(name).joined(separator: ", ")
             return "\(profile.name.text)  incomplete, without \(missing)"
         }
-        let version = profile.braveVersion ?? "an unknown version"
-        return "\(profile.name.text)  Brave \(version)\(profile.isRunning ? ", running" : "")"
+        let version = profile.appVersion ?? "an unknown version"
+        return "\(profile.name.text)  \(profile.browser.name) \(version)\(profile.isRunning ? ", running" : "")"
     }
 
     private func name(of part: ProfilePart) -> String {
@@ -68,9 +68,10 @@ struct ProfileRunner {
     private func add(_ given: ProfileWizard.Given) throws {
         let request = try ProfileWizard(profiles: profiles, console: console).request(from: given)
         let added = try profiles.add(request, launcher: launcher)
+        let title = added.browser.title(of: added.name)
         if let reason = added.reasonTheIconWasNotMade {
             console.warning("The icon could not be made: \(reason)")
-            console.line("The profile is set up, but its icon could not be made. It has Brave's own icon.")
+            console.line("The profile is set up, but its icon could not be made. It has \(added.browser.name)'s own icon.")
             console.line("Try again later with: psplit profile icon \"\(added.name.text)\" "
                 + "--colour \"\(request.colour.text)\" --label \"\(added.label.text)\"")
         }
@@ -79,9 +80,10 @@ struct ProfileRunner {
         }
         console.line("")
         guard !request.usesExistingData else {
-            return console.line("Brave \(added.name.text) is set up around its existing data: \(added.dataFolder.path)")
+            return console.line("\(title) is set up around its existing data: \(added.dataFolder.path)")
         }
-        console.line("Brave \(added.name.text) is set up.")
+        console.line("\(title) is set up.")
+        guard added.browser == .brave else { return }
         console.line("One step is left for you. In the new Brave window, open Settings, then Sync.")
         console.line("Join your sync chain there with your sync code.")
     }
@@ -90,7 +92,7 @@ struct ProfileRunner {
         var request = request
         request.logo = try logoSource.map { .replace(try usableLogo(from: $0)) } ?? .keep
         try profiles.changeIcon(request, launcher: launcher)
-        console.line("Done. Open Brave \(request.name.text) to see the new icon.")
+        console.line("Done. Open \(profiles.browser(of: request.name).title(of: request.name)) to see the new icon.")
     }
 
     private func usableLogo(from source: String) throws -> Logo {

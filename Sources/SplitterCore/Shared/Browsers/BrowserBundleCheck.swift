@@ -1,11 +1,11 @@
 import Foundation
 
-struct BraveBundleCheck {
+struct BrowserBundleCheck {
     let verifier: SignatureVerifier
 
-    func requireGenuineBrave(at app: URL) throws {
-        try BraveBundleCheck.requireFolderHoldingOnlyContents(at: app)
-        try verifier.verify(app, meeting: Brave.developerIDApp)
+    func requireGenuine(_ browser: Browser, at app: URL) throws {
+        try BrowserBundleCheck.requireFolderHoldingOnlyContents(at: app)
+        try verifier.verify(app, meeting: browser.genuineApp)
     }
 
     static func requireFolderHoldingOnlyContents(at app: URL) throws {

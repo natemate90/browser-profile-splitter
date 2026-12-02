@@ -18,7 +18,7 @@ import Testing
 
     private func profileRemoval() throws -> RemovalModel {
         try app.scene.makeProfileAsTheBashInstallerDid("Work")
-        return RemovalModel(of: .profile(app.work), services: app.services, longWork: app.longWork)
+        return RemovalModel(of: .profile(app.work, .brave), services: app.services, longWork: app.longWork)
     }
 
     private func uninstall() throws -> RemovalModel {
@@ -75,7 +75,7 @@ import Testing
         defer { app.remove() }
         let clean = RemovalResult(removed: [], notDeleted: [], reasonTheRouterStays: nil)
         let troubled = RemovalResult(removed: [], notDeleted: [launcher], reasonTheRouterStays: nil)
-        #expect(RemovalText.title(for: .profile(app.work), after: troubled) == "Brave Work was not removed completely")
+        #expect(RemovalText.title(for: .profile(app.work, .brave), after: troubled) == "Brave Work was not removed completely")
         #expect(RemovalText.title(for: .everything, after: clean) == "Everything was uninstalled")
         #expect(RemovalText.title(for: .everything, after: troubled) == "Not everything was uninstalled")
     }
@@ -187,7 +187,7 @@ import Testing
         try app.scene.makeProfileAsTheBashInstallerDid("Work")
         let held = HeldCall()
         app.beforeProfiles = held.waitIfFirst
-        let model = RemovalModel(of: .profile(app.work), services: app.services, longWork: app.longWork)
+        let model = RemovalModel(of: .profile(app.work, .brave), services: app.services, longWork: app.longWork)
         let slowPlan = Task { await model.showPlan(deletingData: false) }
         await held.isHeld.wait()
         #expect(model.plan == nil && !model.canRemove)
@@ -233,7 +233,7 @@ import Testing
 
     @Test func aProfileThatDoesNotExistIsReported() async {
         defer { app.remove() }
-        let model = RemovalModel(of: .profile(app.work), services: app.services, longWork: app.longWork)
+        let model = RemovalModel(of: .profile(app.work, .brave), services: app.services, longWork: app.longWork)
         await model.showPlan()
         #expect(model.plan == nil && model.activity.problem == "No profile named \"Work\" was found.")
     }
