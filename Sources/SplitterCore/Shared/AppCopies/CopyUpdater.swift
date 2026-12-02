@@ -21,7 +21,7 @@ struct CopyUpdater {
         let browser = locations.browser(of: profile)
         let usable = sources.first { replaceCopy(of: profile, browser, with: $0, at: time) }
         guard usable != nil else { return .failed }
-        if browser == .chrome { log.record(googleUpdater.pointAtInstalledChrome()) }
+        if browser == .chrome { log.record(googleUpdater.pointAtInstalledChrome().sentence) }
         return .replaced
     }
 

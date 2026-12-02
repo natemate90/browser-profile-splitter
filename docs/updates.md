@@ -86,9 +86,11 @@ The tool never downloads Chrome. Google's own updater updates the Google Chrome 
 A running copy of Chrome can tell Google's updater that it is the Chrome to update. The normal Chrome would then miss updates. Two things stop that.
 
 - Each copy starts with `--disable-updater-scheduler`. Then the copy does not register itself on its own.
-- Google's updater is pointed back at `/Applications/Google Chrome.app`. This runs in the daily check while a Chrome profile exists, and after each new copy of Chrome.
+- Google's updater is pointed back at `/Applications/Google Chrome.app`. This runs at each start of a Chrome profile, after each new copy of Chrome, and in the daily check while a Chrome profile exists.
 
-Opening `chrome://settings/help` in a copy still registers that copy. The next daily check or new copy points the updater back.
+Opening `chrome://settings/help` in a copy still registers that copy. The next start of a Chrome profile or the next daily check points the updater back.
+
+When the updater cannot be pointed back, the daily check warns in `update.log`. A profile start shows a message box about it, at most once a day.
 
 To point it back, the tool runs Google's `ksadmin` with `--register`. It runs only `~/Library/Google/GoogleSoftwareUpdate/GoogleSoftwareUpdate.bundle/Contents/Helpers/ksadmin`. That file must be signed by Google, team `EQHXZ8M8AV`, as `ksadmin`. When Chrome or `ksadmin` is missing, nothing is changed and the log says so.
 

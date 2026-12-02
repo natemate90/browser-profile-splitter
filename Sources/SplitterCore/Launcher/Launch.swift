@@ -16,6 +16,7 @@ struct Launch {
     private let locations: Locations
     private let apps: Apps
     private let copyUpdater: CopyUpdater
+    private let googleUpdater: GoogleUpdater
     private let dailyJobService: DailyJobService
     private let board: NoticeBoard
     private let log: LogFile
@@ -29,6 +30,7 @@ struct Launch {
         self.locations = mac.locations
         self.apps = mac.apps
         self.copyUpdater = mac.copyUpdater
+        self.googleUpdater = mac.googleUpdater
         self.dailyJobService = mac.dailyJobService
         self.board = NoticeBoard(locations: mac.locations, log: log)
         self.log = log
@@ -89,9 +91,10 @@ struct Launch {
         let newer = sources.filter { Version.isNewer($0.version, than: current) }
         let update = newer.isEmpty ? nil : copyUpdater.replaceCopy(of: profile, withFirstUsableOf: newer, at: now)
         logWhatStarts(after: update)
+        let updaterLeftAlone = update == .replaced ? nil : pointGoogleUpdaterAtInstalledChrome()
         try start()
         let failure = update == .failed ? copyUpdateFailed(to: newer.first?.version, stayingOn: current) : nil
-        return [failure].compactMap { $0 } + watchUpdates()
+        return [failure, updaterLeftAlone].compactMap { $0 } + watchUpdates()
     }
 
     private func logWhatStarts(after update: CopyUpdater.Outcome?) {
@@ -111,6 +114,15 @@ struct Launch {
         } catch {
             throw Problem("\(title) could not be started: \(error.localizedDescription)")
         }
+    }
+
+    private func pointGoogleUpdaterAtInstalledChrome() -> Notice? {
+        guard browser == .chrome else { return nil }
+        let outcome = googleUpdater.pointAtInstalledChrome()
+        log.record(outcome.sentence)
+        guard case .leftAlone(let reason) = outcome else { return nil }
+        let text = "\(reason) The Google Chrome in /Applications may miss updates. Details: \(locations.launcherLog.path)"
+        return oncePerDay(DailyNotice(text: text, stampName: "google-updater", identity: text))
     }
 
     private func copyUpdateFailed(to newest: Version?, stayingOn current: Version?) -> Notice? {

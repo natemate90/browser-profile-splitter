@@ -62,7 +62,7 @@ import Testing
         try app.scene.write("bookmarks\n", to: app.scene.bookmarks(of: app.work))
         await model.refresh()
         let item = try #require(model.items.first)
-        #expect(item.hasOnlyItsData && !item.canOpen && !item.canChangeIcon && !model.hasProfile)
+        #expect(item.hasOnlyItsData && !item.canOpen && !item.canChangeIcon && !model.hasProfile && item.title == "Work")
         #expect(item.detail == "Only its data is kept. Add a profile with this name to use it again.")
     }
 

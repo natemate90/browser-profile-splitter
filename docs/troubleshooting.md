@@ -42,7 +42,7 @@ Launchers and the link router are in `~/Applications`. Everything else is in `~/
 - **Nine numbers.** The switcher numbers nine profiles. A tenth is not listed, unless you used it last.
 - **Leftover copies.** macOS may refuse to delete an old copy. The log names it in `previous.noindex`.
 - **No link rules for Chrome.** The link router and the switcher only know Brave profiles.
-- **Kept data and the browser.** "Use the data that is still there" does not know which browser made that data. Choose the same browser as before.
+- **Kept data and the browser.** "Use the data that is still there" does not know which browser made that data. Choose the same browser as before. A profile with only its data left is listed by its name alone.
 
 ## FAQ
 

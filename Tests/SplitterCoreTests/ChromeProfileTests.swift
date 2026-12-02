@@ -41,6 +41,11 @@ import Testing
         }
     }
 
+    private func isLeftAlone(_ outcome: GoogleUpdater.Outcome) -> Bool {
+        guard case .leftAlone(let reason) = outcome else { return false }
+        return reason.hasPrefix("Google's updater was left as it is: ")
+    }
+
     private func launch() throws -> [Notice] {
         try Launch(profile: work, mode: .startProfile, mac: scene.mac).run()
     }
@@ -92,6 +97,39 @@ import Testing
         #expect(start.arguments == ["--user-data-dir=\(scene.locations.data(of: work).path)", "--disable-updater-scheduler"])
     }
 
+    @Test func everyStartPointsGooglesUpdaterBackAndSaysSoOnceADayWhenItCannot() throws {
+        defer { scene.remove() }
+        _ = try addChromeProfile()
+        let callsAfterAdding = scene.googleUpdaterCalls.count
+        #expect(try launch().isEmpty)
+        #expect(scene.googleUpdaterCalls.count == callsAfterAdding + 1)
+        try scene.makeGoogleUpdaterTool(team: "ABCDE12345")
+        let notices = try launch()
+        #expect(notices.count == 1 && notices.first?.text.hasPrefix("Google's updater was left as it is: ") == true)
+        #expect(notices.first?.text.contains("The Google Chrome in /Applications may miss updates.") == true)
+        #expect(scene.apps.starts.count == 2 && scene.googleUpdaterCalls.count == callsAfterAdding + 1)
+    }
+
+    @Test func anIconChangeChangesNothingWhenTheChromeInApplicationsIsOlderThanTheCopy() throws {
+        defer { scene.remove() }
+        _ = try addChromeProfile()
+        let iconBefore = scene.text(of: scene.locations.colour(of: work))
+        try scene.makeInstalledChrome("157.0.8000.1")
+        let refusal = refusal {
+            try profiles.changeIcon(IconRequest(name: work, colour: IconColour("#22AA44")), launcher: scene.launcherProgram)
+        }
+        #expect(refusal?.contains("every Chrome app to copy from is older than the app copy") == true)
+        #expect(scene.text(of: scene.locations.colour(of: work)) == iconBefore)
+    }
+
+    @Test func aRetiredChromeCopyIsFoundAfterTheLauncherAndTheCopyAreGone() throws {
+        defer { scene.remove() }
+        let retired = scene.locations.retiredCopies.appendingPathComponent("Chrome Work 20301202-101010.app")
+        try scene.makeChrome(at: retired, version: ProfileScene.chromeVersion)
+        let plan = try profiles.removalPlan(for: work, deletingData: false)
+        #expect(plan.placesToRemove.map(\.path) == [retired.path])
+    }
+
     @Test func aNewerChromeInApplicationsReplacesTheCopyAndGooglesUpdaterIsPointedBackAtIt() throws {
         defer { scene.remove() }
         _ = try addChromeProfile()
@@ -109,19 +147,20 @@ import Testing
         try scene.makeInstalledChrome()
         try scene.makeGoogleUpdaterTool()
         let said = scene.mac.googleUpdater.pointAtInstalledChrome()
-        #expect(said == "Google's updater now updates \(scene.locations.installedChrome.path), version \(ProfileScene.chromeVersion).")
+        #expect(said == .pointedAtInstalledChrome(
+            "Google's updater now updates \(scene.locations.installedChrome.path), version \(ProfileScene.chromeVersion)."))
         #expect(scene.googleUpdaterCalls == [registration])
     }
 
     @Test func googlesUpdaterIsLeftAloneWithoutChromeOrWithoutGooglesOwnTool() throws {
         defer { scene.remove() }
         try scene.makeGoogleUpdaterTool()
-        #expect(scene.mac.googleUpdater.pointAtInstalledChrome().hasPrefix("Google's updater was left as it is: "))
+        #expect(isLeftAlone(scene.mac.googleUpdater.pointAtInstalledChrome()))
         try scene.makeInstalledChrome()
         try scene.makeGoogleUpdaterTool(team: "ABCDE12345")
-        #expect(scene.mac.googleUpdater.pointAtInstalledChrome().hasPrefix("Google's updater was left as it is: "))
+        #expect(isLeftAlone(scene.mac.googleUpdater.pointAtInstalledChrome()))
         try FileManager.default.removeItem(at: scene.locations.googleUpdaterTool)
-        #expect(scene.mac.googleUpdater.pointAtInstalledChrome().hasPrefix("Google's updater was left as it is: "))
+        #expect(isLeftAlone(scene.mac.googleUpdater.pointAtInstalledChrome()))
         #expect(scene.googleUpdaterCalls.isEmpty)
     }
 

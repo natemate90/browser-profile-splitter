@@ -46,7 +46,11 @@ public struct Updates {
         let outcome = MasterUpdate(mode: checkOnly ? .checkOnly : .update, mac: mac, output: output, stop: stop).run()
         if !checkOnly, !wasRefused(outcome), hasChromeProfile {
             let log = LogFile(locations.updateLog, startingAfreshAbove: UpdaterMessages.largestLogSize)
-            UpdaterMessages(output: output, log: log, now: mac.now).say(mac.googleUpdater.pointAtInstalledChrome())
+            let messages = UpdaterMessages(output: output, log: log, now: mac.now)
+            switch mac.googleUpdater.pointAtInstalledChrome() {
+            case .pointedAtInstalledChrome(let sentence): messages.say(sentence)
+            case .leftAlone(let sentence): messages.warn(sentence)
+            }
         }
         return outcome
     }

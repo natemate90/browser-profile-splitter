@@ -7,8 +7,7 @@ struct ProfileRemovalPlanner {
     func plan(for profile: ProfileName, deletingData: Bool) throws -> RemovalPlan {
         try OwnFolders(locations: locations).require()
         let browser = locations.browser(of: profile)
-        let found = (launchers(of: profile) + parts(of: profile, browser) + retiredCopies(of: profile, browser))
-            .filter(\.isFound)
+        let found = (launchers(of: profile) + parts(of: profile, browser) + retiredCopies(of: profile)).filter(\.isFound)
         let foundData = [RemovableItem(profile.text, in: locations.profileData, .folder)].filter(\.isFound)
         let safeData = foundData.filter(\.isOwnAndNoLink)
         let leftAlone = otherAppsNamedLike(profile, browser) + (found + foundData).filter { !$0.isOwnAndNoLink }.map(\.leftAlone)
@@ -50,10 +49,12 @@ struct ProfileRemovalPlanner {
         ]
     }
 
-    private func retiredCopies(of profile: ProfileName, _ browser: Browser) -> [RemovableItem] {
-        let start = browser.title(of: profile) + " "
+    private func retiredCopies(of profile: ProfileName) -> [RemovableItem] {
+        let starts = Browser.allCases.map { $0.title(of: profile) + " " }
         let stamped = Files.names(in: locations.retiredCopies).filter { name in
-            name.hasPrefix(start) && name.dropFirst(start.count).wholeMatch(of: #/[0-9]{8}-[0-9]{6}\.app/#) != nil
+            starts.contains { start in
+                name.hasPrefix(start) && name.dropFirst(start.count).wholeMatch(of: #/[0-9]{8}-[0-9]{6}\.app/#) != nil
+            }
         }
         return stamped.map { RemovableItem($0, in: locations.retiredCopies, .folder) }
     }

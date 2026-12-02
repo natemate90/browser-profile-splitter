@@ -17,6 +17,8 @@ struct IconChange {
         let toCopy = BrowserToCopy(browser: browser, locations: locations, bundleCheck: installer.bundleCheck)
         let browserIcon = try toCopy.icon(of: toCopy.newestThatPassesItsSignatureCheck())
         let launcher = try launcherOfQuitProfile(profile, browser)
+        let sources = CopySource.newestFirst(of: browser, in: locations)
+        _ = try copyRefresh.sourcesNotOlderThanTheCopy(of: profile, among: sources)
         let colour = try request.colour ?? storedColour(of: profile)
         let label = request.label ?? IconLabel.stored(in: locations.label(of: profile)) ?? IconLabel(startOf: profile)
         let logo = try trimmedLogo(of: profile, after: request.logo)
@@ -28,7 +30,7 @@ struct IconChange {
         try launcher.replaceProgram(with: program)
         launcher.markAsChanged(at: now())
         output.line("Replacing the app copy with a fresh one that carries the new icon.")
-        try copyRefresh.replaceCopy(of: profile, withNewestOf: CopySource.newestFirst(of: browser, in: locations), at: now())
+        try copyRefresh.replaceCopy(of: profile, withNewestOf: sources, at: now())
     }
 
     private func launcherOfQuitProfile(_ profile: ProfileName, _ browser: Browser) throws -> LauncherApp {

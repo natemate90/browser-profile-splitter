@@ -96,7 +96,7 @@ The Delete key alone also starts "Remove…" for the selected profile.
 
 ### Chrome profiles
 
-"New Profile…" shows a choice between Brave and Chrome when Google Chrome is in `/Applications`. It is offered only when that Chrome is signed by Google, team `EQHXZ8M8AV`, as `com.google.Chrome`.
+"New Profile…" shows a choice between Brave and Chrome when Google Chrome is in `/Applications`. It is offered when the signature of that Chrome names Google's team `EQHXZ8M8AV` and `com.google.Chrome`. The full signature check runs when the copy is made.
 
 - A Chrome profile copies that Chrome. Its launcher is named, for example, `Chrome Work.app`.
 - The app never downloads Chrome. Google's own updater keeps the Chrome in `/Applications` up to date.

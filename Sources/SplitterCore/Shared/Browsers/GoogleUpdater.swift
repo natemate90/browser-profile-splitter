@@ -1,22 +1,33 @@
 import Foundation
 
 struct GoogleUpdater {
+    enum Outcome: Equatable {
+        case pointedAtInstalledChrome(String)
+        case leftAlone(String)
+
+        var sentence: String {
+            switch self {
+            case .pointedAtInstalledChrome(let sentence), .leftAlone(let sentence): return sentence
+            }
+        }
+    }
+
     let locations: Locations
     let verifier: SignatureVerifier
     let tools: ToolRunner
 
-    func pointAtInstalledChrome() -> String {
+    func pointAtInstalledChrome() -> Outcome {
         do {
             let version = try installedChromeVersion()
             let tool = try genuineUpdaterTool()
             let result = try tools.run(tool, registration(of: version))
             guard result.exitStatus == 0 else {
-                return "Google's updater could not be pointed at \(chrome.path). ksadmin ended with status "
-                    + "\(result.exitStatus): \(PrintableText.cleaned(result.output))"
+                return .leftAlone("Google's updater could not be pointed at \(chrome.path). ksadmin ended with status "
+                    + "\(result.exitStatus): \(PrintableText.cleaned(result.output))")
             }
-            return "Google's updater now updates \(chrome.path), version \(version)."
+            return .pointedAtInstalledChrome("Google's updater now updates \(chrome.path), version \(version).")
         } catch {
-            return "Google's updater was left as it is: \(error.localizedDescription)"
+            return .leftAlone("Google's updater was left as it is: \(error.localizedDescription)")
         }
     }
 

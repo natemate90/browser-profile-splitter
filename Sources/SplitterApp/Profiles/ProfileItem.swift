@@ -7,7 +7,7 @@ struct ProfileItem: Identifiable, Equatable {
     var id: String { summary.name.text }
     var name: ProfileName { summary.name }
     var browser: Browser { summary.browser }
-    var title: String { browser.title(of: summary.name) }
+    var title: String { hasOnlyItsData ? summary.name.text : browser.title(of: summary.name) }
     var isRunning: Bool { summary.isRunning }
     var canOpen: Bool { summary.isComplete }
     var canChangeIcon: Bool { !isMissing(.launcher) && !isMissing(.appCopy) }
