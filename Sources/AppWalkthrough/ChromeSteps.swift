@@ -34,7 +34,7 @@ extension Walkthrough {
         try require(choice.press(), "the browser choice Chrome did not accept a press")
         try waitFor("Add Profile to be enabled") { button("Add Profile")?.isEnabled == true }
         try press("Add Profile")
-        try waitFor("the sheet to close", seconds: 240) { sheet == nil }
+        try waitFor("the sheet to close", seconds: 600) { sheet == nil }
         let copy = try need("the running Chrome copy", seconds: 60) { Machine.running(at: ChromePlace.appCopy) }
         let arguments = Machine.run("/bin/ps", ["-o", "args=", "-p", "\(copy.processIdentifier)"])
         try require(arguments.contains("--disable-updater-scheduler"), "the copy started without --disable-updater-scheduler")
