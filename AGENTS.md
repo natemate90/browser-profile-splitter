@@ -19,6 +19,7 @@
 - No test switches or environment overrides in shipped code. Tests pass in their own folders and fakes.
 - The folders and identifiers on the user's Mac do not change. Profile data is never moved or deleted without the user typing a confirmation.
 - Nothing private in the repository: no personal names, no home paths, no company names or logos. Examples use "Work", "Personal" and "Client A".
+- The app's own signing details stay out of the repository. That covers its certificate name, team id, Apple ID and notary profile name. The `Makefile` reads them from environment variables. Passwords and keys stay in the keychain.
 - User-facing text is plain English in short sentences, with British spelling ("colour").
 
 ## Commands
