@@ -30,7 +30,8 @@ There is no security guarantee. See [Security](disclaimer.md#security) in the di
 - A custom icon is set on the app copy after its signature check.
 - All Chrome copies share one "Chrome Safe Storage" item in the keychain, with the regular Chrome. Their data stays in separate folders.
 - Before it points Google's updater back, the tool only reads the name and the team in the signature of the Chrome in `/Applications`. It does not check every file of it then.
-- The app, its programs and the router are signed ad hoc. That names no developer. They are not notarized, so macOS cannot say who made them.
+- From version 0.2.9, the released app and its programs are signed with a Developer ID and notarized by Apple. For a short time after each merge, the release holds an ad hoc disk image until the notarized one replaces it.
+- The router is signed ad hoc on your Mac, and so is an app you build yourself. That names no developer, so macOS cannot say who made them.
 - When the router starts Brave with a link, the full address is on Brave's command line. Other programs can read that.
 - A wrong rule can open a private link in the wrong profile. Whole host names and whole path parts are compared, so a lookalike such as `evilgithub.com` does not match `github.com`.
 - A link that matches no rule can still open in any profile. So can a link with a path that cannot be worked out safely, when a rule with a path stops the search. No lower rule takes it.
