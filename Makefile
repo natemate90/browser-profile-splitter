@@ -17,8 +17,14 @@ ifeq ($(ACTIVE_DEVELOPER_FOLDER),$(COMMAND_LINE_TOOLS))
 TEST_FLAGS := -Xswiftc -F -Xswiftc $(TEST_FRAMEWORKS) -Xlinker -F -Xlinker $(TEST_FRAMEWORKS) -Xlinker -rpath -Xlinker $(TEST_FRAMEWORKS) -Xlinker -rpath -Xlinker $(TEST_LIBRARIES)
 endif
 INSTALLED_APP := /Applications/$(NAME).app
+SIGN_IDENTITY ?= -
+ifeq ($(SIGN_IDENTITY),-)
+SIGN_FLAGS := --sign -
+else
+SIGN_FLAGS := --sign "$(SIGN_IDENTITY)" --options runtime --timestamp
+endif
 
-.PHONY: build test lint app dmg walkthrough
+.PHONY: build test lint app dmg notarized-dmg release walkthrough
 
 build:
 	swift build -c release
@@ -40,8 +46,8 @@ app: build
 	plutil -replace CFBundleVersion -string "$(VERSION)" "$(PLIST)"
 	if [ -f "$(ICON)" ]; then cp "$(ICON)" "$(RESOURCES)/AppIcon.icns"; fi
 	if [ -f "$(ICON)" ]; then plutil -insert CFBundleIconFile -string AppIcon "$(PLIST)"; fi
-	codesign --force --sign - "$(HELPERS)/psplit" "$(HELPERS)/Launcher" "$(HELPERS)/LinkRouter"
-	codesign --force --sign - "$(APP)"
+	codesign --force $(SIGN_FLAGS) "$(HELPERS)/psplit" "$(HELPERS)/Launcher" "$(HELPERS)/LinkRouter"
+	codesign --force $(SIGN_FLAGS) "$(APP)"
 	codesign --verify --strict "$(APP)"
 
 dmg: app
@@ -52,6 +58,22 @@ dmg: app
 	hdiutil create -volname "$(NAME)" -srcfolder "$(STAGE)" -format UDZO "dist/$(IMAGE)"
 	rm -rf "$(STAGE)"
 	cd dist && shasum -a 256 "$(IMAGE)" > "$(IMAGE).sha256"
+
+notarized-dmg: dmg
+	test "$(SIGN_IDENTITY)" != "-"
+	test -n "$(NOTARY_PROFILE)"
+	codesign --sign "$(SIGN_IDENTITY)" --timestamp "dist/$(IMAGE)"
+	xcrun notarytool submit "dist/$(IMAGE)" --keychain-profile "$(NOTARY_PROFILE)" --wait
+	xcrun stapler staple "dist/$(IMAGE)"
+	spctl --assess --type open --context context:primary-signature -v "dist/$(IMAGE)"
+	cd dist && shasum -a 256 "$(IMAGE)" > "$(IMAGE).sha256"
+
+release: build
+	git diff --quiet HEAD
+	git fetch --tags
+	test "$$(git rev-parse HEAD)" = "$$(git rev-parse "v$(VERSION)^{commit}")"
+	$(MAKE) notarized-dmg
+	gh release upload "v$(VERSION)" "dist/$(IMAGE)" "dist/$(IMAGE).sha256" --clobber
 
 walkthrough: app
 	rm -rf "$(INSTALLED_APP)"

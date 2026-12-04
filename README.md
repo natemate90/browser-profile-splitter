@@ -27,7 +27,7 @@ For Macs with Apple Silicon.
 
 1. [Download the newest disk image.](https://github.com/natemate90/browser-profile-splitter/releases/latest)
 2. Open it and drag the app onto Applications.
-3. Open the app. macOS blocks it the first time. Go to System Settings, Privacy & Security, and click "Open Anyway".
+3. Open the app. macOS asks once whether to open an app from the internet. Click "Open".
 4. Follow the welcome screen. It fetches Brave and sets up your first profile.
 
 In each new Brave window, open Settings, then Sync, and join your sync chain.
