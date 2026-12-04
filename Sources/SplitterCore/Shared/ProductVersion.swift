@@ -1,3 +1,3 @@
 public enum ProductVersion {
-    public static let text = "0.2.7"
+    public static let text = "0.2.8"
 }

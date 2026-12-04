@@ -57,7 +57,7 @@ import Testing
         defer { home.remove() }
         #expect(try launchAndShow().isEmpty)
         #expect(apps.starts.map(\.app) == [copy])
-        #expect(apps.starts.first?.arguments == [startArgument])
+        #expect(apps.starts.first?.arguments == [startArgument, "--disable-brave-update"])
         #expect(home.copyVersion(of: work) == "158.1.100.59")
         #expect(tools.calls.isEmpty)
     }
@@ -67,7 +67,7 @@ import Testing
         try makeMaster("159.1.101.5")
         #expect(try launchAndShow().isEmpty)
         #expect(home.copyVersion(of: work) == "159.1.101.5")
-        #expect(apps.starts.first?.arguments == [startArgument])
+        #expect(apps.starts.first?.arguments == [startArgument, "--disable-brave-update"])
         #expect(home.launcherLog.contains("Updating \"Work\" from 158.1.100.59 to 159.1.101.5, taken from \(home.locations.masterApp.path)."))
         #expect(home.launcherLog.contains("Update of \"Work\" finished."))
     }

@@ -9,6 +9,8 @@ The tool keeps one checked copy of Brave, called the master. No profile runs fro
 
 The launcher never downloads. It uses the newest of the master and the Brave in `/Applications`. A profile is never moved to an older Brave.
 
+A profile's copy of Brave starts with `--disable-brave-update`. This turns off Brave's own updater in the copy. That updater would replace the copy without the tool's checks, and the replaced copy loses the profile's icon.
+
 ## Update now
 
 In [the app](app.md#updates), open Updates. "Check Now" only asks for the latest version. "Update Now" downloads and checks it.
