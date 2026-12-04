@@ -9,6 +9,7 @@ public enum Brave {
     static let teamIdentifier = "KL8N8XSYF4"
     static let appFileName = "Brave Browser.app"
     static let diskImageFileName = "Brave-Browser-arm64.dmg"
+    static let withoutOwnUpdater = "--disable-brave-update"
 
     static let versionAddress = "https://versions.brave.com/latest/release-macos-arm64.version"
     static let feedAddress = "https://updates.bravesoftware.com/sparkle/Brave-Browser/stable-arm64/appcast.xml"

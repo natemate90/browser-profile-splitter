@@ -38,7 +38,7 @@ public enum Browser: String, CaseIterable, Equatable {
 
     var extraStartArguments: [String] {
         switch self {
-        case .brave: return []
+        case .brave: return [Brave.withoutOwnUpdater]
         case .chrome: return [Chrome.withoutUpdaterSchedule, Chrome.withoutFirstRun]
         }
     }
