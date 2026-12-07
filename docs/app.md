@@ -13,7 +13,7 @@ The app was built with `make dmg` and opened on macOS 26.6, on a Mac with profil
 - Not yet seen: adding, changing and removing a profile, and uninstalling, through the app's sheets.
 - Seen on a test Mac: adding, changing, dragging and removing rules, and importing and exporting them, in the Links pane.
 - Seen on a test Mac: adding a Chrome profile, opening it and removing it, through the app's sheets.
-- Seen: macOS blocks the first open of a downloaded copy and lists it under Privacy & Security. Not yet seen: the click on "Open Anyway" itself.
+- Seen: macOS blocks the first open of a downloaded copy and lists it under Privacy & Security. Not yet seen: the click on "Open Anyway" itself, and the first open of a notarized release.
 
 The parts not yet seen have only passed their tests. See [Project status](project-status.md).
 
@@ -40,11 +40,11 @@ Open the disk image and drag the app onto the Applications folder. The app works
 
 ## Open it the first time
 
-The app is signed for no developer. This is called an ad hoc signature. It is not notarized by Apple. macOS shows no developer name for it.
+From version 0.2.9, the disk image on the releases page is signed with a Developer ID and notarized by Apple. macOS asks once whether to open an app from the internet. Click "Open".
 
-An app you built yourself opens at once. A disk image you downloaded is blocked the first time.
+An app you build yourself with `make dmg` is signed for no developer. This is called an ad hoc signature. It opens at once on the Mac that built it.
 
-Steps 1 to 3 were seen on a test Mac. Steps 4 and 5 were not.
+Releases up to 0.2.8 are signed ad hoc. macOS blocks them the first time. Steps 1 to 3 were seen on a test Mac. Steps 4 and 5 were not.
 
 1. Open the app. macOS says it could not check the app. Click "Done".
 2. Open System Settings, then Privacy & Security.
@@ -229,6 +229,23 @@ See [Troubleshooting](troubleshooting.md#where-things-are) for each folder.
 - `CoreAccess` holds the one place where the app reaches the core. `Plumbing` holds what every pane shares. Each feature has its own folder.
 - The `Makefile` is the only build entry. `packaging/Info.plist` is the template for the app's `Info.plist`.
 - `psplit`, `Launcher` and `LinkRouter` sit in `Contents/Helpers`. The app's own program sits in `Contents/MacOS`.
-- `make app` signs the three programs first and the app last, all ad hoc.
+- `make app` signs the three programs first and the app last. It signs ad hoc, unless `SIGN_IDENTITY` names a Developer ID certificate in the keychain. Then it also turns on the hardened runtime and adds a secure timestamp, as notarization requires.
 - The version is one constant, `ProductVersion.text` in `SplitterCore`. `psplit --version`, the `Info.plist` and the About window show it.
 - The app icon is `packaging/AppIcon.icns`. `make app` copies it into the app and names it in the `Info.plist`.
+
+## Releasing a notarized disk image
+
+GitHub builds an ad hoc disk image for each merge into `main` and publishes it as a release. The maintainer then replaces it with a notarized one, from a Mac that holds the Developer ID certificate.
+
+The `Makefile` reads two environment variables. Their values stay out of the repository.
+
+- `SIGN_IDENTITY`: the full name of the "Developer ID Application" certificate, as `security find-identity -v -p codesigning` shows it.
+- `NOTARY_PROFILE`: the name given to `xcrun notarytool store-credentials`. The Apple ID and its app-specific password stay in the keychain.
+
+1. Wait until GitHub has published the release for the merge.
+2. Check out that commit in a clean working copy.
+3. Run `make release`.
+
+`make release` stops unless the working copy is clean and sits on the release's tag. It then builds and signs the app, signs the disk image, and has Apple notarize it. It staples Apple's ticket to the disk image and checks it with `spctl`. Last, it replaces the disk image and its checksum on the GitHub release.
+
+`make notarized-dmg` does the same without the checks and the upload.

@@ -29,6 +29,7 @@
 - `make lint` runs only the repository rules in `Tests/RepositoryRulesTests`.
 - `make app` builds the app in `dist/`.
 - `make dmg` builds the app and its disk image in `dist/`.
+- `make notarized-dmg` signs the disk image with the Developer ID and has Apple notarize it. `make release` puts it on the GitHub release. See `docs/app.md`.
 - `make walkthrough` installs the app in `/Applications` and clicks through it. Only on a throwaway test Mac that has the file `~/.walkthrough-allowed`. See `docs/project-status.md`.
 
 ## Before you finish
