@@ -7,6 +7,9 @@ RESOURCES := $(APP)/Contents/Resources
 FRAMEWORKS := $(APP)/Contents/Frameworks
 SPARKLE := .build/artifacts/sparkle/Sparkle
 SPARKLE_COPY := $(FRAMEWORKS)/Sparkle.framework
+APPCAST := dist/appcast
+UPLOADED := dist/uploaded
+DOWNLOAD_PREFIX = https://github.com/natemate90/browser-profile-splitter/releases/download/v$(VERSION)/
 PLIST := $(APP)/Contents/Info.plist
 ICON := packaging/AppIcon.icns
 STAGE := dist/disk-image
@@ -27,7 +30,7 @@ else
 SIGN_FLAGS := --sign "$(SIGN_IDENTITY)" --options runtime --timestamp
 endif
 
-.PHONY: build test lint app dmg notarized-dmg release walkthrough
+.PHONY: build test lint app dmg notarized-dmg appcast release walkthrough
 
 build:
 	swift build -c release
@@ -76,12 +79,28 @@ notarized-dmg: dmg
 	spctl --assess --type open --context context:primary-signature -v "dist/$(IMAGE)"
 	cd dist && shasum -a 256 "$(IMAGE)" > "$(IMAGE).sha256"
 
+appcast:
+	xcrun stapler validate "dist/$(IMAGE)"
+	rm -rf "$(APPCAST)"
+	mkdir -p "$(APPCAST)"
+	cp "dist/$(IMAGE)" "$(APPCAST)/"
+	"$(SPARKLE)/bin/generate_appcast" --download-url-prefix "$(DOWNLOAD_PREFIX)" "$(APPCAST)"
+	"$(SPARKLE)/bin/sign_update" --verify "$(APPCAST)/appcast.xml"
+
 release: build
 	git diff --quiet HEAD
 	git fetch --tags
 	test "$$(git rev-parse HEAD)" = "$$(git rev-parse "v$(VERSION)^{commit}")"
+	test -z "$$(gh release view "v$(VERSION)" --json assets --jq '.assets[] | select(.name == "appcast.xml") | .name')"
 	$(MAKE) notarized-dmg
+	$(MAKE) appcast
 	gh release upload "v$(VERSION)" "dist/$(IMAGE)" "dist/$(IMAGE).sha256" --clobber
+	gh release upload "v$(VERSION)" "$(APPCAST)/appcast.xml"
+	rm -rf "$(UPLOADED)"
+	gh release download "v$(VERSION)" --pattern "$(IMAGE)" --pattern appcast.xml --dir "$(UPLOADED)"
+	cmp "dist/$(IMAGE)" "$(UPLOADED)/$(IMAGE)"
+	cmp "$(APPCAST)/appcast.xml" "$(UPLOADED)/appcast.xml"
+	gh release edit "v$(VERSION)" --latest
 
 walkthrough: app
 	rm -rf "$(INSTALLED_APP)"
