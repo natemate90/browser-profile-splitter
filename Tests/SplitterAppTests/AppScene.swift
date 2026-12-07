@@ -13,7 +13,7 @@ final class AppScene {
     var beforeProfiles: () -> Void = {}
     var beforeRouter: () -> Void = {}
     var sites: ((StopRequest) -> SiteFetcher)?
-    var newerAppVersion: () throws -> String? = { nil }
+    let appUpdater = FakeAppUpdater()
     let settings: UserDefaults
     private let settingsName = "AppScene-\(UUID().uuidString)"
 
@@ -50,7 +50,7 @@ final class AppScene {
             updates: updates ?? { Updates(mac: mac(), output: Output(sendingTo: $0)) },
             uninstall: { Uninstall(mac: mac(), output: Output(sendingTo: $0)) },
             installedParts: { InstalledParts(mac: mac(), output: Output(sendingTo: $0)) },
-            newerAppVersion: newerAppVersion, settings: settings)
+            appUpdater: appUpdater, settings: settings)
     }
 
     func remove() {

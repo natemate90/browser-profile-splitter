@@ -1,7 +1,6 @@
 import Foundation
 import Testing
 @testable import SplitterApp
-@testable import SplitterCore
 
 @MainActor
 @Suite struct AppReleaseModelTests {
@@ -11,38 +10,40 @@ import Testing
         app = try AppScene()
     }
 
-    @Test func theCheckIsOnAtFirstAndShowsANewerVersion() async {
+    @Test func theDailyCheckIsOnAtFirstAndTheToggleTurnsItOff() {
         defer { app.remove() }
-        app.newerAppVersion = { "9.0.0" }
         let model = AppReleaseModel(services: app.services)
-        await model.check()
-        #expect(model.isOn && model.newerVersion == "9.0.0" && model.problem == nil)
+        #expect(model.checksDaily)
+        model.setChecksDaily(false)
+        #expect(!model.checksDaily && !app.appUpdater.checksDaily)
+        #expect(!AppReleaseModel(services: app.services).checksDaily)
     }
 
-    @Test func turningItOffHidesTheVersionIsRememberedAndAsksNothing() async {
+    @Test func checkNowAsksTheUpdaterAndIsDisabledWhileItCannotCheck() {
         defer { app.remove() }
-        app.newerAppVersion = { "9.0.0" }
         let model = AppReleaseModel(services: app.services)
-        await model.check()
-        await model.setOn(false)
-        #expect(!model.isOn && model.newerVersion == nil)
-
-        app.newerAppVersion = {
-            Issue.record("GitHub was asked while the check is off.")
-            return nil
-        }
-        let nextStart = AppReleaseModel(services: app.services)
-        await nextStart.check()
-        #expect(!nextStart.isOn)
+        #expect(model.canCheck)
+        model.checkNow()
+        #expect(app.appUpdater.checksAsked == 1)
+        app.appUpdater.checkIsPossible.send(false)
+        #expect(!model.canCheck)
     }
 
-    @Test func turningItOnAsksAtOnceAndShowsAFailure() async {
+    @Test func anOldSettingOfOffTurnsTheDailyCheckOffOnceAndIsDeleted() {
         defer { app.remove() }
-        app.newerAppVersion = { throw Problem("the check failed.") }
+        app.settings.set(false, forKey: AppReleaseModel.oldSettingName)
         let model = AppReleaseModel(services: app.services)
-        await model.setOn(false)
-        #expect(model.problem == nil)
-        await model.setOn(true)
-        #expect(model.isOn && model.newerVersion == nil && model.problem == "The check failed.")
+        #expect(!model.checksDaily && !app.appUpdater.checksDaily)
+        #expect(app.settings.object(forKey: AppReleaseModel.oldSettingName) == nil)
+
+        model.setChecksDaily(true)
+        #expect(AppReleaseModel(services: app.services).checksDaily)
+    }
+
+    @Test func anOldSettingOfOnLeavesTheDailyCheckOnAndIsDeleted() {
+        defer { app.remove() }
+        app.settings.set(true, forKey: AppReleaseModel.oldSettingName)
+        let model = AppReleaseModel(services: app.services)
+        #expect(model.checksDaily && app.settings.object(forKey: AppReleaseModel.oldSettingName) == nil)
     }
 }

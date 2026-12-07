@@ -99,17 +99,15 @@ import Testing
         #expect(model.screen == .main && model.profiles.newProfile != nil && !app.scene.system.jobIsLoaded)
     }
 
-    @Test func checkingForUpdatesFromTheMenuShowsTheUpdatesPane() async {
+    @Test func checkingForUpdatesFromTheMenuAsksThisAppsUpdaterAndNotBrave() async {
         defer { app.remove() }
         let script = ScriptedUpdates.Script()
-        script.outcome = .updateAvailable(version: "1.101.6")
         let scene = app.scene
         app.updates = { ScriptedUpdates(script: script, real: Updates(mac: scene.mac), messages: $0) }
         let model = AppModel(services: app.services)
         await model.start()
-        await model.checkForUpdates()
-        #expect(model.screen == .main && model.pane == .updates && script.checkOnlyAsked == [true])
-        #expect(model.updates.outcome == "Brave 1.101.6 is available. Click \"Update Now\" to fetch it.")
+        model.appRelease.checkNow()
+        #expect(app.appUpdater.checksAsked == 1 && script.checkOnlyAsked.isEmpty && model.updates.outcome == nil)
     }
 
     @Test func afterAnUninstallTheWelcomeScreenComesBack() async throws {

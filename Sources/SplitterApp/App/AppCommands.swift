@@ -4,11 +4,13 @@ struct AppCommands: Commands {
     @ObservedObject var model: AppModel
     @ObservedObject private var profiles: ProfilesModel
     @ObservedObject private var longWork: LongWork
+    @ObservedObject private var appRelease: AppReleaseModel
 
     init(model: AppModel) {
         self.model = model
         profiles = model.profiles
         longWork = model.longWork
+        appRelease = model.appRelease
     }
 
     private var selected: ProfileItem? {
@@ -18,10 +20,8 @@ struct AppCommands: Commands {
     var body: some Commands {
         CommandGroup(replacing: .appInfo) {
             Button("About \(AppName.text)", action: AboutPanel.show)
-            Button("Check for Updates…") {
-                Task { await model.checkForUpdates() }
-            }
-            .disabled(longWork.isRunning)
+            Button("Check for Updates…", action: appRelease.checkNow)
+                .disabled(!appRelease.canCheck)
         }
         CommandGroup(replacing: .newItem) {
             Button("New Profile…") {

@@ -1,38 +1,35 @@
+import Combine
 import Foundation
 
 @MainActor
 final class AppReleaseModel: ObservableObject {
-    static let settingName = "ChecksForNewAppVersion"
+    static let feedAddress = "https://github.com/natemate90/browser-profile-splitter/releases/latest/download/appcast.xml"
+    static let oldSettingName = "ChecksForNewAppVersion"
 
-    @Published private(set) var isOn: Bool
-    @Published private(set) var newerVersion: String?
-    @Published private(set) var problem: String?
+    @Published private(set) var checksDaily: Bool
+    @Published private(set) var canCheck = false
 
-    private let services: Services
+    private let updater: AppUpdater
 
     init(services: Services) {
-        self.services = services
-        isOn = services.settings.object(forKey: AppReleaseModel.settingName) as? Bool ?? true
+        updater = services.appUpdater
+        AppReleaseModel.carryOverOldSetting(from: services.settings, to: updater)
+        checksDaily = updater.checksDaily
+        updater.canCheck.assign(to: &$canCheck)
     }
 
-    func setOn(_ wanted: Bool) async {
-        isOn = wanted
-        services.settings.set(wanted, forKey: AppReleaseModel.settingName)
-        newerVersion = nil
-        problem = nil
-        await check()
+    func setChecksDaily(_ wanted: Bool) {
+        updater.checksDaily = wanted
+        checksDaily = updater.checksDaily
     }
 
-    func check() async {
-        guard isOn else { return }
-        do {
-            let found = try await Blocking.run(services.newerAppVersion)
-            guard isOn else { return }
-            newerVersion = found
-            problem = nil
-        } catch {
-            guard isOn else { return }
-            problem = PlainText.sentence(error)
-        }
+    func checkNow() {
+        updater.checkNow()
+    }
+
+    private static func carryOverOldSetting(from settings: UserDefaults, to updater: AppUpdater) {
+        guard let wasOn = settings.object(forKey: oldSettingName) as? Bool else { return }
+        if !wasOn { updater.checksDaily = false }
+        settings.removeObject(forKey: oldSettingName)
     }
 }
