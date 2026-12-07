@@ -11,12 +11,19 @@ let package = Package(
         .executable(name: "psplit", targets: ["psplit"]),
         .executable(name: "SplitterApp", targets: ["SplitterApp"]),
     ],
+    dependencies: [
+        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.10.1"),
+    ],
     targets: [
         .target(name: "SplitterCore"),
         .executableTarget(name: "Launcher", dependencies: ["SplitterCore"]),
         .executableTarget(name: "LinkRouter", dependencies: ["SplitterCore"]),
         .executableTarget(name: "psplit", dependencies: ["SplitterCore"]),
-        .executableTarget(name: "SplitterApp", dependencies: ["SplitterCore"]),
+        .executableTarget(
+            name: "SplitterApp",
+            dependencies: ["SplitterCore", .product(name: "Sparkle", package: "Sparkle")],
+            linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@loader_path/../Frameworks"])]
+        ),
         .executableTarget(name: "AppWalkthrough"),
         .target(name: "SplitterTestSupport", dependencies: ["SplitterCore"], path: "Tests/Support"),
         .testTarget(name: "SplitterCoreTests", dependencies: ["SplitterCore", "SplitterTestSupport"]),
