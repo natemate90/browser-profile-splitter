@@ -4,6 +4,9 @@ APP := dist/$(NAME).app
 PROGRAMS := $(APP)/Contents/MacOS
 HELPERS := $(APP)/Contents/Helpers
 RESOURCES := $(APP)/Contents/Resources
+FRAMEWORKS := $(APP)/Contents/Frameworks
+SPARKLE := .build/artifacts/sparkle/Sparkle
+SPARKLE_COPY := $(FRAMEWORKS)/Sparkle.framework
 PLIST := $(APP)/Contents/Info.plist
 ICON := packaging/AppIcon.icns
 STAGE := dist/disk-image
@@ -38,17 +41,22 @@ lint:
 app: build
 	test -n "$(VERSION)"
 	rm -rf "$(APP)"
-	mkdir -p "$(PROGRAMS)" "$(HELPERS)" "$(RESOURCES)"
+	mkdir -p "$(PROGRAMS)" "$(HELPERS)" "$(RESOURCES)" "$(FRAMEWORKS)"
 	cp "$(BUILT)/SplitterApp" "$(PROGRAMS)/$(NAME)"
 	cp "$(BUILT)/psplit" "$(BUILT)/Launcher" "$(BUILT)/LinkRouter" "$(HELPERS)/"
+	ditto "$(SPARKLE)/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework" "$(SPARKLE_COPY)"
+	rm -rf "$(SPARKLE_COPY)/XPCServices" "$(SPARKLE_COPY)/Versions/B/XPCServices"
+	cp "$(SPARKLE)/LICENSE" "$(RESOURCES)/Sparkle-LICENSE.txt"
 	cp packaging/Info.plist "$(PLIST)"
 	plutil -replace CFBundleShortVersionString -string "$(VERSION)" "$(PLIST)"
 	plutil -replace CFBundleVersion -string "$(VERSION)" "$(PLIST)"
 	if [ -f "$(ICON)" ]; then cp "$(ICON)" "$(RESOURCES)/AppIcon.icns"; fi
 	if [ -f "$(ICON)" ]; then plutil -insert CFBundleIconFile -string AppIcon "$(PLIST)"; fi
+	codesign --force $(SIGN_FLAGS) "$(SPARKLE_COPY)/Versions/B/Autoupdate" "$(SPARKLE_COPY)/Versions/B/Updater.app"
+	codesign --force $(SIGN_FLAGS) "$(SPARKLE_COPY)"
 	codesign --force $(SIGN_FLAGS) "$(HELPERS)/psplit" "$(HELPERS)/Launcher" "$(HELPERS)/LinkRouter"
 	codesign --force $(SIGN_FLAGS) "$(APP)"
-	codesign --verify --strict "$(APP)"
+	codesign --verify --deep --strict "$(APP)"
 
 dmg: app
 	rm -rf "$(STAGE)" "dist/$(IMAGE)" "dist/$(IMAGE).sha256"
