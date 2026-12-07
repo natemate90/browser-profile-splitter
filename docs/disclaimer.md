@@ -57,7 +57,7 @@ The name "Brave" is used only to say which browser the tool works with.
 
 Brave and the Brave logo are trademarks of their owner. macOS, Apple and other names and logos are trademarks of their respective owners. They are used here only to describe what the software works with.
 
-This project ships no logo files and no browser. It ships no other third-party software either. Brave is downloaded by you, from its vendor, to your own Mac.
+This project ships no logo files and no browser. The only third-party software it ships is [Sparkle](https://sparkle-project.org), the updater inside the app. Sparkle is under the MIT licence, and the parts it includes are under their own licences. All of them are in the app, at `Contents/Resources/Sparkle-LICENSE.txt`. Brave is downloaded by you, from its vendor, to your own Mac.
 
 The recoloured icon is produced on your own Mac, from your own copy of the browser. This project does not distribute it as a file.
 

@@ -168,13 +168,22 @@ The rules are not changed or exported when their file holds a line that cannot b
 ## Updates
 
 - The pane shows the fetched Brave, the latest known version and the last check. Both versions are written as Brave shows them, for example 1.100.59.
-- "Check Now" asks Brave for the latest version. It changes nothing. "Check for Updates…" in the app menu does the same.
+- "Check Now" asks Brave for the latest version. It changes nothing.
 - "Update Now" downloads and checks a newer Brave. A bar shows the download. "Cancel" stops it.
 - "Check for a new Brave every day" turns the daily check on or off. It is the same check as `psplit autoupdate on`.
 - The daily check cannot be turned off while an update runs.
-- "Check for a new version of this app" is on at first. Its full web address is shown below it. When there is a newer version, a bar offers "Download", which opens the releases page. Turn it off to stop the check.
 
-See [Updates](updates.md) for what is checked.
+Under "This app", the pane covers the app itself. It updates itself with Sparkle.
+
+- "Check for a new version of this app every day" is on at first. The address it asks is shown below it.
+- "Check Now" there, and "Check for Updates…" in the app menu, check at once.
+- A newer version opens Sparkle's window with "Install Update", "Remind Me Later" and "Skip This Version".
+- "Install Update" downloads the new version, checks its signature, replaces the app and opens it again. Nothing is installed without that click.
+- When a change is still running, the app asks before it quits for the update.
+- After the update, the "Finish Update" bar offers the new helpers. See [Installed parts](#installed-parts).
+- Versions up to 0.2.9 cannot update themselves. Download 0.3.0 or newer by hand once.
+
+See [Updates](updates.md) for what is checked, and [Updates of this app](updates.md#updates-of-this-app).
 
 ## One change at a time
 
@@ -214,12 +223,13 @@ The app uses the same places as `psplit`. The Advanced pane shows them.
 | `~/Library/Application Support/BraveProfiles/` | Profile data, app copies, the fetched Brave, icons, logs and settings. |
 | `~/Library/LaunchAgents/local.brave-profiles.update.plist` | The daily check. |
 
-macOS keeps two small things for the app itself, under the app's id `io.github.natemate90.browser-profile-splitter`.
+macOS and Sparkle keep a few small things for the app itself, under the app's id `io.github.natemate90.browser-profile-splitter`.
 
 - The size and place of the window, in `~/Library/Saved Application State/`.
-- A preferences file in `~/Library/Preferences/`.
+- A preferences file in `~/Library/Preferences/`. Sparkle keeps its settings there too, such as the time of the last check.
+- A downloaded update, in `~/Library/Caches/`, until Sparkle has installed it. This place was not yet seen on a Mac.
 
-"Uninstall Everything…" does not remove these two. Delete them by hand if you want.
+"Uninstall Everything…" does not remove these. Delete them by hand if you want.
 
 See [Troubleshooting](troubleshooting.md#where-things-are) for each folder.
 
@@ -229,23 +239,38 @@ See [Troubleshooting](troubleshooting.md#where-things-are) for each folder.
 - `CoreAccess` holds the one place where the app reaches the core. `Plumbing` holds what every pane shares. Each feature has its own folder.
 - The `Makefile` is the only build entry. `packaging/Info.plist` is the template for the app's `Info.plist`.
 - `psplit`, `Launcher` and `LinkRouter` sit in `Contents/Helpers`. The app's own program sits in `Contents/MacOS`.
-- `make app` signs the three programs first and the app last. It signs ad hoc, unless `SIGN_IDENTITY` names a Developer ID certificate in the keychain. Then it also turns on the hardened runtime and adds a secure timestamp, as notarization requires.
+- Sparkle, the updater, sits in `Contents/Frameworks`. Only `SplitterApp` links it. The helpers carry no third-party code.
+- `Package.swift` pins Sparkle to one exact version, and `Package.resolved` holds the same one. `make lint` checks both. SwiftPM checks the framework's SHA-256 when it downloads it.
+- `make app` copies `Sparkle.framework` with `ditto`, which keeps its links. It removes Sparkle's XPC services, which only sandboxed apps use. It copies Sparkle's licence to `Contents/Resources/Sparkle-LICENSE.txt`.
+- `make app` signs Sparkle's `Autoupdate` and `Updater.app` first, then the framework, then the three programs, and the app last. It does not sign with `--deep`. It verifies the whole app with `--deep` at the end. It signs ad hoc, unless `SIGN_IDENTITY` names a Developer ID certificate in the keychain. Then it also turns on the hardened runtime and adds a secure timestamp, as notarization requires.
 - The version is one constant, `ProductVersion.text` in `SplitterCore`. `psplit --version`, the `Info.plist` and the About window show it.
 - The app icon is `packaging/AppIcon.icns`. `make app` copies it into the app and names it in the `Info.plist`.
 
 ## Releasing a notarized disk image
 
-GitHub builds an ad hoc disk image for each merge into `main` and publishes it as a release. The maintainer then replaces it with a notarized one, from a Mac that holds the Developer ID certificate.
+GitHub builds an ad hoc disk image for each merge into `main` and publishes it as a release. That release is not marked "latest". The maintainer then replaces the disk image with a notarized one and adds Sparkle's feed. This runs on a Mac that holds the Developer ID certificate and Sparkle's private key.
 
 The `Makefile` reads two environment variables. Their values stay out of the repository.
 
 - `SIGN_IDENTITY`: the full name of the "Developer ID Application" certificate, as `security find-identity -v -p codesigning` shows it.
 - `NOTARY_PROFILE`: the name given to `xcrun notarytool store-credentials`. The Apple ID and its app-specific password stay in the keychain.
 
+Sparkle's private key sits in the login keychain. Sparkle's `generate_keys` made it once and printed the public key, which is `SUPublicEDKey` in `packaging/Info.plist`. After `make build`, the tool is at `.build/artifacts/sparkle/Sparkle/bin/generate_keys`. Keep one offline export of the key, made with `generate_keys -x`. Without the key, no new feed can be signed, and every user has to update by hand once.
+
 1. Wait until GitHub has published the release for the merge.
 2. Check out that commit in a clean working copy.
 3. Run `make release`.
 
-`make release` stops unless the working copy is clean and sits on the release's tag. It then builds and signs the app, signs the disk image, and has Apple notarize it. It staples Apple's ticket to the disk image and checks it with `spctl`. Last, it replaces the disk image and its checksum on the GitHub release.
+`make release` stops unless the working copy is clean and sits on the release's tag. It also stops when the release already holds `appcast.xml`.
 
-`make notarized-dmg` does the same without the checks and the upload.
+1. It builds and signs the app, signs the disk image, and has Apple notarize it. It staples Apple's ticket to the disk image and checks it with `spctl`.
+2. `make appcast` writes `dist/appcast/appcast.xml` with Sparkle's `generate_appcast`. The feed names only this disk image. It is signed with the private key, and `sign_update --verify` checks that signature.
+3. It replaces the disk image and its checksum on the GitHub release. Then it uploads the feed.
+4. It downloads the disk image and the feed again and compares them with the files in `dist/`.
+5. Last, it marks the release as "latest".
+
+Sparkle reads the feed at `https://github.com/natemate90/browser-profile-splitter/releases/latest/download/appcast.xml`. So an app sees a new version only once its release is marked "latest".
+
+When `make release` fails before the feed upload, run it again. After the feed upload it refuses. A second notarization would change the disk image that the signed feed names.
+
+`make notarized-dmg` signs and notarizes the disk image without the checks and the uploads.

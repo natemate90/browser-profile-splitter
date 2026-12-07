@@ -98,6 +98,22 @@ To point it back, the tool runs Google's `ksadmin` with `--register`. It runs on
 
 Seen on a test Mac with Chrome 158: a copy started this way left Google's updater on `/Applications`. After the updater was pointed at a copy by hand, `psplit update` pointed it back.
 
+## Updates of this app
+
+The app updates itself with [Sparkle](https://sparkle-project.org), the updater many Mac apps use. This is separate from the updates of Brave.
+
+1. Once a day, Sparkle reads the feed at `https://github.com/natemate90/browser-profile-splitter/releases/latest/download/appcast.xml`. "Check Now" under "This app" and "Check for Updates…" in the app menu read it at once.
+2. The feed must carry an EdDSA signature made with the project's private key. The public key is built into the app. A feed without a valid signature is always refused. Sparkle's fallback, which trusts such a feed after some days, is turned off.
+3. When the feed names a newer version, Sparkle shows its window. Nothing is downloaded before you click "Install Update".
+4. The disk image must match the signature in the feed. Sparkle checks this before it opens the disk image.
+5. Sparkle replaces the app and opens the new version. The "Finish Update" bar then offers the new helpers.
+
+- The feed only ever names a notarized disk image. A release is marked "latest" only after `make release` has uploaded that image and the feed. See [Releasing a notarized disk image](app.md#releasing-a-notarized-disk-image).
+- Sparkle's window shows no release notes. They are on the releases page.
+- Nothing is installed without a click. Sparkle's automatic install is turned off.
+- Turn the daily check off in the app, under Updates, "This app".
+- Versions up to 0.2.9 do not have Sparkle. Update them by hand once, to 0.3.0 or newer.
+
 ## An older setup
 
 A daily check installed by the older shell scripts is taken over. `psplit autoupdate on` loads the new job first. Then it removes the old `brave-profile-update.sh` from the `BraveProfiles` folder.
