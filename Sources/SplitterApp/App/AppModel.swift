@@ -69,12 +69,6 @@ final class AppModel: ObservableObject {
         profiles.startAdding()
     }
 
-    func checkForUpdates() async {
-        screen = .main
-        pane = .updates
-        await updates.checkNow()
-    }
-
     private func chooseScreen() {
         screen = profiles.activity.problem == nil && !profiles.hasProfile ? .welcome : .main
     }

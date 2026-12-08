@@ -1,4 +1,3 @@
-import SplitterCore
 import SwiftUI
 
 struct AppReleaseSectionView: View {
@@ -6,22 +5,20 @@ struct AppReleaseSectionView: View {
 
     var body: some View {
         Section {
-            Toggle(isOn: isOn) {
-                Text("Check for a new version of this app")
-                Text(verbatim: AppRelease.checkAddress)
-            }
-            if let problem = model.problem {
-                Text(problem).font(.callout).foregroundStyle(.red)
+            Toggle("Check for a new version of this app every day", isOn: checksDaily)
+            HStack {
+                Spacer()
+                Button("Check Now", action: model.checkNow).disabled(!model.canCheck)
             }
         } header: {
             Text("This app")
         } footer: {
-            Text("The app asks this address when its main window opens and when you turn this on. GitHub sees your IP "
-                + "address. Nothing is downloaded or installed until you do it yourself.")
+            Text("The app asks \(AppReleaseModel.feedAddress). GitHub sees your IP address. A new version is "
+                + "installed only when you click \"Install Update\", and only if it is signed with this app's key.")
         }
     }
 
-    private var isOn: Binding<Bool> {
-        Binding(get: { model.isOn }, set: { wanted in Task { await model.setOn(wanted) } })
+    private var checksDaily: Binding<Bool> {
+        Binding(get: { model.checksDaily }, set: model.setChecksDaily)
     }
 }

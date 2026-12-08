@@ -26,7 +26,7 @@ A new profile copied from an existing profile folder could not read the browser'
 
 - Adding, editing and removing a profile through the app's sheets.
 - Uninstalling through the app.
-- The app's check for its own new version.
+- The app updating itself with Sparkle. A hand test on the test Mac follows the first release with Sparkle.
 - Rules with VoiceOver, moved with the right-click menu, with a missing profile, or in a long list.
 - Rules in files saved by Numbers and Excel, a long CSV file, and files in Desktop, Documents or Downloads, where macOS may ask for access.
 - Keyboard focus between switchers while a profile is still opening a link.
@@ -47,6 +47,7 @@ You need Apple's command line tools. The `Makefile` is the only build entry.
 | `make lint` | Runs only the repository rules. |
 | `make app` | Builds `dist/Browser Profile Splitter.app`. |
 | `make dmg` | Builds the app and its disk image in `dist/`. |
+| `make appcast` | Writes Sparkle's signed feed for the notarized disk image in `dist/appcast/`. Needs the private key. |
 | `make walkthrough` | Installs the app in `/Applications` and clicks through it. Test Mac only. |
 
 ## Tests
@@ -55,7 +56,7 @@ You need Apple's command line tools. The `Makefile` is the only build entry.
 make test
 ```
 
-The 931 tests are in `Tests/`. CI runs them for every pull request. Earlier versions of them passed on a Mac with only the command line tools installed.
+The 932 tests are in `Tests/`. CI runs them for every pull request. Earlier versions of them passed on a Mac with only the command line tools installed.
 
 - They use fake folders and fake tools, with no network.
 - They prove the logic. They do not prove real downloads or real removals.
@@ -69,7 +70,7 @@ The 931 tests are in `Tests/`. CI runs them for every pull request. Earlier vers
 | Check | Where it runs | What it proves |
 | --- | --- | --- |
 | CI, `.github/workflows/ci.yml` | GitHub, on every push and pull request | `make test` passes and `make dmg` builds on a clean Apple Silicon Mac. The disk image and its checksum are kept as a workflow artifact. |
-| `make lint` | Anywhere the tests run | The rules in [AGENTS.md](../AGENTS.md) hold: no comments, no shell, no environment switches, nothing private, no `.sh` files, and every link and anchor in the README and `docs/` leads somewhere. |
+| `make lint` | Anywhere the tests run | The rules in [AGENTS.md](../AGENTS.md) hold: no comments, no shell, no environment switches, nothing private, no `.sh` files, and every link and anchor in the README and `docs/` leads somewhere. Sparkle is pinned to one exact version, and `packaging/Info.plist` holds Sparkle's eight keys as decided. |
 | `make walkthrough` | A throwaway test Mac only | The installed app can be driven through its window: the update bar, new profile, remove, reuse kept data, delete data, a Chrome profile, Updates and Links. In Links it adds, changes, drags and removes rules, uses Undo, and exports and imports them. It also opens a link that follows a rule. It checks the files on disk after most steps. |
 
 `make walkthrough` adds and removes a profile named "Walkthrough Test" and turns the daily check off and on. When Google Chrome is in `/Applications`, it also adds a Chrome profile named "Walkthrough Chrome". It checks that the copy runs with `--disable-updater-scheduler` and that Google's updater still updates `/Applications/Google Chrome.app`. Then it removes that profile and its data. It adds rules for `walkthrough.example`, and a folder named "Walkthrough Test CSV" in the home folder. At the end it removes that folder and puts back the link settings, the last click and the last used profile. The router log keeps its entry for the test link. It refuses to run when one of those files cannot be read. It refuses to run unless the file `~/.walkthrough-allowed` exists. Create that file by hand on the test Mac, never on a Mac you use. The process that runs it needs the Accessibility permission. It prints PASS or FAIL for each step and exits with an error if one failed.
@@ -83,6 +84,8 @@ The walkthrough does not choose a colour in the colour window of macOS. The prof
 Every merge into `main` is released. Each pull request raises the version in `Sources/SplitterCore/Shared/ProductVersion.swift`. CI fails when that version already has a tag.
 
 After a merge, CI tests and builds that commit. It then makes the tag and the release. The release holds the disk image from that CI run and its checksum. If any step fails, nothing is released.
+
+CI does not mark the release "latest". `make release` does, after it has uploaded the notarized disk image and Sparkle's signed feed. Until then, the app keeps offering the previous release. See [Releasing a notarized disk image](app.md#releasing-a-notarized-disk-image).
 
 When two open pull requests use the same version, the second one to merge is not released. Raise the version in a new pull request to release both changes.
 
