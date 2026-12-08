@@ -91,6 +91,7 @@ release: build
 	git diff --quiet HEAD
 	git fetch --tags
 	test "$$(git rev-parse HEAD)" = "$$(git rev-parse "v$(VERSION)^{commit}")"
+	test "$$(gh release list --limit 1 --json tagName --jq '.[0].tagName')" = "v$(VERSION)"
 	test -z "$$(gh release view "v$(VERSION)" --json assets --jq '.assets[] | select(.name == "appcast.xml") | .name')"
 	$(MAKE) notarized-dmg
 	$(MAKE) appcast

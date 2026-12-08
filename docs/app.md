@@ -261,7 +261,7 @@ Sparkle's private key sits in the login keychain. Sparkle's `generate_keys` made
 2. Check out that commit in a clean working copy.
 3. Run `make release`.
 
-`make release` stops unless the working copy is clean and sits on the release's tag. It also stops when the release already holds `appcast.xml`.
+`make release` stops unless the working copy is clean and sits on the release's tag. It also stops when the release is not the newest one, or already holds `appcast.xml`.
 
 1. It builds and signs the app, signs the disk image, and has Apple notarize it. It staples Apple's ticket to the disk image and checks it with `spctl`.
 2. `make appcast` writes `dist/appcast/appcast.xml` with Sparkle's `generate_appcast`. The feed names only this disk image. It is signed with the private key, and `sign_update --verify` checks that signature.

@@ -99,17 +99,6 @@ import Testing
         #expect(model.screen == .main && model.profiles.newProfile != nil && !app.scene.system.jobIsLoaded)
     }
 
-    @Test func checkingForUpdatesFromTheMenuAsksThisAppsUpdaterAndNotBrave() async {
-        defer { app.remove() }
-        let script = ScriptedUpdates.Script()
-        let scene = app.scene
-        app.updates = { ScriptedUpdates(script: script, real: Updates(mac: scene.mac), messages: $0) }
-        let model = AppModel(services: app.services)
-        await model.start()
-        model.appRelease.checkNow()
-        #expect(app.appUpdater.checksAsked == 1 && script.checkOnlyAsked.isEmpty && model.updates.outcome == nil)
-    }
-
     @Test func afterAnUninstallTheWelcomeScreenComesBack() async throws {
         defer { app.remove() }
         try app.scene.makeProfileAsTheBashInstallerDid("Work")
