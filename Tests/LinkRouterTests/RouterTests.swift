@@ -149,15 +149,15 @@ final class FakeBraveSystem: BraveSystem {
         #expect(outcome() == "asked-way1-not-allowed--1743-started-front-yes")
     }
 
-    @Test func startingAProfileNamesItsDataFolderAndPutsTheLinkAfterTwoDashes() {
+    @Test func startingAProfileNamesItsDataFolderTurnsOffBravesUpdaterAndPutsTheLinkAfterTwoDashes() {
         defer { scene.remove() }
         system.running = [work]
         system.sendResult = .failed(-600)
         router.accept("https://example.com/a")
         #expect(system.starts == [FakeBraveSystem.Start(
             app: work.copy.appPath,
-            arguments: ["--user-data-dir=\(scene.locations.data(of: try! scene.name("Work")).path)", "--",
-                        "https://example.com/a"])])
+            arguments: ["--user-data-dir=\(scene.locations.data(of: try! scene.name("Work")).path)",
+                        "--disable-brave-update", "--", "https://example.com/a"])])
     }
 
     @Test func withNoBraveRunningTheLastUsedProfileIsStarted() throws {
