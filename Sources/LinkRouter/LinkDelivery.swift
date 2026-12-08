@@ -144,7 +144,7 @@ struct LinkDelivery {
     }
 
     private func start(_ copy: BraveCopy, _ links: [Link]) -> String? {
-        let profile = copy.dataPath.map { ["--user-data-dir=" + $0] } ?? []
+        let profile = copy.dataPath.map { ["--user-data-dir=" + $0] + Browser.brave.extraStartArguments } ?? []
         return system.start(URL(fileURLWithPath: copy.appPath, isDirectory: true),
                             arguments: profile + ["--"] + links.map(\.text))
     }
