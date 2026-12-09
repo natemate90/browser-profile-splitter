@@ -56,7 +56,7 @@ You need Apple's command line tools. The `Makefile` is the only build entry.
 make test
 ```
 
-The 932 tests are in `Tests/`. CI runs them for every pull request. Earlier versions of them passed on a Mac with only the command line tools installed.
+The 951 tests are in `Tests/`. CI runs them for every pull request. Earlier versions of them passed on a Mac with only the command line tools installed.
 
 - They use fake folders and fake tools, with no network.
 - They prove the logic. They do not prove real downloads or real removals.

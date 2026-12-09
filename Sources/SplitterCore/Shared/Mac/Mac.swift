@@ -17,11 +17,12 @@ struct Mac {
     var freeBytes: (URL) -> Int?
 
     static var real: Mac {
-        Mac(locations: .ofCurrentUser, userID: getuid(), verifier: CodeSignatureVerifier(), icons: WorkspaceIconApplier(),
-            apps: WorkspaceApps(), tools: ProcessToolRunner(), trash: SystemTrash(),
-            webLinkOpeners: WorkspaceWebLinkOpeners(), routerProcesses: SignalledRouterProcesses(),
-            fetcher: { HTTPSFetcher(stop: $0) }, sites: { HTTPSSiteFetcher(stop: $0) }, now: Date.init,
-            wait: realWait, freeBytes: freeBytesOnVolume)
+        let locations = Locations.ofCurrentUser
+        return Mac(locations: locations, userID: getuid(), verifier: CodeSignatureVerifier(),
+                   icons: WorkspaceIconApplier(), apps: WorkspaceApps(locations: locations), tools: ProcessToolRunner(),
+                   trash: SystemTrash(), webLinkOpeners: WorkspaceWebLinkOpeners(),
+                   routerProcesses: SignalledRouterProcesses(), fetcher: { HTTPSFetcher(stop: $0) },
+                   sites: { HTTPSSiteFetcher(stop: $0) }, now: Date.init, wait: realWait, freeBytes: freeBytesOnVolume)
     }
 
     var ordinaryUser: OrdinaryUser { OrdinaryUser(userID: userID, home: locations.home) }

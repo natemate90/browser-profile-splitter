@@ -92,6 +92,13 @@ struct Locations {
         folder(profile.text, in: profileData)
     }
 
+    func data(ofAppCopy app: URL) -> URL? {
+        guard app.deletingLastPathComponent().standardizedFileURL.path == appCopies.standardizedFileURL.path,
+              let profile = Browser.allCases.lazy.compactMap({ $0.profile(namedBy: app.lastPathComponent) }).first
+        else { return nil }
+        return data(of: profile)
+    }
+
     func icon(of profile: ProfileName) -> URL {
         icons.appendingPathComponent(profile.text + ".png")
     }

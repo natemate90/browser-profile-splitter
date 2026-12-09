@@ -149,6 +149,14 @@ import Testing
         #expect(terminal.questionsAsked == 0)
     }
 
+    @Test func refusesWhileAnotherProcessRunsFromTheAppCopy() throws {
+        defer { terminal.remove() }
+        scene.apps.inUseByOtherProcesses = [locations.appCopy(of: work)]
+        #expect(remove("Work", typing: ["yes"]) == 1)
+        #expect(terminal.printed("  Brave Work is running. Quit it first."))
+        #expect(unchanged)
+    }
+
     @Test func aNameInAnotherSpellingIsNotThatProfile() throws {
         defer { terminal.remove() }
         #expect(remove("work", "--delete-data", typing: ["yes", "delete"]) == 1)

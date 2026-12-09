@@ -202,6 +202,7 @@ final class RecordingApps: Apps {
     }
 
     var running: [URL] = []
+    var inUseByOtherProcesses: [URL] = []
     var refusesToStart = false
     var refusesToOpen = false
     var refusesToQuit = false
@@ -211,6 +212,10 @@ final class RecordingApps: Apps {
 
     func isRunning(_ app: URL) -> Bool {
         running.contains(app)
+    }
+
+    func hasOtherProcesses(startedFrom app: URL) -> Bool {
+        inUseByOtherProcesses.contains(app)
     }
 
     func bringToFront(_ app: URL) throws {
@@ -223,10 +228,21 @@ final class RecordingApps: Apps {
         starts.append(Start(app: app, arguments: arguments))
     }
 
-    func quit(_ app: URL, waitingWith pause: (TimeInterval) -> Void) -> Bool {
+    func quitEveryProcess(startedFrom app: URL, waitingWith pause: (TimeInterval) -> Void) -> Bool {
         askedToQuit.append(app)
-        if !refusesToQuit { running.removeAll { $0 == app } }
-        return !running.contains(app)
+        if !refusesToQuit {
+            running.removeAll { $0 == app }
+            inUseByOtherProcesses.removeAll { $0 == app }
+        }
+        return !isInUse(app)
+    }
+}
+
+struct FixedProcessArguments: ProcessArguments {
+    var byProcess: [pid_t: [String]] = [:]
+
+    func arguments(of process: pid_t) -> [String]? {
+        byProcess[process]
     }
 }
 

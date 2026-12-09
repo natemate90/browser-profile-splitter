@@ -2,9 +2,16 @@ import AppKit
 
 protocol Apps {
     func isRunning(_ app: URL) -> Bool
+    func hasOtherProcesses(startedFrom app: URL) -> Bool
     func bringToFront(_ app: URL) throws
     func startNewInstance(of app: URL, arguments: [String]) throws
-    func quit(_ app: URL, waitingWith pause: (TimeInterval) -> Void) -> Bool
+    func quitEveryProcess(startedFrom app: URL, waitingWith pause: (TimeInterval) -> Void) -> Bool
+}
+
+extension Apps {
+    func isInUse(_ app: URL) -> Bool {
+        isRunning(app) || hasOtherProcesses(startedFrom: app)
+    }
 }
 
 public struct AppGaveNoAnswer: LocalizedError {
@@ -29,14 +36,21 @@ struct WorkspaceApps: Apps {
     static let checksUntilQuit = 20
     static let secondsBetweenChecks: TimeInterval = 0.5
 
+    let locations: Locations
+    var processArguments: ProcessArguments = SysctlProcessArguments()
+
     func isRunning(_ app: URL) -> Bool {
         !instances(of: app).isEmpty
     }
 
-    func quit(_ app: URL, waitingWith pause: (TimeInterval) -> Void) -> Bool {
-        let instances = instances(of: app)
-        let processes = instances.map(\.processIdentifier)
-        instances.forEach { $0.terminate() }
+    func hasOtherProcesses(startedFrom app: URL) -> Bool {
+        processesStarted(from: app).count > instances(of: app).count
+    }
+
+    func quitEveryProcess(startedFrom app: URL, waitingWith pause: (TimeInterval) -> Void) -> Bool {
+        let started = processesStarted(from: app)
+        let processes = started.map(\.processIdentifier)
+        started.forEach { $0.terminate() }
         var checks = 0
         while processes.contains(where: isAlive), checks < WorkspaceApps.checksUntilQuit {
             pause(WorkspaceApps.secondsBetweenChecks)
@@ -46,6 +60,13 @@ struct WorkspaceApps: Apps {
     }
 
     private func instances(of app: URL) -> [NSRunningApplication] {
+        let started = processesStarted(from: app)
+        let own = processArguments.instances(among: started.map(\.processIdentifier),
+                                             withDataFolder: locations.data(ofAppCopy: app)?.path)
+        return started.filter { own.contains($0.processIdentifier) }
+    }
+
+    private func processesStarted(from app: URL) -> [NSRunningApplication] {
         let place = app.resolvingSymlinksInPath().path
         return NSWorkspace.shared.runningApplications.filter {
             !$0.isTerminated && $0.bundleURL?.resolvingSymlinksInPath().path == place

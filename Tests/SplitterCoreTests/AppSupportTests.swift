@@ -53,6 +53,14 @@ import Testing
         #expect(scene.apps.askedToQuit == [locations.appCopy(of: work)] && scene.apps.running.isEmpty)
     }
 
+    @Test func quittingAProfileAlsoQuitsOtherProcessesStartedFromItsAppCopy() throws {
+        defer { scene.remove() }
+        scene.apps.running = [locations.appCopy(of: work)]
+        scene.apps.inUseByOtherProcesses = [locations.appCopy(of: work)]
+        try profiles.quit(work)
+        #expect(!scene.apps.isInUse(locations.appCopy(of: work)))
+    }
+
     @Test func aProfileThatDoesNotQuitIsNamed() throws {
         defer { scene.remove() }
         scene.apps.running = [locations.appCopy(of: work)]

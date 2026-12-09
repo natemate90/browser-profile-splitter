@@ -23,7 +23,7 @@ struct ProfileRemovalPlanner {
 
     func reasonsThatStopRemoval(of profile: ProfileName) -> [StopReason] {
         let browser = locations.browser(of: profile)
-        return apps.isRunning(locations.appCopy(of: profile, browser: browser)) ? [.profileIsRunning(profile, browser)] : []
+        return apps.isInUse(locations.appCopy(of: profile, browser: browser)) ? [.profileIsRunning(profile, browser)] : []
     }
 
     private func launchers(of profile: ProfileName) -> [RemovableItem] {
