@@ -150,6 +150,27 @@ import Testing
         #expect(try launchAndShow().count == 1)
     }
 
+    @Test func startsTheProfileAsItIsWhileAnotherProcessRunsFromItsCopy() throws {
+        defer { home.remove() }
+        try makeMaster("159.1.101.5")
+        apps.inUseByOtherProcesses = [copy]
+        #expect(try launchAndShow().isEmpty)
+        #expect(apps.broughtToFront.isEmpty)
+        #expect(apps.starts.map(\.app) == [copy])
+        #expect(apps.starts.first?.arguments == [startArgument, "--disable-brave-update"])
+        #expect(home.copyVersion(of: work) == "158.1.100.59")
+        #expect(home.launcherLog.contains("Another process runs from the app copy of \"Work\". Starting it as it is."))
+    }
+
+    @Test func refreshStopsWhileAnotherProcessRunsFromTheCopy() throws {
+        defer { home.remove() }
+        try makeMaster("159.1.101.5")
+        apps.inUseByOtherProcesses = [copy]
+        #expect(stopMessage(.refreshCopyOnly) == "quit Brave Work first, so its app copy can be replaced.")
+        #expect(home.copyVersion(of: work) == "158.1.100.59")
+        #expect(apps.starts.isEmpty)
+    }
+
     @Test func refreshReplacesTheCopyWithoutStartingIt() throws {
         defer { home.remove() }
         try makeMaster("158.1.100.59")

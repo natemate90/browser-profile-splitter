@@ -42,7 +42,7 @@ struct IconChange {
         guard launcher.profile == profile else {
             throw Problem("\"\(launcher.app.path)\" is not a launcher made by the installer. It is left alone.")
         }
-        guard !apps.isRunning(copy) else {
+        guard !apps.isInUse(copy) else {
             throw Problem("quit \(browser.title(of: profile)) first, so its app copy can be replaced.")
         }
         return launcher

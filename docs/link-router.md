@@ -48,6 +48,17 @@ With no Brave running, the router starts one in this order.
 
 Only `http`, `https` and `file` links are accepted. Anything else is dropped and logged.
 
+### How a running profile is found
+
+A process counts as a running profile only when two things match.
+
+- It runs from the profile's app copy.
+- Its `--user-data-dir` is the profile's own data folder.
+
+The router and the launcher both check this. The regular Brave in `/Applications` is found by its place alone.
+
+macOS sometimes starts a profile's app copy by itself, for example for a Brave web app. Such a process uses another data folder, so it is not that profile. A link for the profile then starts the profile next to it.
+
 ## The switcher
 
 A small panel appears when a link is clicked and more than one Brave is running. A [rule](#rules) can skip it, or show it with only some profiles.

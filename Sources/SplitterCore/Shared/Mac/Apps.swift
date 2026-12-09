@@ -2,6 +2,7 @@ import AppKit
 
 protocol Apps {
     func isRunning(_ app: URL) -> Bool
+    func isInUse(_ app: URL) -> Bool
     func bringToFront(_ app: URL) throws
     func startNewInstance(of app: URL, arguments: [String]) throws
     func quit(_ app: URL, waitingWith pause: (TimeInterval) -> Void) -> Bool
@@ -29,8 +30,15 @@ struct WorkspaceApps: Apps {
     static let checksUntilQuit = 20
     static let secondsBetweenChecks: TimeInterval = 0.5
 
+    let locations: Locations
+    var processArguments: ProcessArguments = SysctlProcessArguments()
+
     func isRunning(_ app: URL) -> Bool {
         !instances(of: app).isEmpty
+    }
+
+    func isInUse(_ app: URL) -> Bool {
+        !processesStarted(from: app).isEmpty
     }
 
     func quit(_ app: URL, waitingWith pause: (TimeInterval) -> Void) -> Bool {
@@ -46,6 +54,12 @@ struct WorkspaceApps: Apps {
     }
 
     private func instances(of app: URL) -> [NSRunningApplication] {
+        let started = processesStarted(from: app)
+        guard let data = locations.data(ofAppCopy: app) else { return started }
+        return started.filter { processArguments.runs($0.processIdentifier, withDataFolder: data.path) }
+    }
+
+    private func processesStarted(from app: URL) -> [NSRunningApplication] {
         let place = app.resolvingSymlinksInPath().path
         return NSWorkspace.shared.runningApplications.filter {
             !$0.isTerminated && $0.bundleURL?.resolvingSymlinksInPath().path == place
@@ -57,9 +71,17 @@ struct WorkspaceApps: Apps {
     }
 
     func bringToFront(_ app: URL) throws {
+        let own = instances(of: app)
+        let sharesItsAppWithAnotherProcess = processesStarted(from: app).count > own.count
+        if sharesItsAppWithAnotherProcess, own.count == 1, activate(own[0]) { return }
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.allowsRunningApplicationSubstitution = false
         try WorkspaceApps.open(app, configuration, secondsToWait: nil)
+    }
+
+    private func activate(_ instance: NSRunningApplication) -> Bool {
+        NSApp?.yieldActivation(to: instance)
+        return instance.activate()
     }
 
     func startNewInstance(of app: URL, arguments: [String]) throws {

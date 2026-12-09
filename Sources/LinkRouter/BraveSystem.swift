@@ -15,14 +15,24 @@ struct MacBraveSystem: BraveSystem {
     static let secondsToWaitForAStart: TimeInterval = 15
 
     let places: RouterPlaces
+    var processArguments: ProcessArguments = SysctlProcessArguments()
 
     func running(_ app: NSRunningApplication) -> RunningBrave? {
         guard !app.isTerminated,
               let id = app.bundleIdentifier,
               id.caseInsensitiveCompare(Brave.bundleIdentifier) == .orderedSame,
-              let path = app.bundleURL?.path,
-              let copy = BraveCopy.usable(path, in: places) else { return nil }
-        return RunningBrave(pid: app.processIdentifier, copy: copy)
+              let path = app.bundleURL?.path else { return nil }
+        return running(app.processIdentifier, from: path)
+    }
+
+    func running(_ pid: pid_t, from path: String) -> RunningBrave? {
+        guard let copy = BraveCopy.usable(path, in: places), runsOwnData(copy, pid) else { return nil }
+        return RunningBrave(pid: pid, copy: copy)
+    }
+
+    private func runsOwnData(_ copy: BraveCopy, _ pid: pid_t) -> Bool {
+        guard let data = copy.dataPath else { return true }
+        return processArguments.runs(pid, withDataFolder: data)
     }
 
     func runningBraves() -> [RunningBrave] {

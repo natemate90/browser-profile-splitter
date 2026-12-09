@@ -303,6 +303,14 @@ import Testing
         #expect(scene.log.contains("Changing the icon of \"Work\" failed: quit Brave Work first"))
     }
 
+    @Test func refusesWhileAnotherProcessRunsFromTheAppCopy() throws {
+        defer { scene.remove() }
+        scene.apps.inUseByOtherProcesses = [locations.appCopy(of: work)]
+        let before = scene.everyPathButTheLog()
+        #expect(try stopMessage() == "quit Brave Work first, so its app copy can be replaced.")
+        #expect(nothingChanged(since: before))
+    }
+
     @Test func refusesAProfileWithoutAnAppCopy() throws {
         defer { scene.remove() }
         try FileManager.default.removeItem(at: locations.appCopy(of: work))

@@ -51,13 +51,16 @@ struct Launch {
         if apps.isRunning(copy) {
             return try attendRunningProfile(on: current, newest: sources.first?.version)
         }
+        let copyIsInUse = apps.isInUse(copy)
         switch mode {
         case .refreshCopyOnly:
+            guard !copyIsInUse else { throw quitFirst }
             try CopyRefresh(locations: locations, copyUpdater: copyUpdater)
                 .replaceCopy(of: profile, withNewestOf: sources, at: now)
             return []
         case .startProfile:
-            return try startProfile(updatingFrom: sources, replacing: current)
+            if copyIsInUse { log.record("Another process runs from the app copy of \(quotedName). Starting it as it is.") }
+            return try startProfile(updatingFrom: copyIsInUse ? [] : sources, replacing: current)
         }
     }
 
@@ -65,6 +68,7 @@ struct Launch {
     private var data: URL { locations.data(of: profile) }
     private var quotedName: String { "\"\(profile.text)\"" }
     private var title: String { browser.title(of: profile) }
+    private var quitFirst: Problem { Problem("quit \(title) first, so its app copy can be replaced.") }
 
     private func requireInstalledProfile() throws {
         guard Files.isFolder(copy) else {
@@ -76,9 +80,7 @@ struct Launch {
     }
 
     private func attendRunningProfile(on running: Version?, newest: Version?) throws -> [Notice] {
-        guard mode == .startProfile else {
-            throw Problem("quit \(title) first, so its app copy can be replaced.")
-        }
+        guard mode == .startProfile else { throw quitFirst }
         do {
             try apps.bringToFront(copy)
         } catch {

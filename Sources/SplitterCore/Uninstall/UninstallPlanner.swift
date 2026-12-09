@@ -94,7 +94,7 @@ struct UninstallPlanner {
     private var runningProfiles: [StopReason] {
         Browser.allCases.flatMap { browser in
             Files.names(in: locations.appCopies).compactMap(browser.profile(namedBy:))
-                .filter { mac.apps.isRunning(locations.appCopy(of: $0, browser: browser)) }
+                .filter { mac.apps.isInUse(locations.appCopy(of: $0, browser: browser)) }
                 .map { StopReason.profileIsRunning($0, browser) }
         }
     }
