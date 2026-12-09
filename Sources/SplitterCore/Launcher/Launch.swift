@@ -81,12 +81,20 @@ struct Launch {
 
     private func attendRunningProfile(on running: Version?, newest: Version?) throws -> [Notice] {
         guard mode == .startProfile else { throw quitFirst }
+        if apps.hasOtherProcesses(startedFrom: copy) {
+            try start()
+        } else {
+            try bringToFront()
+        }
+        return [restartNotice(running: running, newest: newest)].compactMap { $0 } + watchUpdates()
+    }
+
+    private func bringToFront() throws {
         do {
             try apps.bringToFront(copy)
         } catch {
             throw Problem("\(title) could not be brought to the front: \(error.localizedDescription)")
         }
-        return [restartNotice(running: running, newest: newest)].compactMap { $0 } + watchUpdates()
     }
 
     private func startProfile(updatingFrom sources: [CopySource], replacing current: Version?) throws -> [Notice] {

@@ -60,6 +60,24 @@ import Testing
         #expect(!FixedProcessArguments().runs(7, withDataFolder: ProcessArgumentsTests.work))
     }
 
+    @Test func keepsOnlyTheInstancesThatRunTheDataFolder() {
+        let arguments = FixedProcessArguments(byProcess: [
+            11: ["Brave Browser", "--user-data-dir=/profiles/data/Work", "--disable-brave-update"],
+            12: ["Brave Browser", "--user-data-dir=/regular/Brave-Browser", "--no-startup-window"],
+        ])
+        #expect(arguments.instances(among: [11, 12, 13], withDataFolder: ProcessArgumentsTests.work) == [11])
+        #expect(arguments.instances(among: [12, 13], withDataFolder: ProcessArgumentsTests.work).isEmpty)
+        #expect(arguments.instances(among: [11, 12, 13], withDataFolder: nil) == [11, 12, 13])
+    }
+
+    @Test func theRegularBraveHasNoDataFolderToCheck() throws {
+        let home = try TestHome()
+        defer { home.remove() }
+        let arguments = FixedProcessArguments(byProcess: [12: ["Brave Browser", "--no-startup-window"]])
+        let dataFolder = home.locations.data(ofAppCopy: home.locations.installedBrave)?.path
+        #expect(arguments.instances(among: [12], withDataFolder: dataFolder) == [12])
+    }
+
     @Test func findsTheDataFolderOfEachAppCopyOnly() throws {
         let home = try TestHome()
         defer { home.remove() }

@@ -5,6 +5,11 @@ public protocol ProcessArguments {
 }
 
 extension ProcessArguments {
+    public func instances(among processes: [pid_t], withDataFolder folder: String?) -> [pid_t] {
+        guard let folder else { return processes }
+        return processes.filter { runs($0, withDataFolder: folder) }
+    }
+
     public func runs(_ process: pid_t, withDataFolder folder: String) -> Bool {
         guard let arguments = arguments(of: process),
               let given = DataFolderSwitch.value(in: arguments) else { return false }

@@ -32,7 +32,7 @@ public struct Profiles {
 
     public func quit(_ name: ProfileName) throws {
         try mac.ordinaryUser.require()
-        guard mac.apps.quit(locations.appCopy(of: name), waitingWith: mac.pause) else {
+        guard mac.apps.quitEveryProcess(startedFrom: locations.appCopy(of: name), waitingWith: mac.pause) else {
             throw Problem("\(browser(of: name).title(of: name)) did not quit. Quit it yourself, then try again.")
         }
     }

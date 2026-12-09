@@ -171,6 +171,16 @@ import Testing
         #expect(apps.starts.isEmpty)
     }
 
+    @Test func startsARunningProfileAgainInsteadOfBringingItForwardWhileAnotherProcessRunsFromItsCopy() throws {
+        defer { home.remove() }
+        apps.running = [copy]
+        apps.inUseByOtherProcesses = [copy]
+        #expect(try launchAndShow().isEmpty)
+        #expect(apps.broughtToFront.isEmpty)
+        #expect(apps.starts.map(\.app) == [copy])
+        #expect(apps.starts.first?.arguments == [startArgument, "--disable-brave-update"])
+    }
+
     @Test func refreshReplacesTheCopyWithoutStartingIt() throws {
         defer { home.remove() }
         try makeMaster("158.1.100.59")

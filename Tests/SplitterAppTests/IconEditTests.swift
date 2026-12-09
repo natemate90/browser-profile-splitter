@@ -75,6 +75,16 @@ import Testing
         #expect(app.scene.apps.broughtToFront.last == app.locations.launcher(of: app.work))
     }
 
+    @Test func quitAndReopenAlsoQuitsAnotherProcessStartedFromTheCopy() async throws {
+        defer { app.remove() }
+        app.scene.apps.running = [copy]
+        app.scene.apps.inUseByOtherProcesses = [copy]
+        let model = try model()
+        model.colour = try app.scene.colour("#22AA44")
+        #expect(await model.quitSaveAndReopen())
+        #expect(storedColour == "#22AA44")
+    }
+
     @Test func aProfileThatDoesNotQuitKeepsItsIcon() async throws {
         defer { app.remove() }
         app.scene.apps.running = [copy]

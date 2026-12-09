@@ -59,6 +59,8 @@ The router and the launcher both check this. The regular Brave in `/Applications
 
 macOS sometimes starts a profile's app copy by itself, for example for a Brave web app. Such a process uses another data folder, so it is not that profile. A link for the profile then starts the profile next to it.
 
+While such a process runs, the launcher does not bring a running profile forward through macOS. That could reach the other process. It starts the profile again instead. Brave hands that start to the running profile, which comes forward with a window.
+
 ## The switcher
 
 A small panel appears when a link is clicked and more than one Brave is running. A [rule](#rules) can skip it, or show it with only some profiles.

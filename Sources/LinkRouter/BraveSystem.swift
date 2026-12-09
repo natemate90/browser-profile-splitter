@@ -26,13 +26,9 @@ struct MacBraveSystem: BraveSystem {
     }
 
     func running(_ pid: pid_t, from path: String) -> RunningBrave? {
-        guard let copy = BraveCopy.usable(path, in: places), runsOwnData(copy, pid) else { return nil }
+        guard let copy = BraveCopy.usable(path, in: places),
+              processArguments.instances(among: [pid], withDataFolder: copy.dataPath) == [pid] else { return nil }
         return RunningBrave(pid: pid, copy: copy)
-    }
-
-    private func runsOwnData(_ copy: BraveCopy, _ pid: pid_t) -> Bool {
-        guard let data = copy.dataPath else { return true }
-        return processArguments.runs(pid, withDataFolder: data)
     }
 
     func runningBraves() -> [RunningBrave] {

@@ -2,10 +2,16 @@ import AppKit
 
 protocol Apps {
     func isRunning(_ app: URL) -> Bool
-    func isInUse(_ app: URL) -> Bool
+    func hasOtherProcesses(startedFrom app: URL) -> Bool
     func bringToFront(_ app: URL) throws
     func startNewInstance(of app: URL, arguments: [String]) throws
-    func quit(_ app: URL, waitingWith pause: (TimeInterval) -> Void) -> Bool
+    func quitEveryProcess(startedFrom app: URL, waitingWith pause: (TimeInterval) -> Void) -> Bool
+}
+
+extension Apps {
+    func isInUse(_ app: URL) -> Bool {
+        isRunning(app) || hasOtherProcesses(startedFrom: app)
+    }
 }
 
 public struct AppGaveNoAnswer: LocalizedError {
@@ -37,14 +43,14 @@ struct WorkspaceApps: Apps {
         !instances(of: app).isEmpty
     }
 
-    func isInUse(_ app: URL) -> Bool {
-        !processesStarted(from: app).isEmpty
+    func hasOtherProcesses(startedFrom app: URL) -> Bool {
+        processesStarted(from: app).count > instances(of: app).count
     }
 
-    func quit(_ app: URL, waitingWith pause: (TimeInterval) -> Void) -> Bool {
-        let instances = instances(of: app)
-        let processes = instances.map(\.processIdentifier)
-        instances.forEach { $0.terminate() }
+    func quitEveryProcess(startedFrom app: URL, waitingWith pause: (TimeInterval) -> Void) -> Bool {
+        let started = processesStarted(from: app)
+        let processes = started.map(\.processIdentifier)
+        started.forEach { $0.terminate() }
         var checks = 0
         while processes.contains(where: isAlive), checks < WorkspaceApps.checksUntilQuit {
             pause(WorkspaceApps.secondsBetweenChecks)
@@ -55,8 +61,9 @@ struct WorkspaceApps: Apps {
 
     private func instances(of app: URL) -> [NSRunningApplication] {
         let started = processesStarted(from: app)
-        guard let data = locations.data(ofAppCopy: app) else { return started }
-        return started.filter { processArguments.runs($0.processIdentifier, withDataFolder: data.path) }
+        let own = processArguments.instances(among: started.map(\.processIdentifier),
+                                             withDataFolder: locations.data(ofAppCopy: app)?.path)
+        return started.filter { own.contains($0.processIdentifier) }
     }
 
     private func processesStarted(from app: URL) -> [NSRunningApplication] {
@@ -71,17 +78,9 @@ struct WorkspaceApps: Apps {
     }
 
     func bringToFront(_ app: URL) throws {
-        let own = instances(of: app)
-        let sharesItsAppWithAnotherProcess = processesStarted(from: app).count > own.count
-        if sharesItsAppWithAnotherProcess, own.count == 1, activate(own[0]) { return }
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.allowsRunningApplicationSubstitution = false
         try WorkspaceApps.open(app, configuration, secondsToWait: nil)
-    }
-
-    private func activate(_ instance: NSRunningApplication) -> Bool {
-        NSApp?.yieldActivation(to: instance)
-        return instance.activate()
     }
 
     func startNewInstance(of app: URL, arguments: [String]) throws {
