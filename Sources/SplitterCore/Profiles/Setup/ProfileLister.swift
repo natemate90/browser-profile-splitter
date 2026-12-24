@@ -8,6 +8,7 @@ struct ProfileLister {
 
     let locations: Locations
     let apps: Apps
+    let icons: IconApplier
 
     var summaries: [ProfileSummary] {
         let withLauncher = Set(InstalledLaunchers(locations: locations).launchers.compactMap(\.profile?.text))
@@ -55,7 +56,8 @@ struct ProfileLister {
                               icon: icon,
                               hasLogo: Files.isFileNotLink(locations.logo(of: profile)),
                               iconChanged: icon.flatMap(Files.lastChange),
-                              copyState: missing.isEmpty ? copyState(of: profile, browser, on: version, seen) : .current)
+                              copyState: missing.isEmpty ? copyState(of: profile, browser, on: version, seen) : .current,
+                              iconIsLost: icon != nil && hasCopy && !icons.hasIcon(copy))
     }
 
     private func copyState(of profile: ProfileName, _ browser: Browser, on version: Version?,

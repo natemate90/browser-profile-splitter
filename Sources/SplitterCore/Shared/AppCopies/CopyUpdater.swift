@@ -7,6 +7,14 @@ struct CopyUpdater {
         case anotherUpdateRuns
     }
 
+    enum IconOutcome {
+        case set
+        case noPictureStored
+        case iconIsPresent
+        case failed
+        case anotherUpdateRuns
+    }
+
     let locations: Locations
     let bundleCheck: BrowserBundleCheck
     let icons: IconApplier
@@ -23,6 +31,17 @@ struct CopyUpdater {
         guard usable != nil else { return .failed }
         if browser == .chrome { log.record(googleUpdater.pointAtInstalledChrome().sentence) }
         return .replaced
+    }
+
+    func setStoredIcon(of profile: ProfileName, onlyIfLost: Bool, at time: Date) -> IconOutcome {
+        let copy = locations.appCopy(of: profile)
+        guard hasStoredIcon(profile) else { return .noPictureStored }
+        if onlyIfLost && icons.hasIcon(copy) { return .iconIsPresent }
+        guard let lock = ProfileCopyLock.take(at: locations.profileCopyLock, now: time) else { return .anotherUpdateRuns }
+        defer { lock.release() }
+        guard applyStoredIcon(of: profile, to: copy) else { return .failed }
+        log.record("Set the stored icon on the app copy of \"\(profile.text)\" again.")
+        return .set
     }
 
     private func replaceCopy(of profile: ProfileName, _ browser: Browser, with source: CopySource, at time: Date) -> Bool {
@@ -49,7 +68,7 @@ struct CopyUpdater {
             try files.copyItem(at: source, to: fresh)
             try bundleCheck.requireGenuine(browser, at: fresh)
             try refuseDowngrade(of: locations.appCopy(of: profile, browser: browser), to: fresh)
-            applyStoredIcon(of: profile, to: fresh)
+            if hasStoredIcon(profile) { _ = applyStoredIcon(of: profile, to: fresh) }
             try swap(fresh, intoPlaceOf: profile, browser, at: time)
         } catch {
             try? files.removeItem(at: fresh)
@@ -76,13 +95,17 @@ struct CopyUpdater {
         }
     }
 
-    private func applyStoredIcon(of profile: ProfileName, to fresh: URL) {
-        let picture = locations.icon(of: profile)
-        guard Files.isFile(picture) else { return }
+    private func hasStoredIcon(_ profile: ProfileName) -> Bool {
+        Files.isFile(locations.icon(of: profile))
+    }
+
+    private func applyStoredIcon(of profile: ProfileName, to app: URL) -> Bool {
         do {
-            try icons.apply(picture, to: fresh)
+            try icons.apply(locations.icon(of: profile), to: app)
+            return true
         } catch {
             log.record("Could not set the custom icon on \"\(profile.text)\": \(error.localizedDescription)")
+            return false
         }
     }
 

@@ -60,7 +60,7 @@ struct Launch {
             return []
         case .startProfile:
             if copyIsInUse { log.record("Another process runs from the app copy of \(quotedName). Starting it as it is.") }
-            return try startProfile(updatingFrom: copyIsInUse ? [] : sources, replacing: current)
+            return try startProfile(updatingFrom: sources, replacing: current, copyIsInUse: copyIsInUse)
         }
     }
 
@@ -97,10 +97,12 @@ struct Launch {
         }
     }
 
-    private func startProfile(updatingFrom sources: [CopySource], replacing current: Version?) throws -> [Notice] {
-        let newer = sources.filter { Version.isNewer($0.version, than: current) }
+    private func startProfile(updatingFrom sources: [CopySource], replacing current: Version?,
+                              copyIsInUse: Bool) throws -> [Notice] {
+        let newer = copyIsInUse ? [] : sources.filter { Version.isNewer($0.version, than: current) }
         let update = newer.isEmpty ? nil : copyUpdater.replaceCopy(of: profile, withFirstUsableOf: newer, at: now)
         logWhatStarts(after: update)
+        if update != .replaced && !copyIsInUse { restoreLostIcon() }
         let updaterLeftAlone = update == .replaced ? nil : pointGoogleUpdaterAtInstalledChrome()
         try start()
         let failure = update == .failed ? copyUpdateFailed(to: newer.first?.version, stayingOn: current) : nil
@@ -116,6 +118,10 @@ struct Launch {
         case .replaced, nil:
             break
         }
+    }
+
+    private func restoreLostIcon() {
+        _ = copyUpdater.setStoredIcon(of: profile, onlyIfLost: true, at: now)
     }
 
     private func start() throws {

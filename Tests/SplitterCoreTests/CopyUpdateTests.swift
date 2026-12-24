@@ -220,6 +220,14 @@ import Testing
         #expect(home.names(in: home.locations.appCopy(of: work)) == ["Contents", "Icon\r"])
     }
 
+    @Test func anAppHasItsIconWhenItsFolderHoldsTheIconFileOfMacOS() throws {
+        defer { home.remove() }
+        let copy = home.locations.appCopy(of: work)
+        #expect(!WorkspaceIconApplier().hasIcon(copy))
+        try home.write("", to: copy.appendingPathComponent("Icon\r"))
+        #expect(WorkspaceIconApplier().hasIcon(copy))
+    }
+
     @Test func appliesNoIconWhenNoneIsStored() throws {
         defer { home.remove() }
         try home.makeApp(at: master, version: "159.1.101.5")

@@ -45,7 +45,7 @@ public struct Profiles {
 
     public func list() throws -> [ProfileSummary] {
         try mac.ordinaryUser.require()
-        return ProfileLister(locations: locations, apps: mac.apps).summaries
+        return ProfileLister(locations: locations, apps: mac.apps, icons: mac.icons).summaries
     }
 
     public func requireNoProfile(named name: ProfileName, usingExistingData: Bool = false) throws {
@@ -81,6 +81,12 @@ public struct Profiles {
         }
     }
 
+    public func restoreIcon(_ name: ProfileName) throws {
+        try logged("Restoring the icon of \"\(name.text)\"") {
+            try setStoredIcon(of: name)
+        }
+    }
+
     public func renewLaunchers(with launcher: URL) throws -> RenewedLaunchers {
         try logged("Renewing the launchers") {
             try LauncherRenewal(locations: locations).renew(with: launcher)
@@ -113,6 +119,22 @@ public struct Profiles {
         IconChange(locations: locations, installer: installer, storedLogo: storedLogo, apps: mac.apps,
                    copyRefresh: CopyRefresh(locations: locations, copyUpdater: mac.copyUpdater), output: output,
                    now: mac.now)
+    }
+
+    private func setStoredIcon(of name: ProfileName) throws {
+        guard Files.isFolder(locations.appCopy(of: name)) else {
+            throw Problem("no \(browser(of: name).name) copy for \"\(name.text)\". Add the profile first.")
+        }
+        switch mac.copyUpdater.setStoredIcon(of: name, onlyIfLost: false, at: mac.now()) {
+        case .set, .iconIsPresent:
+            return
+        case .noPictureStored:
+            throw Problem("no icon is stored for \"\(name.text)\". Change its icon first.")
+        case .anotherUpdateRuns:
+            throw Problem("another update is running. Try again in a moment.")
+        case .failed:
+            throw Problem("the icon of \"\(name.text)\" could not be set. See \(locations.launcherLog.path).")
+        }
     }
 
     private func logged<Outcome>(_ deed: String, _ work: () throws -> Outcome) throws -> Outcome {

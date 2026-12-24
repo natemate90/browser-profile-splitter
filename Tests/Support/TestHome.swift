@@ -191,7 +191,19 @@ final class RecordingIcons: IconApplier {
                           targetTopFolder: topFolder))
         if destroysTheFreshCopy { try FileManager.default.removeItem(at: app) }
         if refuses { throw Problem("the fake icon was refused.") }
-        try Data().write(to: app.appendingPathComponent("Icon\r"))
+        try giveIcon(to: app)
+    }
+
+    func hasIcon(_ app: URL) -> Bool {
+        Files.isFile(iconFile(in: app))
+    }
+
+    func giveIcon(to app: URL) throws {
+        try Data().write(to: iconFile(in: app))
+    }
+
+    private func iconFile(in app: URL) -> URL {
+        app.appendingPathComponent("Icon\r")
     }
 }
 

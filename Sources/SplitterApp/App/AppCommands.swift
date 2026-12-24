@@ -41,6 +41,10 @@ struct AppCommands: Commands {
             }
             .keyboardShortcut("i")
             .disabled(selected?.canChangeIcon != true)
+            Button("Restore Icon") {
+                if let selected { Task { await profiles.restoreIcon(of: selected) } }
+            }
+            .disabled(selected?.canRestoreIcon != true || longWork.isRunning)
             Divider()
             Button("Remove…") {
                 if let selected { profiles.startRemoving(selected) }

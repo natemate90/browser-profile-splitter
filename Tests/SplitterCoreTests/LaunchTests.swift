@@ -53,6 +53,10 @@ import Testing
         try home.makeApp(at: home.locations.installedBrave, version: version)
     }
 
+    private func storePicture() throws {
+        try home.write("picture", to: home.locations.icon(of: work))
+    }
+
     @Test func startsTheProfileWhenThereIsNothingToCopyFrom() throws {
         defer { home.remove() }
         #expect(try launchAndShow().isEmpty)
@@ -133,6 +137,72 @@ import Testing
         #expect(home.copyVersion(of: work) == "158.1.100.59")
         #expect(apps.starts.count == 1)
         #expect(home.launcherLog.contains("Another update is running. Starting \"Work\" as it is."))
+    }
+
+    @Test func setsTheStoredIconOnACopyThatLostItAndOnlyOnce() throws {
+        defer { home.remove() }
+        try storePicture()
+        #expect(try launchAndShow().isEmpty)
+        #expect(icons.calls.map(\.target) == [copy] && icons.calls.map(\.picture) == [home.locations.icon(of: work)])
+        #expect(home.launcherLog.contains("Set the stored icon on the app copy of \"Work\" again."))
+        #expect(!home.exists(home.locations.profileCopyLock))
+        #expect(apps.starts.count == 1)
+        _ = try launchAndShow()
+        #expect(icons.calls.count == 1 && apps.starts.count == 2)
+    }
+
+    @Test func leavesACopyThatHasItsIconAlone() throws {
+        defer { home.remove() }
+        try storePicture()
+        try icons.giveIcon(to: copy)
+        #expect(try launchAndShow().isEmpty)
+        #expect(icons.calls.isEmpty && apps.starts.count == 1)
+        #expect(!home.launcherLog.contains("Set the stored icon"))
+    }
+
+    @Test func setsNoIconWhenNoPictureIsStored() throws {
+        defer { home.remove() }
+        #expect(try launchAndShow().isEmpty)
+        #expect(icons.calls.isEmpty && apps.starts.count == 1)
+    }
+
+    @Test func leavesALostIconAloneWhileTheCopyIsInUse() throws {
+        defer { home.remove() }
+        try storePicture()
+        apps.inUseByOtherProcesses = [copy]
+        _ = try launchAndShow()
+        #expect(icons.calls.isEmpty && apps.starts.count == 1)
+        apps.inUseByOtherProcesses = []
+        apps.running = [copy]
+        _ = try launchAndShow()
+        #expect(icons.calls.isEmpty && apps.broughtToFront == [copy])
+    }
+
+    @Test func leavesALostIconAloneWhileAnotherUpdateRuns() throws {
+        defer { home.remove() }
+        try storePicture()
+        try FileManager.default.createDirectory(at: home.locations.profileCopyLock, withIntermediateDirectories: false)
+        #expect(try launchAndShow().isEmpty)
+        #expect(icons.calls.isEmpty && apps.starts.count == 1)
+    }
+
+    @Test func aStartThatReplacedTheCopyDoesNotTryTheIconAgain() throws {
+        defer { home.remove() }
+        try makeMaster("159.1.101.5")
+        try storePicture()
+        icons.refuses = true
+        #expect(try launchAndShow().isEmpty)
+        #expect(home.copyVersion(of: work) == "159.1.101.5")
+        #expect(icons.calls.map(\.target) == [home.incomingCopy(of: work)])
+    }
+
+    @Test func setsALostIconAgainWhenTheUpdateFailed() throws {
+        defer { home.remove() }
+        try makeMaster("159.1.101.9", team: "EVILTEAM99")
+        try storePicture()
+        #expect(try launchAndShow().count == 1)
+        #expect(home.copyVersion(of: work) == "158.1.100.59")
+        #expect(icons.calls.map(\.target) == [copy])
     }
 
     @Test func bringsARunningProfileForwardAndAsksOnceForARestart() throws {
