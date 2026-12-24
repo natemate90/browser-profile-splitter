@@ -59,7 +59,7 @@ struct CopyUpdater {
 
     private func removeLeftoverIncomingCopies(of profile: ProfileName) {
         let names = (try? files.contentsOfDirectory(atPath: locations.appCopies.path)) ?? []
-        for name in names where isIncomingCopy(name, of: profile) {
+        for name in names where locations.isIncomingCopy(name, of: profile) {
             let leftover = locations.appCopies.appendingPathComponent(name)
             do {
                 try files.removeItem(at: leftover)
@@ -67,13 +67,6 @@ struct CopyUpdater {
                 log.record("Could not remove the leftover \(leftover.path): \(error.localizedDescription)")
             }
         }
-    }
-
-    private func isIncomingCopy(_ name: String, of profile: ProfileName) -> Bool {
-        let prefix = locations.incomingCopyPrefix(of: profile)
-        guard name.hasPrefix(prefix), name.hasSuffix(".app") else { return false }
-        let processID = name.dropFirst(prefix.count).dropLast(".app".count)
-        return !processID.isEmpty && processID.unicodeScalars.allSatisfy { ("0"..."9").contains($0) }
     }
 
     private func refuseDowngrade(of copy: URL, to fresh: URL) throws {

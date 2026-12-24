@@ -34,7 +34,8 @@ import Testing
         #expect(added.label.text == "Work" && added.reasonTheIconWasNotMade == nil && added.wasOpened)
         #expect(try profiles.list() == [ProfileSummary(
             name: work, browser: .brave, appVersion: ProfileScene.masterVersion, isRunning: false, missingParts: [], colour: blue,
-            label: IconLabel("Work"), icon: scene.locations.icon(of: work), hasLogo: false)])
+            label: IconLabel("Work"), icon: scene.locations.icon(of: work), hasLogo: false,
+            iconChanged: Files.lastChange(of: scene.locations.icon(of: work)), copyState: .current)])
         try profiles.changeIcon(IconRequest(name: work, colour: IconColour("#22AA44"), label: IconLabel("Lab")),
                                 launcher: scene.launcherProgram)
         let plan = try profiles.removalPlan(for: work, deletingData: false)
@@ -67,6 +68,70 @@ import Testing
         #expect(plan.reasonsThatStopIt == [.profileIsRunning(work, .brave)])
         #expect(plan.reasonsThatStopIt.map(\.sentence) == ["Brave Work is running. Quit it first."])
         #expect(!scene.exists(scene.locations.launcherLog))
+    }
+
+    @Test func aCopyOlderThanTheNewestAppToCopyFromHasAnUpdateReady() throws {
+        defer { scene.remove() }
+        try scene.makeProfileAsTheBashInstallerDid("Work")
+        #expect(try profiles.list().map(\.copyState) == [.updateReady(version: ProfileScene.masterVersion)])
+        try scene.makeBrave(at: scene.locations.installedBrave, version: "159.1.101.9")
+        #expect(try profiles.list().map(\.copyState) == [.updateReady(version: "159.1.101.9")])
+    }
+
+    @Test func aChromeCopyOlderThanTheInstalledChromeHasAnUpdateReady() throws {
+        defer { scene.remove() }
+        let personal = try scene.name("Personal")
+        try scene.makeChrome(at: scene.locations.appCopy(of: personal, browser: .chrome), version: "158.0.8127.89")
+        #expect(try profiles.list().map(\.copyState) == [.current])
+        try scene.makeInstalledChrome()
+        #expect(try profiles.list().map(\.copyState) == [.updateReady(version: ProfileScene.chromeVersion)])
+    }
+
+    @Test func aCopyThatIsNotOlderThanAnyAppToCopyFromIsCurrent() throws {
+        defer { scene.remove() }
+        try scene.makeProfileAsTheBashInstallerDid("Work", version: ProfileScene.masterVersion)
+        try scene.makeProfileAsTheBashInstallerDid("Personal", version: "160.1.102.1")
+        try scene.write("bookmarks\n", to: scene.bookmarks(of: try scene.name("Client A")))
+        #expect(try profiles.list().map(\.copyState) == [.current, .current, .current])
+    }
+
+    @Test func aCopyIsBeingReplacedWhileTheProcessThatMadeItsIncomingCopyIsAlive() throws {
+        defer { scene.remove() }
+        try scene.makeProfileAsTheBashInstallerDid("Work")
+        try scene.makeProfileAsTheBashInstallerDid("Work-2")
+        let incoming = scene.locations.incomingCopy(of: try scene.name("Work-2"), madeByProcess: 4242)
+        try scene.makeBrave(at: incoming, version: ProfileScene.masterVersion)
+        #expect(try profiles.list().map(\.name.text) == ["Work", "Work-2"])
+        #expect(try profiles.list().allSatisfy { $0.copyState == .updateReady(version: ProfileScene.masterVersion) })
+        scene.apps.aliveProcesses = [4242]
+        #expect(try profiles.list().map(\.copyState) == [.updateReady(version: ProfileScene.masterVersion), .beingReplaced])
+        let notIncoming = scene.locations.appCopies.appendingPathComponent(".incoming-Work-old.app")
+        try FileManager.default.moveItem(at: incoming, to: notIncoming)
+        #expect(try profiles.list().allSatisfy { $0.copyState == .updateReady(version: ProfileScene.masterVersion) })
+    }
+
+    @Test func theChangeDateOfAStoredIconIsListedWithIt() throws {
+        defer { scene.remove() }
+        try scene.makeProfileAsTheBashInstallerDid("Work")
+        let icon = scene.locations.icon(of: work)
+        let changed = Date(timeIntervalSince1970: 1_800_000_000)
+        try FileManager.default.setAttributes([.modificationDate: changed], ofItemAtPath: icon.path)
+        #expect(try profiles.list().map(\.iconChanged) == [changed])
+        try FileManager.default.removeItem(at: icon)
+        let withoutIcon = try #require(try profiles.list().first)
+        #expect(withoutIcon.icon == nil && withoutIcon.iconChanged == nil)
+    }
+
+    @Test func aSummaryKnowsWhetherItsCopyIsNewerThanAnEarlierOne() {
+        defer { scene.remove() }
+        func summary(_ version: String?) -> ProfileSummary {
+            ProfileSummary(name: work, browser: .brave, appVersion: version, isRunning: false, missingParts: [])
+        }
+        #expect(summary("159.1.101.10").hasNewerCopy(than: summary("159.1.101.9")))
+        #expect(!summary("159.1.101.9").hasNewerCopy(than: summary("159.1.101.9")))
+        #expect(!summary("159.1.101.9").hasNewerCopy(than: summary("159.1.101.10")))
+        #expect(!summary("159.1.101.9").hasNewerCopy(than: summary(nil)))
+        #expect(!summary(nil).hasNewerCopy(than: summary("159.1.101.9")))
     }
 
     @Test func aLogoIsFoundFirstAndThenGivenToTheNewProfile() throws {

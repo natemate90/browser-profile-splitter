@@ -78,7 +78,19 @@ With a profile on the Mac, the app opens its main window at once. It takes over 
 
 ## Profiles
 
-The list shows each profile with its icon, its browser and version, and whether it runs. An incomplete profile says what is missing.
+The list shows each profile with its icon, its browser and version, and its state. An incomplete profile says what is missing.
+
+The list reads the disk again every second while it is shown. The right side of a row shows the first of these that applies.
+
+| The row says | What it means |
+| --- | --- |
+| "Updating…" | The profile's app copy is being replaced with a newer one. |
+| "Running. Restart to update." | The profile runs, and a newer version is ready. Quit it and open it again to take that version. |
+| "Running" | The profile runs. |
+| "Update ready" | A newer version is ready. The profile takes it at its next start. Hold the pointer over the text to see which version. |
+| Nothing | The profile is closed, and no newer version is ready. |
+
+A green tick and "Updated" stand in front of the state for one minute after the version of a profile rose. A profile that took an update at its start then reads "Updated" and "Running". The app does not store this. It is gone when the app quits.
 
 | Button | Menu and keys | What it does |
 | --- | --- | --- |
@@ -189,7 +201,7 @@ See [Updates](updates.md) for what is checked, and [Updates of this app](updates
 
 The app runs one change at a time. While one runs, a bar at the bottom names it. Buttons that would start another change are off until it has finished.
 
-"Refresh" in the View menu, Command-R, reads everything from the disk again. The Updates pane also reads the result of the last check again every few seconds while it is shown.
+"Refresh" in the View menu, Command-R, reads everything from the disk again. The Updates pane also reads the result of the last check again every few seconds while it is shown. The Profiles list reads the profiles again every second while it is shown.
 
 "Hide Sidebar" is in the View menu too.
 

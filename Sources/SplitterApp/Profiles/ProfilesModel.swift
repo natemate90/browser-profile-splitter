@@ -3,6 +3,8 @@ import SplitterCore
 
 @MainActor
 final class ProfilesModel: ObservableObject {
+    static let timeUpdatedShows: TimeInterval = 60
+
     @Published private(set) var items: [ProfileItem] = []
     @Published private(set) var icons: [ProfileItem.ID: NSImage] = [:]
     @Published private(set) var hasLoaded = false
@@ -15,10 +17,13 @@ final class ProfilesModel: ObservableObject {
     let services: Services
     let longWork: LongWork
     let activity: Activity
+    private let now: () -> Date
+    private var timesOfUpdates: [ProfileItem.ID: Date] = [:]
 
-    init(services: Services, longWork: LongWork) {
+    init(services: Services, longWork: LongWork, now: @escaping () -> Date = Date.init) {
         self.services = services
         self.longWork = longWork
+        self.now = now
         activity = Activity(longWork: longWork)
     }
 
@@ -30,14 +35,13 @@ final class ProfilesModel: ObservableObject {
     }
 
     func refresh() async {
-        let services = services
-        let found = await activity.read { () -> ([ProfileItem], [ProfileItem.ID: NSImage]) in
-            let items = try services.profiles { _ in }.list().map(ProfileItem.init)
-            let icons = items.compactMap { item in item.summary.icon.flatMap(NSImage.init).map { (item.id, $0) } }
-            return (items, Dictionary(uniqueKeysWithValues: icons))
+        let (services, shown, shownIcons) = (services, items, icons)
+        let found = await activity.read { () -> ([ProfileSummary], [ProfileItem.ID: NSImage]) in
+            let summaries = try services.profiles { _ in }.list()
+            return (summaries, ProfilesModel.pictures(of: summaries, keeping: shownIcons, shownFor: shown))
         }
-        if let found { (items, icons) = found }
-        hasLoaded = true
+        if let found { show(found.0, with: found.1) }
+        if !hasLoaded { hasLoaded = true }
     }
 
     func open(_ item: ProfileItem) async {
@@ -86,5 +90,34 @@ final class ProfilesModel: ObservableObject {
             sentences.append("In the new Brave window, open Settings, then Sync, and join your sync chain.")
         }
         return sentences.joined(separator: " ")
+    }
+
+    nonisolated private static func pictures(of summaries: [ProfileSummary], keeping icons: [ProfileItem.ID: NSImage],
+                                             shownFor shown: [ProfileItem]) -> [ProfileItem.ID: NSImage] {
+        let pictures = summaries.compactMap { summary -> (ProfileItem.ID, NSImage)? in
+            let id = summary.name.text
+            let dateOfShown = shown.first { $0.id == id }?.summary.iconChanged
+            let isLoaded = summary.iconChanged == dateOfShown
+            let picture = isLoaded ? icons[id] : summary.icon.flatMap { NSImage(contentsOf: $0) }
+            return picture.map { (id, $0) }
+        }
+        return Dictionary(uniqueKeysWithValues: pictures)
+    }
+
+    private func show(_ summaries: [ProfileSummary], with pictures: [ProfileItem.ID: NSImage]) {
+        let time = now()
+        noteUpdates(in: summaries, at: time)
+        let found = summaries.map { ProfileItem(summary: $0, wasJustUpdated: timesOfUpdates[$0.name.text] != nil) }
+        if found != items { items = found }
+        if pictures != icons { icons = pictures }
+    }
+
+    private func noteUpdates(in summaries: [ProfileSummary], at time: Date) {
+        for summary in summaries {
+            let id = summary.name.text
+            guard let shown = item(named: id), summary.hasNewerCopy(than: shown.summary) else { continue }
+            timesOfUpdates[id] = time
+        }
+        timesOfUpdates = timesOfUpdates.filter { time.timeIntervalSince($0.value) < ProfilesModel.timeUpdatedShows }
     }
 }

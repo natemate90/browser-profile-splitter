@@ -84,6 +84,21 @@ struct Locations {
         ".incoming-\(profile.text)-"
     }
 
+    func isIncomingCopy(_ name: String, of profile: ProfileName) -> Bool {
+        let digits = processID(inIncomingCopyName: name, of: profile)
+        return !digits.isEmpty && digits.unicodeScalars.allSatisfy { ("0"..."9").contains($0) }
+    }
+
+    func makerOfIncomingCopy(_ name: String, of profile: ProfileName) -> Int32? {
+        isIncomingCopy(name, of: profile) ? Int32(processID(inIncomingCopyName: name, of: profile)) : nil
+    }
+
+    private func processID(inIncomingCopyName name: String, of profile: ProfileName) -> Substring {
+        let prefix = incomingCopyPrefix(of: profile)
+        guard name.hasPrefix(prefix), name.hasSuffix(".app") else { return "" }
+        return name.dropFirst(prefix.count).dropLast(".app".count)
+    }
+
     func retiredCopy(of profile: ProfileName, browser: Browser, at time: Date) -> URL {
         folder("\(browser.title(of: profile)) \(Timestamp.compact(time)).app", in: retiredCopies)
     }

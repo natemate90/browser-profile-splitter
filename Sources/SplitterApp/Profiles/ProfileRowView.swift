@@ -3,6 +3,7 @@ import SwiftUI
 struct ProfileRowView: View {
     let item: ProfileItem
     let icon: NSImage?
+    @Environment(\.backgroundProminence) private var backgroundProminence
 
     var body: some View {
         HStack(spacing: 10) {
@@ -12,11 +13,32 @@ struct ProfileRowView: View {
                 Text(item.detail).font(.callout).foregroundStyle(.secondary).help(item.fullVersion ?? "")
             }
             Spacer()
-            if item.isRunning {
-                Text("Running").font(.callout).foregroundStyle(.secondary)
-            }
+            state.font(.callout)
         }
         .padding(.vertical, 4)
+    }
+
+    @ViewBuilder
+    private var state: some View {
+        if item.wasJustUpdated {
+            Label("Updated", systemImage: "checkmark").foregroundStyle(isOnSelection ? Color.primary : .green)
+        }
+        if let status = item.status {
+            if status == .updating {
+                ProgressView().controlSize(.small).accessibilityHidden(true)
+            }
+            Text(status.text).foregroundStyle(colour(of: status)).help(item.statusHelp ?? "")
+        }
+    }
+
+    private var isOnSelection: Bool { backgroundProminence == .increased }
+
+    private func colour(of status: ProfileItem.Status) -> Color {
+        switch status {
+        case .updating: return .primary
+        case .updateReady: return isOnSelection ? .primary : .accentColor
+        case .running, .runningWithUpdateReady: return .secondary
+        }
     }
 
     @ViewBuilder

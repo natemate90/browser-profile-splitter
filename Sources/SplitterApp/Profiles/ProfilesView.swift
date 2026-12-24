@@ -2,6 +2,8 @@ import SplitterCore
 import SwiftUI
 
 struct ProfilesView: View {
+    static let timeBetweenLooks = Duration.seconds(1)
+
     @ObservedObject var model: ProfilesModel
     @ObservedObject var longWork: LongWork
     let onAdded: (AddedProfile, _ usedKeptData: Bool) async -> Void
@@ -47,6 +49,12 @@ struct ProfilesView: View {
         }
         .sheet(item: $model.removal) { removal in
             RemovalSheetView(model: removal, longWork: longWork, onDone: afterChange)
+        }
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: ProfilesView.timeBetweenLooks)
+                await model.refresh()
+            }
         }
     }
 

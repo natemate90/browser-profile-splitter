@@ -6,6 +6,12 @@ public enum ProfilePart: Equatable {
     case dataFolder
 }
 
+public enum CopyState: Equatable {
+    case current
+    case updateReady(version: String)
+    case beingReplaced
+}
+
 public struct ProfileSummary: Equatable {
     public let name: ProfileName
     public let browser: Browser
@@ -16,11 +22,14 @@ public struct ProfileSummary: Equatable {
     public let label: IconLabel?
     public let icon: URL?
     public let hasLogo: Bool
+    public let iconChanged: Date?
+    public let copyState: CopyState
 
     public var isComplete: Bool { missingParts.isEmpty }
 
     init(name: ProfileName, browser: Browser, appVersion: String?, isRunning: Bool, missingParts: [ProfilePart],
-         colour: IconColour? = nil, label: IconLabel? = nil, icon: URL? = nil, hasLogo: Bool = false) {
+         colour: IconColour? = nil, label: IconLabel? = nil, icon: URL? = nil, hasLogo: Bool = false,
+         iconChanged: Date? = nil, copyState: CopyState = .current) {
         self.name = name
         self.browser = browser
         self.appVersion = appVersion
@@ -30,5 +39,11 @@ public struct ProfileSummary: Equatable {
         self.label = label
         self.icon = icon
         self.hasLogo = hasLogo
+        self.iconChanged = iconChanged
+        self.copyState = copyState
+    }
+
+    public func hasNewerCopy(than earlier: ProfileSummary) -> Bool {
+        Version.isNewer(appVersion.flatMap(Version.init), than: earlier.appVersion.flatMap(Version.init))
     }
 }

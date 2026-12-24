@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import Testing
 @testable import SplitterApp
@@ -12,6 +13,17 @@ import Testing
     init() throws {
         app = try AppScene()
         model = ProfilesModel(services: app.services, longWork: app.longWork)
+    }
+
+    private var copyOfWork: URL { app.locations.appCopy(of: app.work) }
+
+    private func item(running: Bool, _ copyState: CopyState) -> ProfileItem {
+        ProfileItem(summary: ProfileSummary(name: app.work, browser: .brave, appVersion: "158.1.100.59",
+                                            isRunning: running, missingParts: [], copyState: copyState))
+    }
+
+    private func setChangeDate(_ date: Date, of file: URL) throws {
+        try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: file.path)
     }
 
     @Test func anEmptyMacListsNothingAndSaysItHasLooked() async {
@@ -42,6 +54,98 @@ import Testing
         try app.scene.write(try TestPicture.png(width: 64, height: 64), to: app.locations.icon(of: app.work))
         await model.refresh()
         #expect(Array(model.icons.keys) == ["Work"] && model.icons["Work"]?.size.width == 64)
+    }
+
+    @Test func aPictureIsLoadedAgainOnlyWhenItsChangeDateMoved() async throws {
+        defer { app.remove() }
+        try app.scene.makeProfileAsTheBashInstallerDid("Work")
+        let icon = app.locations.icon(of: app.work)
+        let firstDate = Date(timeIntervalSince1970: 1_800_000_000)
+        try app.scene.write(try TestPicture.png(width: 64, height: 64), to: icon)
+        try setChangeDate(firstDate, of: icon)
+        await model.refresh()
+        try app.scene.write(try TestPicture.png(width: 32, height: 32), to: icon)
+        try setChangeDate(firstDate, of: icon)
+        await model.refresh()
+        #expect(model.icons["Work"]?.size.width == 64)
+        try setChangeDate(firstDate.addingTimeInterval(1), of: icon)
+        await model.refresh()
+        #expect(model.icons["Work"]?.size.width == 32)
+        try FileManager.default.removeItem(at: icon)
+        await model.refresh()
+        #expect(model.icons.isEmpty)
+    }
+
+    @Test func aLookThatFindsNothingNewAssignsNothing() async throws {
+        defer { app.remove() }
+        try app.scene.makeProfileAsTheBashInstallerDid("Work")
+        try app.scene.write(try TestPicture.png(width: 64, height: 64), to: app.locations.icon(of: app.work))
+        await model.refresh()
+        var changes = 0
+        let watching = model.objectWillChange.sink { _ in changes += 1 }
+        await model.refresh()
+        #expect(changes == 0)
+        app.scene.apps.running = [copyOfWork]
+        await model.refresh()
+        watching.cancel()
+        #expect(changes == 1 && model.items.map(\.status) == [.running])
+    }
+
+    @Test func theStateOfARowIsTheFirstLineThatApplies() {
+        defer { app.remove() }
+        let ready = CopyState.updateReady(version: ProfileScene.masterVersion)
+        #expect(item(running: true, .beingReplaced).status?.text == "Updating…")
+        #expect(item(running: false, .beingReplaced).status?.text == "Updating…")
+        #expect(item(running: true, ready).status?.text == "Running. Restart to update.")
+        #expect(item(running: true, .current).status?.text == "Running")
+        #expect(item(running: false, ready).status?.text == "Update ready")
+        #expect(item(running: false, .current).status == nil)
+    }
+
+    @Test func onlyUpdateReadyHasHelpAndItNamesTheVersionOfTheNextStart() {
+        defer { app.remove() }
+        let ready = CopyState.updateReady(version: ProfileScene.masterVersion)
+        #expect(item(running: false, ready).statusHelp == "It takes Brave 1.101.5 at its next start.")
+        #expect(item(running: true, ready).statusHelp == nil && item(running: true, .current).statusHelp == nil)
+        #expect(item(running: false, .beingReplaced).statusHelp == nil && item(running: false, .current).statusHelp == nil)
+    }
+
+    @Test func aProfileOpenedWithAnUpdateReadyGoesFromUpdateReadyToUpdatingToUpdatedAndRunning() async throws {
+        defer { app.remove() }
+        try app.scene.makeMaster()
+        try app.scene.makeProfileAsTheBashInstallerDid("Work")
+        await model.refresh()
+        #expect(model.items.map(\.status) == [.updateReady] && model.items.map(\.wasJustUpdated) == [false])
+        let incoming = app.locations.incomingCopy(of: app.work, madeByProcess: 4242)
+        try app.scene.makeBrave(at: incoming, version: ProfileScene.masterVersion)
+        app.scene.apps.aliveProcesses = [4242]
+        await model.refresh()
+        #expect(model.items.map(\.status) == [.updating] && model.items.map(\.wasJustUpdated) == [false])
+        try FileManager.default.removeItem(at: copyOfWork)
+        try FileManager.default.moveItem(at: incoming, to: copyOfWork)
+        app.scene.apps.running = [copyOfWork]
+        await model.refresh()
+        #expect(model.items.map(\.status) == [.running] && model.items.map(\.wasJustUpdated) == [true])
+        #expect(model.items.map(\.detail) == ["Brave 1.101.5"])
+    }
+
+    @Test func aProfileWhoseVersionRoseReadsUpdatedForOneMinute() async throws {
+        defer { app.remove() }
+        var time = app.scene.now
+        let model = ProfilesModel(services: app.services, longWork: app.longWork, now: { time })
+        try app.scene.makeProfileAsTheBashInstallerDid("Work")
+        await model.refresh()
+        await model.refresh()
+        #expect(model.items.map(\.wasJustUpdated) == [false])
+        try app.scene.makeBrave(at: copyOfWork, version: ProfileScene.masterVersion)
+        await model.refresh()
+        #expect(model.items.map(\.wasJustUpdated) == [true] && model.items.map(\.status) == [nil])
+        time += ProfilesModel.timeUpdatedShows - 1
+        await model.refresh()
+        #expect(model.items.map(\.wasJustUpdated) == [true])
+        time += 1
+        await model.refresh()
+        #expect(model.items.map(\.wasJustUpdated) == [false])
     }
 
     @Test func aProfileWithMissingPartsSaysWhichAndCannotBeOpened() async throws {

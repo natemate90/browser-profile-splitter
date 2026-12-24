@@ -6,6 +6,7 @@ protocol Apps {
     func bringToFront(_ app: URL) throws
     func startNewInstance(of app: URL, arguments: [String]) throws
     func quitEveryProcess(startedFrom app: URL, waitingWith pause: (TimeInterval) -> Void) -> Bool
+    func isAlive(_ process: pid_t) -> Bool
 }
 
 extension Apps {
@@ -73,7 +74,7 @@ struct WorkspaceApps: Apps {
         }
     }
 
-    private func isAlive(_ process: pid_t) -> Bool {
+    func isAlive(_ process: pid_t) -> Bool {
         kill(process, 0) == 0
     }
 

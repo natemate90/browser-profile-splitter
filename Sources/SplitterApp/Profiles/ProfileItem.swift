@@ -2,7 +2,24 @@ import Foundation
 import SplitterCore
 
 struct ProfileItem: Identifiable, Equatable {
+    enum Status: Equatable {
+        case updating
+        case runningWithUpdateReady
+        case running
+        case updateReady
+
+        var text: String {
+            switch self {
+            case .updating: return "Updating…"
+            case .runningWithUpdateReady: return "Running. Restart to update."
+            case .running: return "Running"
+            case .updateReady: return "Update ready"
+            }
+        }
+    }
+
     let summary: ProfileSummary
+    var wasJustUpdated = false
 
     var id: String { summary.name.text }
     var name: ProfileName { summary.name }
@@ -22,6 +39,21 @@ struct ProfileItem: Identifiable, Equatable {
             return "Incomplete. Missing: \(summary.missingParts.map(ProfileItem.name).joined(separator: ", "))."
         }
         return summary.appVersion.map { PlainText.version($0, of: browser) } ?? "\(browser.name) version unknown"
+    }
+
+    var status: Status? {
+        switch (summary.copyState, isRunning) {
+        case (.beingReplaced, _): return .updating
+        case (.updateReady, true): return .runningWithUpdateReady
+        case (.current, true): return .running
+        case (.updateReady, false): return .updateReady
+        case (.current, false): return nil
+        }
+    }
+
+    var statusHelp: String? {
+        guard status == .updateReady, case .updateReady(let version) = summary.copyState else { return nil }
+        return "It takes \(PlainText.version(version, of: browser)) at its next start."
     }
 
     private func isMissing(_ part: ProfilePart) -> Bool {
