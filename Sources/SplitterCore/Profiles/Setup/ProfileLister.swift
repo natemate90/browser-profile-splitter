@@ -49,6 +49,7 @@ struct ProfileLister {
         let missing = parts.compactMap { $0 }
         let version = Version.ofApp(at: copy)
         let icon = Files.isFileNotLink(locations.icon(of: profile)) ? locations.icon(of: profile) : nil
+        let state = missing.isEmpty ? copyState(of: profile, browser, on: version, seen) : .current
         return ProfileSummary(name: profile, browser: browser, appVersion: version?.description,
                               isRunning: hasCopy && apps.isRunning(copy), missingParts: missing,
                               colour: IconColour.stored(in: locations.colour(of: profile)),
@@ -56,8 +57,8 @@ struct ProfileLister {
                               icon: icon,
                               hasLogo: Files.isFileNotLink(locations.logo(of: profile)),
                               iconChanged: icon.flatMap(Files.lastChange),
-                              copyState: missing.isEmpty ? copyState(of: profile, browser, on: version, seen) : .current,
-                              iconIsLost: icon != nil && hasCopy && !icons.hasIcon(copy))
+                              copyState: state,
+                              iconIsLost: icon != nil && hasCopy && state != .beingReplaced && !icons.hasIcon(copy))
     }
 
     private func copyState(of profile: ProfileName, _ browser: Browser, on version: Version?,

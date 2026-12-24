@@ -122,12 +122,11 @@ public struct Profiles {
     }
 
     private func setStoredIcon(of name: ProfileName) throws {
-        guard Files.isFolder(locations.appCopy(of: name)) else {
-            throw Problem("no \(browser(of: name).name) copy for \"\(name.text)\". Add the profile first.")
-        }
         switch mac.copyUpdater.setStoredIcon(of: name, onlyIfLost: false, at: mac.now()) {
         case .set, .iconIsPresent:
             return
+        case .noCopy:
+            throw Problem("no \(browser(of: name).name) copy for \"\(name.text)\". Add the profile first.")
         case .noPictureStored:
             throw Problem("no icon is stored for \"\(name.text)\". Change its icon first.")
         case .anotherUpdateRuns:

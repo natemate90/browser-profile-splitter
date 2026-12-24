@@ -9,6 +9,7 @@ struct CopyUpdater {
 
     enum IconOutcome {
         case set
+        case noCopy
         case noPictureStored
         case iconIsPresent
         case failed
@@ -35,6 +36,7 @@ struct CopyUpdater {
 
     func setStoredIcon(of profile: ProfileName, onlyIfLost: Bool, at time: Date) -> IconOutcome {
         let copy = locations.appCopy(of: profile)
+        guard Files.isFolderNotLink(copy) else { return .noCopy }
         guard hasStoredIcon(profile) else { return .noPictureStored }
         if onlyIfLost && icons.hasIcon(copy) { return .iconIsPresent }
         guard let lock = ProfileCopyLock.take(at: locations.profileCopyLock, now: time) else { return .anotherUpdateRuns }

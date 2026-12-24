@@ -121,7 +121,9 @@ struct Launch {
     }
 
     private func restoreLostIcon() {
-        _ = copyUpdater.setStoredIcon(of: profile, onlyIfLost: true, at: now)
+        if copyUpdater.setStoredIcon(of: profile, onlyIfLost: true, at: now) == .anotherUpdateRuns {
+            log.record("Another update is running. The lost icon of \(quotedName) is not set again at this start.")
+        }
     }
 
     private func start() throws {

@@ -184,6 +184,7 @@ import Testing
         try FileManager.default.createDirectory(at: home.locations.profileCopyLock, withIntermediateDirectories: false)
         #expect(try launchAndShow().isEmpty)
         #expect(icons.calls.isEmpty && apps.starts.count == 1)
+        #expect(home.launcherLog.contains("The lost icon of \"Work\" is not set again at this start."))
     }
 
     @Test func aStartThatReplacedTheCopyDoesNotTryTheIconAgain() throws {

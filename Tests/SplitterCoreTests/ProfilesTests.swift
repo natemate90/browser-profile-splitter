@@ -147,6 +147,16 @@ import Testing
         #expect(try profiles.list().map(\.iconIsLost) == [false, false, true, false])
     }
 
+    @Test func anIconIsNotCalledLostWhileItsCopyIsBeingReplaced() throws {
+        defer { scene.remove() }
+        try scene.makeProfileAsTheBashInstallerDid("Work", version: ProfileScene.masterVersion)
+        #expect(try profiles.list().map(\.iconIsLost) == [true])
+        try scene.makeBrave(at: scene.locations.incomingCopy(of: work, madeByProcess: 4242), version: ProfileScene.masterVersion)
+        scene.apps.aliveProcesses = [4242]
+        #expect(try profiles.list().map(\.copyState) == [.beingReplaced])
+        #expect(try profiles.list().map(\.iconIsLost) == [false])
+    }
+
     @Test func restoringAnIconSetsTheStoredPictureOnTheCopyEvenWhenItsIconIsThere() throws {
         defer { scene.remove() }
         try scene.makeProfileAsTheBashInstallerDid("Work")
@@ -184,6 +194,16 @@ import Testing
         try FileManager.default.removeItem(at: scene.locations.appCopy(of: work))
         #expect(refusal { try profiles.restoreIcon(work) } == "no Brave copy for \"Work\". Add the profile first.")
         #expect(scene.icons.calls.isEmpty)
+    }
+
+    @Test func restoringAnIconIsRefusedWhenTheCopyIsALinkAndNothingIsWrittenThroughIt() throws {
+        defer { scene.remove() }
+        try scene.makeProfileAsTheBashInstallerDid("Work")
+        let copy = scene.locations.appCopy(of: work)
+        try FileManager.default.removeItem(at: copy)
+        try FileManager.default.createSymbolicLink(at: copy, withDestinationURL: scene.locations.masterApp)
+        #expect(refusal { try profiles.restoreIcon(work) } == "no Brave copy for \"Work\". Add the profile first.")
+        #expect(scene.icons.calls.isEmpty && !scene.icons.hasIcon(scene.locations.masterApp))
     }
 
     @Test func restoringAnIconIsRefusedWhileAnotherUpdateRuns() throws {

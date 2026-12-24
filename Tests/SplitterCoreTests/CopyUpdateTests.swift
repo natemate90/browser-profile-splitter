@@ -228,6 +228,16 @@ import Testing
         #expect(WorkspaceIconApplier().hasIcon(copy))
     }
 
+    @Test func anAppThatMacOSGaveAnIconHasItsIcon() throws {
+        defer { home.remove() }
+        let app = home.root.appendingPathComponent("Brave Work.app", isDirectory: true)
+        let picture = home.root.appendingPathComponent("picture.png")
+        try home.makeApp(at: app, version: "159.1.101.5")
+        try TestPicture.png(width: 64, height: 64).write(to: picture)
+        try WorkspaceIconApplier().apply(picture, to: app)
+        #expect(WorkspaceIconApplier().hasIcon(app))
+    }
+
     @Test func appliesNoIconWhenNoneIsStored() throws {
         defer { home.remove() }
         try home.makeApp(at: master, version: "159.1.101.5")
