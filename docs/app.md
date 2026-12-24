@@ -84,11 +84,13 @@ The list reads the disk again every second while it is shown. The right side of 
 
 | The row says | What it means |
 | --- | --- |
-| "Updating…" | The profile's app copy is being replaced with a newer one. |
+| "Updating…" | The profile's app copy is being replaced, by an update or by a change of its icon. |
 | "Running. Restart to update." | The profile runs, and a newer version is ready. Quit it and open it again to take that version. |
 | "Running" | The profile runs. |
 | "Update ready" | A newer version is ready. The profile takes it at its next start. Hold the pointer over the text to see which version. |
 | Nothing | The profile is closed, and no newer version is ready. |
+
+An incomplete profile shows none of the update states, because it cannot be started.
 
 A green tick and "Updated" stand in front of the state for one minute after the version of a profile rose. A profile that took an update at its start then reads "Updated" and "Running". The app does not store this. It is gone when the app quits.
 

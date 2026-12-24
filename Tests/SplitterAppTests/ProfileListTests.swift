@@ -110,7 +110,7 @@ import Testing
         #expect(item(running: false, .beingReplaced).statusHelp == nil && item(running: false, .current).statusHelp == nil)
     }
 
-    @Test func aProfileOpenedWithAnUpdateReadyGoesFromUpdateReadyToUpdatingToUpdatedAndRunning() async throws {
+    @Test func aRowGoesFromUpdateReadyToUpdatingToUpdatedAndRunningAsItsCopyIsReplaced() async throws {
         defer { app.remove() }
         try app.scene.makeMaster()
         try app.scene.makeProfileAsTheBashInstallerDid("Work")

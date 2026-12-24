@@ -80,11 +80,26 @@ import Testing
 
     @Test func aChromeCopyOlderThanTheInstalledChromeHasAnUpdateReady() throws {
         defer { scene.remove() }
-        let personal = try scene.name("Personal")
-        try scene.makeChrome(at: scene.locations.appCopy(of: personal, browser: .chrome), version: "158.0.8127.89")
-        #expect(try profiles.list().map(\.copyState) == [.current])
         try scene.makeInstalledChrome()
-        #expect(try profiles.list().map(\.copyState) == [.updateReady(version: ProfileScene.chromeVersion)])
+        try scene.makeGoogleUpdaterTool()
+        _ = try profiles.add(NewProfile(name: work, browser: .chrome, colour: blue), launcher: scene.launcherProgram)
+        #expect(try profiles.list().map(\.copyState) == [.current])
+        try scene.makeInstalledChrome("159.0.8200.1")
+        #expect(try profiles.list().map(\.copyState) == [.updateReady(version: "159.0.8200.1")])
+    }
+
+    @Test func anIncompleteProfileShowsNoUpdateState() throws {
+        defer { scene.remove() }
+        try scene.makeProfileAsTheBashInstallerDid("Work")
+        let incoming = scene.locations.incomingCopy(of: work, madeByProcess: 4242)
+        try scene.makeBrave(at: incoming, version: ProfileScene.masterVersion)
+        scene.apps.aliveProcesses = [4242]
+        #expect(try profiles.list().map(\.copyState) == [.beingReplaced])
+        try FileManager.default.removeItem(at: scene.locations.launcher(of: work))
+        #expect(try profiles.list().map(\.missingParts) == [[.launcher]])
+        #expect(try profiles.list().map(\.copyState) == [.current])
+        try FileManager.default.removeItem(at: incoming)
+        #expect(try profiles.list().map(\.copyState) == [.current])
     }
 
     @Test func aCopyThatIsNotOlderThanAnyAppToCopyFromIsCurrent() throws {
