@@ -4,7 +4,7 @@ import SplitterCore
 protocol SwitcherScreen {
     @MainActor func noteActivation(_ app: NSRunningApplication)
     @MainActor func show(_ choices: [SwitcherChoice], fallback: SwitcherChoice, seconds: Double,
-                         done: @escaping (Int?, String) -> Void)
+                         copy: @escaping () -> Bool, done: @escaping (Int?, String) -> Void)
 }
 
 final class MacSwitcherScreen: SwitcherScreen {
@@ -22,12 +22,12 @@ final class MacSwitcherScreen: SwitcherScreen {
     }
 
     @MainActor func show(_ choices: [SwitcherChoice], fallback: SwitcherChoice, seconds: Double,
-                         done: @escaping (Int?, String) -> Void) {
+                         copy: @escaping () -> Bool, done: @escaping (Int?, String) -> Void) {
         let items = SwitcherChoices.items(showing: choices, fallback: fallback) {
             IconStore.icon(for: $0, in: places)
         }
         let made = SwitcherPanel(items: items, defaultName: fallback.copy.shortName,
-                                 seconds: seconds) { [weak self] index, picked in
+                                 seconds: seconds, copy: copy) { [weak self] index, picked in
             self?.close(picked)
             done(index, picked)
         }
@@ -43,7 +43,7 @@ final class MacSwitcherScreen: SwitcherScreen {
 
     @MainActor private func close(_ picked: String) {
         panel = nil
-        if picked == "cancel" { giveFocusBack() }
+        if Router.outcomesThatOpenNothing[picked] != nil { giveFocusBack() }
         appBeforePanel = nil
     }
 

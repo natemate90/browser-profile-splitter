@@ -2,7 +2,7 @@
 
 "Brave Link Router" is a small app without a window. Set it as your default browser. It then passes each clicked link to a Brave profile.
 
-![The switcher panel with three profiles, number keys and a countdown bar](screenshots/switcher.png)
+![The switcher panel with three profiles, number keys, a "Copy Link" button and a countdown bar](screenshots/switcher.png)
 
 ## Install
 
@@ -69,13 +69,27 @@ A small panel appears when a link is clicked and more than one Brave is running.
 - The Brave you used last has a coloured frame. It is the default.
 - A bar runs out in five seconds. Then the link opens in the default.
 - The countdown pauses while the pointer is over the panel.
+- A "Copy Link" button copies the link and opens nothing.
 - A "Buy me a coffee" link opens your link in the default, and the author's donation page next to it.
 
 | Key | What happens |
 | --- | --- |
 | `1` to `9`, or a click on an entry | The link opens in that profile. It is started if it is not running. |
 | Return, Enter or Space | The link opens in the default at once. |
+| `C`, Command-C, or a click on "Copy Link" | The link goes on the clipboard. It is not opened. |
 | Escape | The link is not opened. |
+
+### Copy a link
+
+After a copy, the panel shows a tick and "Link copied". Then it closes, and the app you were in gets the keyboard back. Keys and clicks do nothing while the tick shows.
+
+- The clipboard holds the whole link, as text. It replaces what was on the clipboard.
+- With several links in that switcher, each one is on its own line.
+- No profile is started and no link is opened.
+- The log keeps only the scheme and the host of each link, with `outcome=copied`.
+- If macOS refuses the clipboard write, the panel stays open and shows no tick.
+- With "Reduce motion" on in System Settings, the tick and the text appear at once.
+- The `C` key is found by its place on the keyboard. On a layout that moves the letters, such as Dvorak, it is the key that types C on a US keyboard.
 
 ## Rules
 
@@ -113,6 +127,7 @@ You can paste a web address in the app. Only its host and path are stored. User 
 - A link that needs no switcher waits until the open one closes, so it cannot take the keyboard. It opens in the profile it had when you clicked it.
 - A link with other choices waits for its own switcher.
 - Escape drops only the links of the switcher you see.
+- A copy takes only the links of the switcher you see. A link that joins while the tick shows is copied too.
 
 When a switcher closes, its links are handed over first. The links that need no switcher follow, in the order you clicked them. Then the next switcher opens.
 

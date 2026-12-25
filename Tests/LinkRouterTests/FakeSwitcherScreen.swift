@@ -6,6 +6,7 @@ final class FakeSwitcherScreen: SwitcherScreen {
         let names: [String]
         let defaultName: String
         let seconds: Double
+        let copy: () -> Bool
         let close: (Int?, String) -> Void
     }
 
@@ -14,8 +15,8 @@ final class FakeSwitcherScreen: SwitcherScreen {
     @MainActor func noteActivation(_ app: NSRunningApplication) {}
 
     @MainActor func show(_ choices: [SwitcherChoice], fallback: SwitcherChoice, seconds: Double,
-                         done: @escaping (Int?, String) -> Void) {
+                         copy: @escaping () -> Bool, done: @escaping (Int?, String) -> Void) {
         shown.append(Shown(names: choices.map(\.copy.shortName), defaultName: fallback.copy.shortName,
-                           seconds: seconds, close: done))
+                           seconds: seconds, copy: copy, close: done))
     }
 }

@@ -11,10 +11,15 @@ enum SwitcherKey {
         83: 1, 84: 2, 85: 3, 86: 4, 87: 5, 88: 6, 89: 7, 91: 8, 92: 9
     ]
 
+    static let copyKey: UInt16 = 8
+
     static func pick(keyCode: UInt16, typed: String?, isRepeat: Bool, modifiers: NSEvent.ModifierFlags,
                      numbers: [Int]) -> SwitcherPick? {
-        guard !isRepeat, modifiers.intersection([.command, .control, .option]).isEmpty else { return nil }
+        let held = modifiers.intersection([.command, .control, .option])
+        guard !isRepeat, held.isEmpty || (keyCode == copyKey && held == .command) else { return nil }
         switch keyCode {
+        case copyKey:
+            return SwitcherPick(index: nil, picked: "copy")
         case 36, 76, 49:
             return SwitcherPick(index: nil, picked: "enter")
         case 53:

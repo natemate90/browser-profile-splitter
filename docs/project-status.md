@@ -30,6 +30,7 @@ A new profile copied from an existing profile folder could not read the browser'
 - Rules with VoiceOver, moved with the right-click menu, with a missing profile, or in a long list.
 - Rules in files saved by Numbers and Excel, a long CSV file, and files in Desktop, Documents or Downloads, where macOS may ask for access.
 - Keyboard focus between switchers while a profile is still opening a link.
+- Copying a link in the switcher, with a click, `C` and Command-C.
 - The first open of a downloaded disk image.
 - A real new Brave version passing through the updater to the profiles.
 - A real new Chrome version in `/Applications` passing to a Chrome profile.
@@ -56,7 +57,7 @@ You need Apple's command line tools. The `Makefile` is the only build entry.
 make test
 ```
 
-The 951 tests are in `Tests/`. CI runs them for every pull request. Earlier versions of them passed on a Mac with only the command line tools installed.
+The 1002 tests are in `Tests/`. CI runs them for every pull request. Earlier versions of them passed on a Mac with only the command line tools installed.
 
 - They use fake folders and fake tools, with no network.
 - They prove the logic. They do not prove real downloads or real removals.

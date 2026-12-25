@@ -67,7 +67,7 @@ final class FakeBraveSystem: BraveSystem {
     init() throws {
         scene = try RouterScene()
         router = Router(places: scene.places, system: system, screen: FakeSwitcherScreen(),
-                        inBackground: { $0() })
+                        clipboard: FakeLinkClipboard(), inBackground: { $0() })
         work = RunningBrave(pid: 101, copy: try scene.makeProfile("Work"))
         personal = RunningBrave(pid: 102, copy: try scene.makeProfile("Personal"))
         try scene.writeSetting("switcher-seconds", "0\n")

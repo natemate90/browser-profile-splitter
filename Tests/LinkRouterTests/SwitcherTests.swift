@@ -97,6 +97,17 @@ import Testing
         #expect(pick(53) == SwitcherPick(index: nil, picked: "cancel"))
     }
 
+    @Test func cCopiesAloneOrWithCommand() {
+        #expect(pick(8) == SwitcherPick(index: nil, picked: "copy"))
+        #expect(pick(8, modifiers: .command) == SwitcherPick(index: nil, picked: "copy"))
+    }
+
+    @Test func commandWithAnotherKeyAndCWithOptionOrControlDoNothing() {
+        #expect(pick(53, modifiers: .command) == nil && pick(8, modifiers: .option) == nil)
+        #expect(pick(8, modifiers: .control) == nil && pick(8, modifiers: [.command, .option]) == nil)
+        #expect(pick(8, isRepeat: true) == nil)
+    }
+
     @Test(arguments: [(UInt16(18), 0), (19, 1), (20, 2), (83, 0), (84, 1), (85, 2)])
     func aNumberKeyInTheTopRowOrOnTheNumberPadPicksThatEntry(_ keyCode: UInt16, _ index: Int) {
         #expect(pick(keyCode) == SwitcherPick(index: index, picked: "number"))
@@ -124,5 +135,31 @@ import Testing
         }
         #expect(pick(18, modifiers: .shift) == SwitcherPick(index: 0, picked: "number"))
         #expect(pick(83, modifiers: .numericPad) == SwitcherPick(index: 0, picked: "number"))
+    }
+}
+
+@Suite struct SwitcherProofTests {
+    private func proof(after elapsed: Double, reducesMotion: Bool = false) -> SwitcherProof {
+        SwitcherProof(elapsed: elapsed, reducesMotion: reducesMotion)
+    }
+
+    @Test func theTickDrawsItselfInAQuarterOfASecondAndTheTextFollows() {
+        let start = proof(after: 0)
+        #expect(start.fade == 0 && start.tickDrawn == 0 && start.textShown == 0)
+        let halfway = proof(after: 0.125)
+        #expect(halfway.fade == 1 && halfway.tickDrawn == 0.75 && halfway.textShown == 0)
+        let drawn = proof(after: 0.25)
+        #expect(drawn.tickDrawn == 1 && drawn.textShown > 0 && drawn.textShown < 1)
+        #expect(proof(after: 0.36).textShown == 1)
+    }
+
+    @Test func thePanelClosesSixTenthsOfASecondAfterTheTick() {
+        #expect(!proof(after: 0.84).isOver && proof(after: 0.86).isOver)
+    }
+
+    @Test func withReducedMotionTickAndTextAreThereAtOnceAndThePanelStaysAsLong() {
+        let start = proof(after: 0, reducesMotion: true)
+        #expect(start.fade == 1 && start.tickDrawn == 1 && start.textShown == 1 && !start.isOver)
+        #expect(!proof(after: 0.84, reducesMotion: true).isOver && proof(after: 0.86, reducesMotion: true).isOver)
     }
 }
