@@ -80,7 +80,7 @@ With a profile on the Mac, the app opens its main window at once. It takes over 
 
 The list shows each profile with its icon, its browser and version, and its state. An incomplete profile says what is missing.
 
-The list reads the disk again every second while it is shown. The right side of a row shows the first of these that applies.
+The list reads the disk again every three seconds while it is shown. A copy that is replaced faster than that goes straight to "Updated". The right side of a row shows the first of these that applies.
 
 | The row says | What it means |
 | --- | --- |
@@ -203,7 +203,7 @@ See [Updates](updates.md) for what is checked, and [Updates of this app](updates
 
 The app runs one change at a time. While one runs, a bar at the bottom names it. Buttons that would start another change are off until it has finished.
 
-"Refresh" in the View menu, Command-R, reads everything from the disk again. The Updates pane also reads the result of the last check again every few seconds while it is shown. The Profiles list reads the profiles again every second while it is shown.
+"Refresh" in the View menu, Command-R, reads everything from the disk again. The Updates pane also reads the result of the last check again every few seconds while it is shown. The Profiles list reads the profiles again every three seconds while it is shown.
 
 "Hide Sidebar" is in the View menu too.
 
