@@ -2,7 +2,7 @@
 
 "Brave Link Router" is a small app without a window. Set it as your default browser. It then passes each clicked link to a Brave profile.
 
-![The switcher panel with three profiles, number keys and a countdown bar](screenshots/switcher.png)
+![The switcher panel with three profiles, number keys, a "Copy Link" button and a countdown bar](screenshots/switcher.png)
 
 ## Install
 
