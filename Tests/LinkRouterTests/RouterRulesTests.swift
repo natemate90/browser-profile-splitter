@@ -23,6 +23,7 @@ final class HeldWork {
     let scene: RouterScene
     let system = FakeBraveSystem()
     let screen = FakeSwitcherScreen()
+    let clipboard = FakeLinkClipboard()
     let router: Router
     let work: RunningBrave
     let personal: RunningBrave
@@ -30,7 +31,8 @@ final class HeldWork {
 
     init() throws {
         scene = try RouterScene()
-        router = Router(places: scene.places, system: system, screen: screen, inBackground: { $0() })
+        router = Router(places: scene.places, system: system, screen: screen, clipboard: clipboard,
+                        inBackground: { $0() })
         work = RunningBrave(pid: 101, copy: try scene.makeProfile("Work"))
         personal = RunningBrave(pid: 102, copy: try scene.makeProfile("Personal"))
         clientA = RunningBrave(pid: 103, copy: try scene.makeProfile("Client A"))
@@ -61,6 +63,11 @@ final class HeldWork {
         try #require(screen.shown.indices.contains(position))
         screen.shown[position].close(index, picked)
         await settle()
+    }
+
+    private func copy(_ position: Int) throws {
+        try #require(screen.shown.indices.contains(position))
+        screen.shown[position].copy()
     }
 
     @Test func aRuleWithOneProfileOpensThereWithoutTheSwitcher() async throws {
@@ -291,7 +298,8 @@ final class HeldWork {
     @Test func linksThatNeedNoSwitcherAreHandedOverBeforeTheNextSwitcherOpens() async throws {
         defer { scene.remove() }
         let held = HeldWork()
-        let router = Router(places: scene.places, system: system, screen: screen, inBackground: held.hold)
+        let router = Router(places: scene.places, system: system, screen: screen, clipboard: clipboard,
+                            inBackground: held.hold)
         try writeRules("github.com/acme-org\tWork", "example.com\tPersonal\tWork")
         system.running = [work, personal, clientA]
         router.accept("https://other.example/1")
@@ -317,7 +325,8 @@ final class HeldWork {
     @Test func whenAPreparedSwitcherIsNotNeededEveryWaitingLinkIsHandedOver() async throws {
         defer { scene.remove() }
         let held = HeldWork()
-        let router = Router(places: scene.places, system: system, screen: screen, inBackground: held.hold)
+        let router = Router(places: scene.places, system: system, screen: screen, clipboard: clipboard,
+                            inBackground: held.hold)
         try writeRules("github.com/acme-org\tWork")
         system.running = [work, personal]
         router.accept("https://other.example/1")
@@ -368,6 +377,58 @@ final class HeldWork {
         #expect(screen.shown.map(\.names) == [["Personal", "Work"], ["Client A", "Personal", "Work"]])
         try await close(1, 2, "number")
         #expect(system.sent == ["101 https://other.example/2"] && log.last?.hasSuffix(" rule=none") == true)
+    }
+
+    @Test func copyPutsTheWholeLinkOnTheClipboardAndOpensItNowhere() async throws {
+        defer { scene.remove() }
+        system.running = [work, personal]
+        await accept("https://example.com/private/page?token=secret")
+        try copy(0)
+        #expect(clipboard.texts == ["https://example.com/private/page?token=secret"] && log.isEmpty)
+        try await close(0, nil, "copy")
+        #expect(clipboard.texts.count == 1 && system.sent.isEmpty && system.starts.isEmpty)
+        #expect(log.count == 1 && log.first?.hasSuffix(" link=https://example.com copy=\"-\" found=- way=none "
+            + "outcome=copied picked=copy rule=none") == true)
+        #expect(log.allSatisfy { !$0.contains("private") && !$0.contains("secret") })
+    }
+
+    @Test func linksThatShareTheSwitcherAreCopiedOnOneLineEach() async throws {
+        defer { scene.remove() }
+        system.running = [work, personal]
+        await accept("https://other.example/1", "https://other.example/2")
+        try copy(0)
+        try await close(0, nil, "copy")
+        #expect(clipboard.texts == ["https://other.example/1\nhttps://other.example/2"])
+        #expect(system.sent.isEmpty && system.starts.isEmpty && screen.shown.count == 1)
+        #expect(log.count == 2 && log.allSatisfy { $0.hasSuffix(" outcome=copied picked=copy rule=none") })
+    }
+
+    @Test func aLinkThatJoinsWhileTheTickShowsIsOnTheClipboardAfterTheClose() async throws {
+        defer { scene.remove() }
+        system.running = [work, personal]
+        await accept("https://other.example/1")
+        try copy(0)
+        await accept("https://other.example/2")
+        #expect(clipboard.texts == ["https://other.example/1"] && screen.shown.count == 1)
+        try await close(0, nil, "copy")
+        #expect(clipboard.texts == ["https://other.example/1", "https://other.example/1\nhttps://other.example/2"])
+        #expect(system.sent.isEmpty && log.count == 2 && log.allSatisfy { $0.contains(" outcome=copied ") })
+    }
+
+    @Test func copyTakesOnlyTheLinksOfTheSwitcherOnScreenAndTheOthersGoOn() async throws {
+        defer { scene.remove() }
+        try writeRules("github.com/acme-org\tWork", "example.com\tPersonal\tWork")
+        system.running = [work, personal]
+        await accept("https://other.example/1")
+        await accept("https://github.com/acme-org/2", "https://example.com/3")
+        try copy(0)
+        try await close(0, nil, "copy")
+        #expect(clipboard.texts == ["https://other.example/1"])
+        #expect(system.sent == ["101 https://github.com/acme-org/2"] && screen.shown.count == 2)
+        try copy(1)
+        try await close(1, nil, "copy")
+        #expect(clipboard.texts == ["https://other.example/1", "https://example.com/3"])
+        #expect(system.sent.count == 1 && log.filter { $0.contains(" outcome=copied picked=copy ") }.count == 2)
     }
 
     @Test func waitingLinksOpenInTheirOwnDefaultWhenTheSwitcherIsTurnedOffMeanwhile() async throws {

@@ -13,6 +13,10 @@ struct SwitcherQueue {
     private var direct: [DirectLink] = []
     private(set) var isChoosing = false
 
+    var linksBeingChosen: [Link] {
+        isChoosing ? batches[0].links : []
+    }
+
     mutating func join(_ link: Link, to target: LinkTarget) -> Bool {
         guard let index = batches.firstIndex(where: { $0.target == target }) else { return false }
         batches[index].links.append(link)

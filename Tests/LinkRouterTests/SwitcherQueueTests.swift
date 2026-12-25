@@ -40,6 +40,18 @@ import Testing
         #expect(last.map(\.text) == ["https://example.com/2"] && afterwards == nil)
     }
 
+    @Test func theLinksOfTheOpenSwitcherIncludeThoseThatJoinedIt() throws {
+        var queue = SwitcherQueue()
+        queue.add(try link("1"), to: .usual)
+        queue.add(try link("2"), to: .only([work, personal]))
+        #expect(queue.linksBeingChosen.isEmpty)
+        _ = queue.startChoosing()
+        _ = queue.join(try link("3"), to: .usual)
+        #expect(queue.linksBeingChosen.map(\.text) == ["https://example.com/1", "https://example.com/3"])
+        _ = queue.finishChoosing()
+        #expect(queue.linksBeingChosen.isEmpty)
+    }
+
     @Test func linksThatNeedNoSwitcherLeaveOnceWithTheSwitcherThatCloses() throws {
         var queue = SwitcherQueue()
         queue.add(try link("1"), to: .usual)

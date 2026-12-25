@@ -71,6 +71,8 @@ The check for a new version of this app reads Sparkle's feed at `https://github.
 
 The "Buy me a coffee" link in the switcher opens the author's donation page in your browser. Only a click on it does that.
 
+The switcher writes to the clipboard only when you copy a link in it. See [Copy a link](link-router.md#copy-a-link). It never reads the clipboard.
+
 The logs stay on your Mac. The router log holds one line per clicked link: the time, the scheme, the host, the profile and how it was handled. It says if a rule was used. It never holds the site or the path of a rule.
 
 The rules stay on your Mac, in the `rules` file. It names the sites you chose. The app writes it so that only your user can read it. An exported CSV file names the same sites and profiles. Only your user can read it at first, but a copy or a file saved by a spreadsheet can have other permissions.

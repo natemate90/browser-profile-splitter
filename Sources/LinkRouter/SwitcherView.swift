@@ -8,8 +8,15 @@ final class SwitcherView: NSView {
     private let edge: CGFloat = 14
     private let gap: CGFloat = 4
     private let tileHeight: CGFloat = 134
+    private let buttonHeight: CGFloat = 28
+    private let keycapSize = NSSize(width: 20, height: 18)
+    private let copyLabelInset: CGFloat = 30
     var onClick: ((Int) -> Void)?
+    var onCopy: (() -> Void)?
     var onCoffee: (() -> Void)?
+    var proof: SwitcherProof? {
+        didSet { needsDisplay = true }
+    }
     var isPaused = false {
         didSet { if isPaused != oldValue { needsDisplay = true } }
     }
@@ -25,8 +32,8 @@ final class SwitcherView: NSView {
         tileWidth = max(64, min(108, room.rounded(.down)))
         iconSide = min(60, tileWidth - 28)
         let width = 2 * edge + count * tileWidth + (count - 1) * gap
-        let height = edge + tileHeight + 10 + 16 + 6 + 14 + 10 + 4 + edge
-        super.init(frame: NSRect(x: 0, y: 0, width: max(width, 300), height: height))
+        let height = edge + tileHeight + 10 + 16 + 8 + buttonHeight + 10 + 4 + edge
+        super.init(frame: NSRect(x: 0, y: 0, width: max(width, 340), height: height))
     }
 
     required init?(coder: NSCoder) {
@@ -58,14 +65,32 @@ final class SwitcherView: NSView {
         ])
     }
 
+    private var copyLabel: NSAttributedString {
+        NSAttributedString(string: "Copy Link", attributes: [
+            .font: NSFont.systemFont(ofSize: 12),
+            .foregroundColor: NSColor.labelColor
+        ])
+    }
+
+    private var copyRect: NSRect {
+        let width = copyLabelInset + copyLabel.size().width.rounded(.up) + 8 + 2 * keycapSize.width + 3 + 8
+        let row = width + 14 + coffeeText.size().width.rounded(.up)
+        return NSRect(x: ((bounds.width - row) / 2).rounded(), y: edge + tileHeight + 10 + 16 + 8,
+                      width: width, height: buttonHeight)
+    }
+
     private var coffeeRect: NSRect {
-        let size = coffeeText.size()
-        return NSRect(x: ((bounds.width - size.width) / 2).rounded(), y: edge + tileHeight + 10 + 16 + 6,
-                      width: size.width.rounded(.up), height: 14)
+        let button = copyRect
+        return NSRect(x: button.maxX + 14, y: button.midY - 7,
+                      width: coffeeText.size().width.rounded(.up), height: 14)
     }
 
     override func mouseUp(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
+        if copyRect.contains(point) {
+            onCopy?()
+            return
+        }
         if coffeeRect.insetBy(dx: -6, dy: -3).contains(point) {
             onCoffee?()
             return
@@ -77,16 +102,37 @@ final class SwitcherView: NSView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
+        drawBody()
+        guard let proof else { return drawChoices() }
+        faded(to: 1 - proof.fade, drawChoices)
+        drawProof(proof)
+    }
+
+    private func drawBody() {
         let body = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: 18, yRadius: 18)
         NSColor.windowBackgroundColor.setFill()
         body.fill()
         NSColor.labelColor.withAlphaComponent(0.18).setStroke()
         body.lineWidth = 1
         body.stroke()
+    }
+
+    private func drawChoices() {
         for (index, item) in items.enumerated() { drawTile(item, in: tileRect(index)) }
         drawHint()
+        drawCopyButton()
         coffeeText.draw(in: coffeeRect)
         drawBar()
+    }
+
+    private func faded(to alpha: Double, _ draw: () -> Void) {
+        guard alpha > 0, let context = NSGraphicsContext.current?.cgContext else { return }
+        context.saveGState()
+        context.setAlpha(alpha)
+        context.beginTransparencyLayer(auxiliaryInfo: nil)
+        draw()
+        context.endTransparencyLayer()
+        context.restoreGState()
     }
 
     private func drawTile(_ item: SwitcherItem, in tile: NSRect) {
@@ -145,13 +191,93 @@ final class SwitcherView: NSView {
         centred.lineBreakMode = .byTruncatingMiddle
         let text = NSAttributedString(
             string: (isPaused ? "Paused  \u{00B7}  " : "") + "Return or Space opens " + defaultName
-                + "  \u{00B7}  Esc cancels",
+                + "  \u{00B7}  C copies  \u{00B7}  Esc cancels",
             attributes: [
                 .font: NSFont.systemFont(ofSize: 11),
                 .foregroundColor: NSColor.secondaryLabelColor,
                 .paragraphStyle: centred
             ])
         text.draw(in: NSRect(x: edge, y: edge + tileHeight + 10, width: bounds.width - 2 * edge, height: 16))
+    }
+
+    private func drawCopyButton() {
+        let button = copyRect
+        let pill = NSBezierPath(roundedRect: button.insetBy(dx: 0.5, dy: 0.5),
+                                xRadius: button.height / 2, yRadius: button.height / 2)
+        NSColor.labelColor.withAlphaComponent(0.10).setFill()
+        pill.fill()
+        NSColor.labelColor.withAlphaComponent(0.35).setStroke()
+        pill.lineWidth = 1
+        pill.stroke()
+        drawCopySign(at: NSPoint(x: button.minX + 12, y: button.midY - 6))
+        draw(copyLabel, centredOn: button.midY, from: button.minX + copyLabelInset)
+        let letter = NSPoint(x: button.maxX - 8 - keycapSize.width, y: button.midY - keycapSize.height / 2)
+        drawKeycap("\u{2318}", at: NSPoint(x: letter.x - 3 - keycapSize.width, y: letter.y))
+        drawKeycap("C", at: letter)
+    }
+
+    private func drawCopySign(at origin: NSPoint) {
+        let sign = NSBezierPath(rect: NSRect(x: origin.x + 4, y: origin.y + 4, width: 6.5, height: 6.5))
+        let back: [(CGFloat, CGFloat)] = [(2, 8), (1.5, 8), (1.5, 1.5), (8, 1.5), (8, 2)]
+        sign.move(to: NSPoint(x: origin.x + back[0].0, y: origin.y + back[0].1))
+        for (x, y) in back.dropFirst() { sign.line(to: NSPoint(x: origin.x + x, y: origin.y + y)) }
+        sign.lineWidth = 1.3
+        sign.lineJoinStyle = .round
+        NSColor.labelColor.setStroke()
+        sign.stroke()
+    }
+
+    private func drawKeycap(_ key: String, at origin: NSPoint) {
+        let cap = NSRect(origin: origin, size: keycapSize)
+        let path = NSBezierPath(roundedRect: cap.insetBy(dx: 0.5, dy: 0.5), xRadius: 4, yRadius: 4)
+        NSColor.white.withAlphaComponent(0.15).setFill()
+        path.fill()
+        NSColor.labelColor.withAlphaComponent(0.35).setStroke()
+        path.lineWidth = 1
+        path.stroke()
+        let text = NSAttributedString(string: key, attributes: [
+            .font: NSFont.systemFont(ofSize: 11, weight: .bold),
+            .foregroundColor: NSColor.labelColor
+        ])
+        draw(text, centredOn: cap.midY, from: (cap.midX - text.size().width / 2).rounded())
+    }
+
+    private func draw(_ text: NSAttributedString, centredOn middle: CGFloat, from left: CGFloat) {
+        text.draw(at: NSPoint(x: left, y: (middle - text.size().height / 2).rounded()))
+    }
+
+    private func drawProof(_ proof: SwitcherProof) {
+        let said = NSAttributedString(string: "Link copied", attributes: [
+            .font: NSFont.systemFont(ofSize: 15, weight: .semibold),
+            .foregroundColor: NSColor.labelColor.withAlphaComponent(proof.textShown)
+        ])
+        let size = said.size()
+        let top = ((bounds.height - 56 - 12 - size.height) / 2).rounded()
+        let circle = NSRect(x: (bounds.midX - 28).rounded(), y: top, width: 56, height: 56)
+        let ring = NSBezierPath(ovalIn: circle.insetBy(dx: 3, dy: 3))
+        NSColor.systemGreen.withAlphaComponent(0.35 * proof.fade).setStroke()
+        ring.lineWidth = 3
+        ring.stroke()
+        drawTick(in: circle, drawn: proof.tickDrawn)
+        said.draw(at: NSPoint(x: (bounds.midX - size.width / 2).rounded(), y: circle.maxY + 12))
+    }
+
+    private func drawTick(in circle: NSRect, drawn: Double) {
+        guard drawn > 0 else { return }
+        let start = NSPoint(x: circle.minX + 17, y: circle.minY + 29)
+        let corner = NSPoint(x: circle.minX + 25, y: circle.minY + 37)
+        let end = NSPoint(x: circle.minX + 40, y: circle.minY + 20)
+        let length = hypot(corner.x - start.x, corner.y - start.y) + hypot(end.x - corner.x, end.y - corner.y)
+        let tick = NSBezierPath()
+        tick.move(to: start)
+        tick.line(to: corner)
+        tick.line(to: end)
+        tick.lineWidth = 4.5
+        tick.lineCapStyle = .round
+        tick.lineJoinStyle = .round
+        tick.setLineDash([length * drawn, length], count: 2, phase: 0)
+        NSColor.systemGreen.setStroke()
+        tick.stroke()
     }
 
     private func drawBar() {
