@@ -121,7 +121,8 @@ import Testing
 
     private func replaceCopy(with app: URL, verifier: TeamFileVerifier = TeamFileVerifier()) -> CopyUpdater.Outcome {
         let updater = CopyUpdater(locations: home.locations, bundleCheck: BrowserBundleCheck(verifier: verifier),
-                                  icons: icons, googleUpdater: home.mac.googleUpdater, log: LogFile(home.locations.launcherLog))
+                                  icons: icons, apps: home.mac.apps, googleUpdater: home.mac.googleUpdater,
+                                  log: LogFile(home.locations.launcherLog))
         let sources = Version.ofApp(at: app).map { [CopySource(app: app, version: $0)] } ?? []
         return updater.replaceCopy(of: work, withFirstUsableOf: sources, at: home.now)
     }

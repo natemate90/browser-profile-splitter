@@ -128,7 +128,7 @@ struct Launch {
         case .anotherUpdateRuns:
             log.record("Another update is running. The lost icon of \(quotedName) is not set again at this start.")
             return nil
-        case .set, .noCopy, .noPictureStored, .iconIsPresent:
+        case .set, .noCopy, .noPictureStored, .iconIsPresent, .copyIsInUse:
             return nil
         }
     }

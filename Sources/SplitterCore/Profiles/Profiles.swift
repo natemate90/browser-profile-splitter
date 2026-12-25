@@ -122,9 +122,6 @@ public struct Profiles {
     }
 
     private func setStoredIcon(of name: ProfileName) throws {
-        guard !mac.apps.isInUse(locations.appCopy(of: name)) else {
-            throw Problem("quit \(browser(of: name).title(of: name)) first, so its app copy can be replaced.")
-        }
         switch mac.copyUpdater.setStoredIcon(of: name, onlyIfLost: false, at: mac.now()) {
         case .set, .iconIsPresent:
             return
@@ -132,6 +129,8 @@ public struct Profiles {
             throw Problem("no \(browser(of: name).name) copy for \"\(name.text)\". Add the profile first.")
         case .noPictureStored:
             throw Problem("no icon is stored for \"\(name.text)\". Change its icon first.")
+        case .copyIsInUse:
+            throw Problem("quit \(browser(of: name).title(of: name)) first, so its app copy can be replaced.")
         case .anotherUpdateRuns:
             throw Problem("another update is running. Try again in a moment.")
         case .failed:
