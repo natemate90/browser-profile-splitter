@@ -6,6 +6,7 @@ struct Mac {
     var verifier: SignatureVerifier
     var icons: IconApplier
     var apps: Apps
+    var dock: Dock
     var tools: ToolRunner
     var trash: TrashCan
     var webLinkOpeners: WebLinkOpeners
@@ -19,7 +20,8 @@ struct Mac {
     static var real: Mac {
         let locations = Locations.ofCurrentUser
         return Mac(locations: locations, userID: getuid(), verifier: CodeSignatureVerifier(),
-                   icons: WorkspaceIconApplier(), apps: WorkspaceApps(locations: locations), tools: ProcessToolRunner(),
+                   icons: WorkspaceIconApplier(), apps: WorkspaceApps(locations: locations),
+                   dock: MacDock(tools: ProcessToolRunner()), tools: ProcessToolRunner(),
                    trash: SystemTrash(), webLinkOpeners: WorkspaceWebLinkOpeners(),
                    routerProcesses: SignalledRouterProcesses(), fetcher: { HTTPSFetcher(stop: $0) },
                    sites: { HTTPSSiteFetcher(stop: $0) }, now: Date.init, wait: realWait, freeBytes: freeBytesOnVolume)

@@ -19,6 +19,7 @@ final class ProfileScene {
     let root: URL
     let locations: Locations
     let apps = RecordingApps()
+    let dock = RecordingDock()
     let system = FakeLaunchdAndRouter()
     let icons: RecordingIcons
     let unreachableSites = UnreachableSites()
@@ -55,7 +56,7 @@ final class ProfileScene {
     var output: Output { Output(line: { self.shown.append($0) }, warning: { self.warned.append($0) }) }
 
     var mac: Mac {
-        Mac(locations: locations, userID: userID, verifier: verifier, icons: icons, apps: apps, tools: system,
+        Mac(locations: locations, userID: userID, verifier: verifier, icons: icons, apps: apps, dock: dock, tools: system,
             trash: FolderTrash(folder: trash), webLinkOpeners: system, routerProcesses: system,
             fetcher: { _ in NoFetcher() }, sites: { [sites] _ in sites }, now: { self.now },
             wait: { [system] seconds, _ in system.pauses.append(seconds) }, freeBytes: { _ in 800_000_000_000 })

@@ -22,7 +22,7 @@ struct ProfilesView: View {
                 }
             } else {
                 List(model.items, selection: $model.selection) { item in
-                    ProfileRowView(item: item, icon: model.icons[item.id])
+                    ProfileRowView(item: item, icon: model.icons[item.id], isOnSelection: model.selection == item.id)
                 }
                 .contextMenu(forSelectionType: ProfileItem.ID.self) { chosen in
                     if let item = model.item(named: chosen.first) { actions(for: item) }
@@ -69,6 +69,11 @@ struct ProfilesView: View {
         Button { restoreIcon(of: item) } label: { Label("Restore Icon", systemImage: "arrow.counterclockwise") }
             .disabled(!item.canRestoreIcon || longWork.isRunning)
             .help(longWork.reasonToWait ?? "Set the icon of \(item.title) again")
+        if item.canFixDockIcon {
+            Button { fixDockIcon(of: item) } label: { Label("Fix Dock Icon", systemImage: "dock.rectangle") }
+                .disabled(longWork.isRunning)
+                .help(longWork.reasonToWait ?? "Make the Dock icon open the launcher of \(item.title)")
+        }
         Button { model.startRemoving(item) } label: { Label("Remove…", systemImage: "trash") }
             .help("Remove \(item.title)")
     }
@@ -79,5 +84,9 @@ struct ProfilesView: View {
 
     private func restoreIcon(of item: ProfileItem) {
         Task { await model.restoreIcon(of: item) }
+    }
+
+    private func fixDockIcon(of item: ProfileItem) {
+        Task { await model.fixDockIcon(of: item) }
     }
 }

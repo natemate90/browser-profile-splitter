@@ -45,6 +45,10 @@ struct AppCommands: Commands {
                 if let selected { Task { await profiles.restoreIcon(of: selected) } }
             }
             .disabled(selected?.canRestoreIcon != true || longWork.isRunning)
+            Button("Fix Dock Icon") {
+                if let selected { Task { await profiles.fixDockIcon(of: selected) } }
+            }
+            .disabled(selected?.canFixDockIcon != true || longWork.isRunning)
             Divider()
             Button("Remove…") {
                 if let selected { profiles.startRemoving(selected) }

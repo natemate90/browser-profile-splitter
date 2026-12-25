@@ -99,12 +99,23 @@ A row says "Its icon is missing." when the profile's app copy shows the browser'
 - The launcher sets the icon again at the next start of the profile.
 - "Restore Icon" sets it again at once. Quit the profile first.
 
+A row says "The Dock icon opens the app copy, not the launcher." when the Dock holds an icon of the profile's app copy. That happens when you keep the running profile in the Dock. Such an icon starts the copy with your regular Brave data, and Brave's own updater is on. See [Updates](updates.md).
+
+"Fix Dock Icon" then shows for that profile, in the toolbar and in the row's menu. It does not show when the launcher or the app copy is missing. It has three effects.
+
+- The Dock icon is swapped for one of the launcher, in the same place.
+- When the Dock already has the launcher, the icon of the copy is only removed.
+- The Dock restarts, so it disappears for a moment. Open apps keep running.
+
+The app writes the old and the new address of the icon to `launcher.log` first. It changes no other Dock icon and no other Dock setting.
+
 | Button | Menu and keys | What it does |
 | --- | --- | --- |
 | "Open" | Profile, Command-O | Opens the profile. A double click does the same. |
 | "New Profile…" | File, Command-N | Sets up a new profile and opens it. |
 | "Change Icon…" | Profile, Command-I | Changes the colour, the label and the logo. |
 | "Restore Icon" | Profile | Replaces the profile's app copy with a copy of itself that carries the stored icon. The version stays. |
+| "Fix Dock Icon" | Profile | Makes the profile's Dock icon open the launcher and not the app copy. Greyed out unless the Dock holds an icon of the copy. |
 | "Remove…" | Profile, Command-Delete | Lists what goes and what is kept, then removes the profile. |
 
 The Delete key alone also starts "Remove…" for the selected profile.

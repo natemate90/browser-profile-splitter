@@ -71,6 +71,10 @@ The check for a new version of this app reads Sparkle's feed at `https://github.
 
 The "Buy me a coffee" link in the switcher opens the author's donation page in your browser. Only a click on it does that.
 
+The app and `psplit` read the Dock's list of kept apps whenever they list the profiles. The Profiles list does that every three seconds while it shows. They only look for an icon that opens a profile's app copy.
+
+The app writes the Dock's settings only when you click "Fix Dock Icon". It changes that one icon, writes its old and new address to `launcher.log`, and restarts the Dock. Apple does not document the format of these settings. The change was tried on a test Mac with macOS 26.
+
 The switcher writes to the clipboard only when you copy a link in it. See [Copy a link](link-router.md#copy-a-link). It never reads the clipboard.
 
 The logs stay on your Mac. The router log holds one line per clicked link: the time, the scheme, the host, the profile and how it was handled. It says if a rule was used. It never holds the site or the path of a rule.

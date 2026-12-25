@@ -17,6 +17,7 @@ On one Mac with Apple Silicon and macOS 26.6. Where it says so, on a test Mac wi
 - On a test Mac: rules exported to a CSV file and imported again. A file with a bad row changed nothing.
 - On a test Mac: clicked links that followed a rule, with one profile and with several. One waited for an open switcher, and the next switcher took its key press.
 - On a test Mac with Chrome 158: a Chrome profile added with `psplit` and through the app, opened and removed. The copy kept Google's signature with its own icon, in the Dock too. Google's updater stayed on `/Applications`, and `psplit update` pointed it back after it was moved by hand.
+- On a test Mac: a Dock icon on a profile's app copy raised the warning, and "Fix Dock Icon" swapped it for the launcher in the same place. The other Dock icons stayed the same, and the open profile kept running. With the launcher already in the Dock, only the icon of the copy went.
 
 ## Seen to fail
 
@@ -57,7 +58,7 @@ You need Apple's command line tools. The `Makefile` is the only build entry.
 make test
 ```
 
-The 1002 tests are in `Tests/`. CI runs them for every pull request. Earlier versions of them passed on a Mac with only the command line tools installed.
+The 1015 tests are in `Tests/`. CI runs them for every pull request. Earlier versions of them passed on a Mac with only the command line tools installed.
 
 - They use fake folders and fake tools, with no network.
 - They prove the logic. They do not prove real downloads or real removals.
