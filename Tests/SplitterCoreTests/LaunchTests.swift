@@ -189,6 +189,18 @@ import Testing
         #expect(home.launcherLog.contains("The lost icon of \"Work\" is not set again at this start."))
     }
 
+    @Test func aLostIconThatCannotBeSetAgainIsShownOnceADayAndTheProfileStillStarts() throws {
+        defer { home.remove() }
+        try storePicture()
+        icons.refuses = true
+        #expect(try launchAndShow()
+            == ["The icon of Brave Work could not be set again. Details: \(home.locations.launcherLog.path)"])
+        #expect(apps.starts.count == 1 && home.copyVersion(of: work) == "158.1.100.59" && !icons.hasIcon(copy))
+        #expect(home.launcherLog.contains("Could not set the stored icon on \"Work\" again: the fake icon was refused."))
+        #expect(try launchAndShow(after: 3_600).isEmpty && apps.starts.count == 2)
+        #expect(try launchAndShow(after: 90_000).count == 1)
+    }
+
     @Test func aStartThatReplacedTheCopyDoesNotTryTheIconAgain() throws {
         defer { home.remove() }
         try makeMaster("159.1.101.5")

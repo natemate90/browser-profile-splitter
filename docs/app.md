@@ -84,7 +84,7 @@ The list reads the disk again every three seconds while it is shown. A copy that
 
 | The row says | What it means |
 | --- | --- |
-| "Updating…" | The profile's app copy is being replaced, by an update or by a change of its icon. |
+| "Updating…" | The profile's app copy is being replaced: by an update, by a change of its icon, or to put a lost icon back. |
 | "Running. Restart to update." | The profile runs, and a newer version is ready. Quit it and open it again to take that version. |
 | "Running" | The profile runs. |
 | "Update ready" | A newer version is ready. The profile takes it at its next start. Hold the pointer over the text to see which version. |

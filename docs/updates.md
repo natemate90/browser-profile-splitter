@@ -23,7 +23,9 @@ The launcher puts a lost icon back at the next start of the profile.
 - It writes one line to `launcher.log`.
 - A start by the link router puts no icon back. The router changes no app copy.
 
-The Profiles list in the app says "Its icon is missing." until then. "Restore Icon" there sets the icon at once. See [Profiles](app.md#profiles).
+The Profiles list in the app says "Its icon is missing." until then. "Restore Icon" there sets the icon at once for a profile that is closed. See [Profiles](app.md#profiles).
+
+When the icon cannot be set again, the launcher says so once a day, and the profile starts as it is.
 
 ## Update now
 
