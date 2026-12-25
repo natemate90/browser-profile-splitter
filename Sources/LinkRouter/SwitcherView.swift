@@ -33,7 +33,17 @@ final class SwitcherView: NSView {
         iconSide = min(60, tileWidth - 28)
         let width = 2 * edge + count * tileWidth + (count - 1) * gap
         let height = edge + tileHeight + 10 + 16 + 8 + buttonHeight + 10 + 4 + edge
-        super.init(frame: NSRect(x: 0, y: 0, width: max(width, 340), height: height))
+        let widestHint = SwitcherView.hint(opening: defaultName, isPaused: true)
+            .size(withAttributes: [.font: SwitcherView.hintFont]).width.rounded(.up)
+        let widthForHint = min(widestHint + 2 * edge, maxWidth)
+        super.init(frame: NSRect(x: 0, y: 0, width: max(width, widthForHint), height: height))
+    }
+
+    private static let hintFont = NSFont.systemFont(ofSize: 11)
+
+    private static func hint(opening name: String, isPaused: Bool) -> NSString {
+        let pause = isPaused ? "Paused  \u{00B7}  " : ""
+        return "\(pause)Return or Space opens \(name)  \u{00B7}  C copies  \u{00B7}  Esc cancels" as NSString
     }
 
     required init?(coder: NSCoder) {
@@ -190,10 +200,9 @@ final class SwitcherView: NSView {
         centred.alignment = .center
         centred.lineBreakMode = .byTruncatingMiddle
         let text = NSAttributedString(
-            string: (isPaused ? "Paused  \u{00B7}  " : "") + "Return or Space opens " + defaultName
-                + "  \u{00B7}  C copies  \u{00B7}  Esc cancels",
+            string: SwitcherView.hint(opening: defaultName, isPaused: isPaused) as String,
             attributes: [
-                .font: NSFont.systemFont(ofSize: 11),
+                .font: SwitcherView.hintFont,
                 .foregroundColor: NSColor.secondaryLabelColor,
                 .paragraphStyle: centred
             ])

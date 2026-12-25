@@ -4,6 +4,7 @@ import SplitterCore
 final class Router: @unchecked Sendable {
     static let coffeeAddress = "https://buymeacoffee.com/natemate90"
     static let outcomesThatOpenNothing = ["cancel": "cancelled", "copy": "copied"]
+    static let outcomeOfARefusedCopy = "copy-failed"
 
     private let places: RouterPlaces
     private let system: BraveSystem
@@ -89,17 +90,18 @@ final class Router: @unchecked Sendable {
         }
         let choices = choices(for: target, fallback.choice)
         screen.show(choices, fallback: fallback.choice, seconds: seconds,
-                    copy: { [weak self] in self?.copyWaitingLinks() },
+                    copy: { [weak self] in self?.copyWaitingLinks() ?? false },
                     done: { [weak self] index, picked in
                         self?.closeSwitcher(index.map { choices[$0] }, fallback, picked)
                     })
     }
 
-    @MainActor private func copyWaitingLinks() {
+    @MainActor private func copyWaitingLinks() -> Bool {
         let links = waiting.linksBeingChosen
-        guard links.count > linksOnClipboard else { return }
-        clipboard.write(links.map(\.text).joined(separator: "\n"))
+        guard links.count > linksOnClipboard else { return true }
+        guard clipboard.write(links.map(\.text).joined(separator: "\n")) else { return false }
         linksOnClipboard = links.count
+        return true
     }
 
     private func choices(for target: LinkTarget, _ fallback: SwitcherChoice) -> [SwitcherChoice] {
@@ -114,14 +116,15 @@ final class Router: @unchecked Sendable {
     }
 
     @MainActor private func closeSwitcher(_ chosen: SwitcherChoice?, _ fallback: Fallback, _ picked: String) {
-        if picked == "copy" { copyWaitingLinks() }
+        let wasCopied = picked != "copy" || copyWaitingLinks()
         linksOnClipboard = 0
         let closed = waiting.finishChoosing()
         var links = closed.links
         if picked == "coffee", let coffee = Link(Router.coffeeAddress) { links.append(coffee) }
         if let outcome = Router.outcomesThatOpenNothing[picked] {
             for link in links {
-                delivery.record(link, copy: "-", found: "-", way: "none", outcome: outcome, picked: picked)
+                delivery.record(link, copy: "-", found: "-", way: "none",
+                                outcome: wasCopied ? outcome : Router.outcomeOfARefusedCopy, picked: picked)
             }
             return openNextSwitcher(after: closed.direct) {}
         }

@@ -103,7 +103,7 @@ import Testing
     }
 
     @Test func commandWithAnotherKeyAndCWithOptionOrControlDoNothing() {
-        #expect(pick(9, modifiers: .command) == nil && pick(8, modifiers: .option) == nil)
+        #expect(pick(53, modifiers: .command) == nil && pick(8, modifiers: .option) == nil)
         #expect(pick(8, modifiers: .control) == nil && pick(8, modifiers: [.command, .option]) == nil)
         #expect(pick(8, isRepeat: true) == nil)
     }

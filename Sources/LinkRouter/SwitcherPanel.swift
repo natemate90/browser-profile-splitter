@@ -4,7 +4,7 @@ final class SwitcherPanel: NSPanel {
     private let view: SwitcherView
     private let numbers: [Int]
     private let seconds: Double
-    private let copy: () -> Void
+    private let copy: () -> Bool
     private let done: (Int?, String) -> Void
     private var ticker: Timer?
     private var began: TimeInterval = 0
@@ -16,7 +16,7 @@ final class SwitcherPanel: NSPanel {
     private var proofBegan: TimeInterval?
 
     init(items: [SwitcherItem], defaultName: String, seconds: Double,
-         copy: @escaping () -> Void, done: @escaping (Int?, String) -> Void) {
+         copy: @escaping () -> Bool, done: @escaping (Int?, String) -> Void) {
         let mouse = NSEvent.mouseLocation
         let screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main
         let area = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1280, height: 800)
@@ -77,7 +77,7 @@ final class SwitcherPanel: NSPanel {
     }
 
     private func beginProof() {
-        copy()
+        guard copy() else { return }
         proofBegan = ProcessInfo.processInfo.systemUptime
         showProof(after: 0)
     }

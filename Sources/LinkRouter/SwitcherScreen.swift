@@ -4,7 +4,7 @@ import SplitterCore
 protocol SwitcherScreen {
     @MainActor func noteActivation(_ app: NSRunningApplication)
     @MainActor func show(_ choices: [SwitcherChoice], fallback: SwitcherChoice, seconds: Double,
-                         copy: @escaping () -> Void, done: @escaping (Int?, String) -> Void)
+                         copy: @escaping () -> Bool, done: @escaping (Int?, String) -> Void)
 }
 
 final class MacSwitcherScreen: SwitcherScreen {
@@ -22,7 +22,7 @@ final class MacSwitcherScreen: SwitcherScreen {
     }
 
     @MainActor func show(_ choices: [SwitcherChoice], fallback: SwitcherChoice, seconds: Double,
-                         copy: @escaping () -> Void, done: @escaping (Int?, String) -> Void) {
+                         copy: @escaping () -> Bool, done: @escaping (Int?, String) -> Void) {
         let items = SwitcherChoices.items(showing: choices, fallback: fallback) {
             IconStore.icon(for: $0, in: places)
         }

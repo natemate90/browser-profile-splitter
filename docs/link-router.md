@@ -87,6 +87,7 @@ After a copy, the panel shows a tick and "Link copied". Then it closes, and the 
 - With several links in that switcher, each one is on its own line.
 - No profile is started and no link is opened.
 - The log keeps only the scheme and the host of each link, with `outcome=copied`.
+- If macOS refuses the clipboard write, the panel stays open and shows no tick.
 - With "Reduce motion" on in System Settings, the tick and the text appear at once.
 - The `C` key is found by its place on the keyboard. On a layout that moves the letters, such as Dvorak, it is the key that types C on a US keyboard.
 

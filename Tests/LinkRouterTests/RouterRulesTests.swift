@@ -67,7 +67,7 @@ final class HeldWork {
 
     private func copy(_ position: Int) throws {
         try #require(screen.shown.indices.contains(position))
-        screen.shown[position].copy()
+        #expect(screen.shown[position].copy())
     }
 
     @Test func aRuleWithOneProfileOpensThereWithoutTheSwitcher() async throws {
@@ -390,6 +390,23 @@ final class HeldWork {
         #expect(log.count == 1 && log.first?.hasSuffix(" link=https://example.com copy=\"-\" found=- way=none "
             + "outcome=copied picked=copy rule=none") == true)
         #expect(log.allSatisfy { !$0.contains("private") && !$0.contains("secret") })
+    }
+
+    @Test func aWriteThatTheClipboardRefusesIsToldToThePanelAndNothingIsRecordedAsCopied() async throws {
+        defer { scene.remove() }
+        system.running = [work, personal]
+        await accept("https://other.example/1")
+        clipboard.refuses = true
+        #expect(try #require(screen.shown.first).copy() == false)
+        #expect(clipboard.texts.isEmpty && log.isEmpty)
+        await accept("https://other.example/2")
+        clipboard.refuses = false
+        try copy(0)
+        clipboard.refuses = true
+        await accept("https://other.example/3")
+        try await close(0, nil, "copy")
+        #expect(clipboard.texts == ["https://other.example/1\nhttps://other.example/2"] && system.sent.isEmpty)
+        #expect(log.count == 3 && log.allSatisfy { $0.contains(" outcome=copy-failed picked=copy ") })
     }
 
     @Test func linksThatShareTheSwitcherAreCopiedOnOneLineEach() async throws {
