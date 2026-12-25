@@ -25,12 +25,14 @@ public struct ProfileSummary: Equatable {
     public let iconChanged: Date?
     public let copyState: CopyState
     public let iconIsLost: Bool
+    public let dockOpensTheCopy: Bool
 
     public var isComplete: Bool { missingParts.isEmpty }
 
     init(name: ProfileName, browser: Browser, appVersion: String?, isRunning: Bool, missingParts: [ProfilePart],
          colour: IconColour? = nil, label: IconLabel? = nil, icon: URL? = nil, hasLogo: Bool = false,
-         iconChanged: Date? = nil, copyState: CopyState = .current, iconIsLost: Bool = false) {
+         iconChanged: Date? = nil, copyState: CopyState = .current, iconIsLost: Bool = false,
+         dockOpensTheCopy: Bool = false) {
         self.name = name
         self.browser = browser
         self.appVersion = appVersion
@@ -43,6 +45,7 @@ public struct ProfileSummary: Equatable {
         self.iconChanged = iconChanged
         self.copyState = copyState
         self.iconIsLost = iconIsLost
+        self.dockOpensTheCopy = dockOpensTheCopy
     }
 
     public func hasNewerCopy(than earlier: ProfileSummary) -> Bool {

@@ -77,6 +77,18 @@ final class ProfilesModel: ObservableObject {
         if isRestored { notice = ProfilesModel.notice(afterRestoringTheIconOf: item) }
     }
 
+    func fixDockIcon(of item: ProfileItem) async {
+        guard item.canFixDockIcon else { return }
+        notice = nil
+        let (services, name) = (services, item.name)
+        let isFixed = await activity.run("Fixing the Dock icon of \(item.title)") { messages, _ in
+            try services.profiles(messages).fixDockIcon(name)
+            return true
+        } ?? false
+        await refresh()
+        if isFixed { notice = ProfilesModel.notice(afterFixingTheDockIconOf: item) }
+    }
+
     func startRemoving(_ item: ProfileItem) {
         notice = nil
         removal = RemovalModel(of: .profile(item.name, item.browser), services: services, longWork: longWork)
@@ -106,6 +118,10 @@ final class ProfilesModel: ObservableObject {
 
     static func notice(afterRestoringTheIconOf item: ProfileItem) -> String {
         "The icon of \(item.title) was set again."
+    }
+
+    static func notice(afterFixingTheDockIconOf item: ProfileItem) -> String {
+        "The Dock icon of \(item.title) now opens its launcher."
     }
 
     nonisolated private static func pictures(of summaries: [ProfileSummary], keeping icons: [ProfileItem.ID: NSImage],

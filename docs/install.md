@@ -118,7 +118,7 @@ Use an empty profile and join your sync chain inside it.
 - Start a profile with its launcher in `~/Applications`, for example `Brave Work.app` or `Chrome Work.app`.
 - Always use the launcher. The app copy started on its own opens your regular Brave data.
 - A profile takes a new Brave or Chrome version at its next start. Quit and reopen it to update.
-- To keep a profile in the Dock, add the launcher, not the running app.
+- To keep a profile in the Dock, add the launcher, not the running app. The app warns when the Dock holds the running app, and "Fix Dock Icon" swaps it. See [Profiles](app.md#profiles).
 
 ## Upgrade from the older scripts
 

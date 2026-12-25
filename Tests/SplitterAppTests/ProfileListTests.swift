@@ -165,10 +165,10 @@ import Testing
         defer { app.remove() }
         try app.scene.makeProfileAsTheBashInstallerDid("Work")
         await model.refresh()
-        #expect(model.items.map(\.warning) == ["Its icon is missing."])
+        #expect(model.items.map(\.warnings) == [["Its icon is missing."]])
         try app.scene.icons.giveIcon(to: copyOfWork)
         await model.refresh()
-        #expect(model.items.map(\.warning) == [nil])
+        #expect(model.items.map(\.warnings) == [[]])
     }
 
     @Test func anIconCanBeRestoredWhenAPictureIsStoredAndTheCopyIsThere() async throws {
@@ -190,7 +190,7 @@ import Testing
         await model.restoreIcon(of: try app.item(named: "Work"))
         #expect(app.scene.icons.calls.count == 1 && app.scene.icons.hasIcon(copyOfWork))
         #expect(model.notice == "The icon of Brave Work was set again.")
-        #expect(model.items.map(\.warning) == [nil] && model.activity.problem == nil && !app.longWork.isRunning)
+        #expect(model.items.map(\.warnings) == [[]] && model.activity.problem == nil && !app.longWork.isRunning)
     }
 
     @Test func theLostIconOfARunningProfileIsNotRestoredAndTheRowSaysWhatToDo() async throws {
@@ -199,9 +199,49 @@ import Testing
         app.scene.apps.running = [copyOfWork]
         let item = try app.item(named: "Work")
         #expect(!item.canRestoreIcon)
-        #expect(item.warning == "Its icon is missing. Quit it and open it again to get it back.")
+        #expect(item.warnings == ["Its icon is missing. Quit it and open it again to get it back."])
         await model.restoreIcon(of: item)
         #expect(app.scene.icons.calls.isEmpty && model.notice == nil && model.activity.problem == nil)
+    }
+
+    @Test func aProfileWhoseCopyIsInTheDockWarnsUntilTheDockIconIsFixed() async throws {
+        defer { app.remove() }
+        try app.scene.makeProfileAsTheBashInstallerDid("Work")
+        app.scene.dock.tiles = [DockTile(opening: copyOfWork)]
+        await model.refresh()
+        #expect(model.items.map(\.warnings)
+            == [["Its icon is missing.", "The Dock icon opens the app copy, not the launcher."]])
+        #expect(model.items.map(\.canFixDockIcon) == [true])
+        await model.fixDockIcon(of: try app.item(named: "Work"))
+        #expect(app.scene.dock.tiles == [DockTile(opening: app.locations.launcher(of: app.work))])
+        #expect(model.notice == "The Dock icon of Brave Work now opens its launcher.")
+        #expect(model.items.map(\.warnings) == [["Its icon is missing."]] && model.items.map(\.canFixDockIcon) == [false])
+        #expect(model.activity.problem == nil && !app.longWork.isRunning)
+    }
+
+    @Test func aDockIconIsNotFixedWhenNoTileOpensTheCopyOrTheLauncherIsGone() async throws {
+        defer { app.remove() }
+        try app.scene.makeProfileAsTheBashInstallerDid("Work")
+        let untroubled = try app.item(named: "Work")
+        #expect(!untroubled.canFixDockIcon)
+        await model.fixDockIcon(of: untroubled)
+        app.scene.dock.tiles = [DockTile(opening: copyOfWork)]
+        try FileManager.default.removeItem(at: app.locations.launcher(of: app.work))
+        let withoutLauncher = try app.item(named: "Work")
+        #expect(!withoutLauncher.canFixDockIcon)
+        #expect(withoutLauncher.warnings.contains("The Dock icon opens the app copy, not the launcher."))
+        await model.fixDockIcon(of: withoutLauncher)
+        #expect(app.scene.dock.timesSaved == 0 && model.notice == nil && model.activity.problem == nil)
+    }
+
+    @Test func aDockIconThatCannotBeFixedIsReportedInTheWindowWithoutANotice() async throws {
+        defer { app.remove() }
+        try app.scene.makeProfileAsTheBashInstallerDid("Work")
+        app.scene.dock.tiles = [DockTile(opening: copyOfWork)]
+        app.scene.dock.refuses = true
+        await model.fixDockIcon(of: try app.item(named: "Work"))
+        #expect(model.notice == nil && model.activity.problem == "The fake Dock refused.")
+        #expect(app.scene.dock.tiles == [DockTile(opening: copyOfWork)])
     }
 
     @Test func anIconThatCannotBeRestoredIsReportedInTheWindowWithoutANotice() async throws {

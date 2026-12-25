@@ -4,11 +4,13 @@ struct ProfileLister {
     private struct CopiesSeen {
         let newestToCopyFrom: [Browser: Version]
         let namesInCopiesFolder: [String]
+        let placesTheDockOpens: Set<String>
     }
 
     let locations: Locations
     let apps: Apps
     let icons: IconApplier
+    let dock: Dock
 
     var summaries: [ProfileSummary] {
         let withLauncher = Set(InstalledLaunchers(locations: locations).launchers.compactMap(\.profile?.text))
@@ -23,7 +25,8 @@ struct ProfileLister {
             CopySource.newestFirst(of: browser, in: locations).first.map { (browser, $0.version) }
         }
         return CopiesSeen(newestToCopyFrom: Dictionary(uniqueKeysWithValues: newest),
-                          namesInCopiesFolder: Files.names(in: locations.appCopies))
+                          namesInCopiesFolder: Files.names(in: locations.appCopies),
+                          placesTheDockOpens: Set(dock.appTiles().compactMap(\.place)))
     }
 
     private var appCopyNames: [String] {
@@ -58,7 +61,8 @@ struct ProfileLister {
                               hasLogo: Files.isFileNotLink(locations.logo(of: profile)),
                               iconChanged: icon.flatMap(Files.lastChange),
                               copyState: state,
-                              iconIsLost: icon != nil && hasCopy && state != .beingReplaced && !icons.hasIcon(copy))
+                              iconIsLost: icon != nil && hasCopy && state != .beingReplaced && !icons.hasIcon(copy),
+                              dockOpensTheCopy: seen.placesTheDockOpens.contains(copy.resolvingSymlinksInPath().path))
     }
 
     private func copyState(of profile: ProfileName, _ browser: Browser, on version: Version?,

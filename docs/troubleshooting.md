@@ -30,6 +30,7 @@ Launchers and the link router are in `~/Applications`. Everything else is in `~/
 | `Another update run is in progress. Nothing was done.` | Wait. If it stays for hours, restart the Mac. |
 | `Failed: the downloaded Brave was refused. Failed checks: ...` | Nothing was installed. Read `update.log` and report it. |
 | Message box: "The daily check for a new Brave is off" | Turn the daily check on, in the app or with `psplit autoupdate on`. |
+| "The Dock icon opens the app copy, not the launcher." in the Profiles list | Select the profile and click "Fix Dock Icon". Or drag the icon out of the Dock and add the launcher from `~/Applications`. |
 | Links open in the wrong profile | Read `router/last-click`. The `found` field says how the profile was chosen. The `rule` field says if a [rule](link-router.md#rules) was used. |
 | `outcome=failed-no-brave-found` | No Brave was running and none was named. Choose a profile to start in the Links pane of the app. |
 

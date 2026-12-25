@@ -29,6 +29,7 @@ struct ProfileItem: Identifiable, Equatable {
     var canOpen: Bool { summary.isComplete }
     var canChangeIcon: Bool { !isMissing(.launcher) && !isMissing(.appCopy) }
     var canRestoreIcon: Bool { summary.icon != nil && !isMissing(.appCopy) && !isRunning }
+    var canFixDockIcon: Bool { summary.dockOpensTheCopy && !isMissing(.launcher) }
     var hasOnlyItsData: Bool { summary.missingParts == [.launcher, .appCopy] }
     var fullVersion: String? { summary.isComplete ? summary.appVersion.map { "App version \($0)" } : nil }
 
@@ -52,9 +53,17 @@ struct ProfileItem: Identifiable, Equatable {
         }
     }
 
-    var warning: String? {
+    var warnings: [String] {
+        [lostIconWarning, dockWarning].compactMap { $0 }
+    }
+
+    private var lostIconWarning: String? {
         guard summary.iconIsLost else { return nil }
         return isRunning ? "Its icon is missing. Quit it and open it again to get it back." : "Its icon is missing."
+    }
+
+    private var dockWarning: String? {
+        summary.dockOpensTheCopy ? "The Dock icon opens the app copy, not the launcher." : nil
     }
 
     var statusHelp: String? {

@@ -45,7 +45,7 @@ public struct Profiles {
 
     public func list() throws -> [ProfileSummary] {
         try mac.ordinaryUser.require()
-        return ProfileLister(locations: locations, apps: mac.apps, icons: mac.icons).summaries
+        return ProfileLister(locations: locations, apps: mac.apps, icons: mac.icons, dock: mac.dock).summaries
     }
 
     public func requireNoProfile(named name: ProfileName, usingExistingData: Bool = false) throws {
@@ -84,6 +84,12 @@ public struct Profiles {
     public func restoreIcon(_ name: ProfileName) throws {
         try logged("Restoring the icon of \"\(name.text)\"") {
             try setStoredIcon(of: name)
+        }
+    }
+
+    public func fixDockIcon(_ name: ProfileName) throws {
+        try logged("Fixing the Dock icon of \"\(name.text)\"") {
+            try DockIconFix(locations: locations, dock: mac.dock, log: log).pointAtLauncher(name)
         }
     }
 

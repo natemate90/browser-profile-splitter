@@ -55,7 +55,7 @@ struct TestHome {
     var mac: Mac {
         Mac(locations: locations, userID: getuid(), verifier: TeamFileVerifier(),
             icons: RecordingIcons(watching: root.appendingPathComponent("no-live-copy")), apps: RecordingApps(),
-            tools: RecordingTools(), trash: FolderTrash(folder: root.appendingPathComponent("trash", isDirectory: true)),
+            dock: RecordingDock(), tools: RecordingTools(), trash: FolderTrash(folder: root.appendingPathComponent("trash", isDirectory: true)),
             webLinkOpeners: FakeLaunchdAndRouter(), routerProcesses: FakeLaunchdAndRouter(),
             fetcher: { _ in NoFetcher() }, sites: { _ in UnreachableSites() }, now: { [now] in now },
             wait: { _, _ in }, freeBytes: { _ in 800_000_000_000 })
@@ -267,6 +267,22 @@ struct FixedProcessArguments: ProcessArguments {
 
     func arguments(of process: pid_t) -> [String]? {
         byProcess[process]
+    }
+}
+
+final class RecordingDock: Dock {
+    var tiles: [DockTile] = []
+    var refuses = false
+    private(set) var timesSaved = 0
+
+    func appTiles() -> [DockTile] {
+        tiles
+    }
+
+    func replaceAppTiles(with tiles: [DockTile]) throws {
+        if refuses { throw Problem("the fake Dock refused.") }
+        self.tiles = tiles
+        timesSaved += 1
     }
 }
 
