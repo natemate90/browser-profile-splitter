@@ -17,7 +17,8 @@ A copy can also start without its launcher, for example from a Dock icon of the 
 
 The launcher puts a lost icon back at the next start of the profile.
 
-- It sets the stored picture on the copy in place. The copy is not replaced.
+- It makes a fresh copy of the app copy, checks its signature, sets the stored picture on it and puts it in place of the old one. The version stays the same.
+- macOS was seen to refuse a write into an app copy that was opened before. So the icon is not set on the old copy.
 - It does this only when that start took no update and nothing else runs from the copy.
 - It writes one line to `launcher.log`.
 - A start by the link router puts no icon back. The router changes no app copy.

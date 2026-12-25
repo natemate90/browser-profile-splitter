@@ -236,6 +236,10 @@ import Testing
         try TestPicture.png(width: 64, height: 64).write(to: picture)
         try WorkspaceIconApplier().apply(picture, to: app)
         #expect(WorkspaceIconApplier().hasIcon(app))
+        try WorkspaceIconApplier().remove(from: app)
+        #expect(!WorkspaceIconApplier().hasIcon(app))
+        #expect(home.names(in: app) == ["Contents"])
+        try WorkspaceIconApplier().remove(from: app)
     }
 
     @Test func appliesNoIconWhenNoneIsStored() throws {

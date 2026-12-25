@@ -80,7 +80,7 @@ With a profile on the Mac, the app opens its main window at once. It takes over 
 
 The list shows each profile with its icon, its browser and version, and its state. An incomplete profile says what is missing.
 
-The list reads the disk again every second while it is shown. The right side of a row shows the first of these that applies.
+The list reads the disk again every three seconds while it is shown. A copy that is replaced faster than that goes straight to "Updated". The right side of a row shows the first of these that applies.
 
 | The row says | What it means |
 | --- | --- |
@@ -97,14 +97,14 @@ A green tick and "Updated" stand in front of the state for one minute after the 
 A row says "Its icon is missing." when the profile's app copy shows the browser's own icon. The picture of the profile's icon is still stored. Brave's own updater can cause this when it replaces the copy. See [Updates](updates.md).
 
 - The launcher sets the icon again at the next start of the profile.
-- "Restore Icon" sets it again at once.
+- "Restore Icon" sets it again at once. Quit the profile first.
 
 | Button | Menu and keys | What it does |
 | --- | --- | --- |
 | "Open" | Profile, Command-O | Opens the profile. A double click does the same. |
 | "New Profile…" | File, Command-N | Sets up a new profile and opens it. |
 | "Change Icon…" | Profile, Command-I | Changes the colour, the label and the logo. |
-| "Restore Icon" | Profile | Sets the stored icon on the profile's app copy again. |
+| "Restore Icon" | Profile | Replaces the profile's app copy with a copy of itself that carries the stored icon. The version stays. |
 | "Remove…" | Profile, Command-Delete | Lists what goes and what is kept, then removes the profile. |
 
 The Delete key alone also starts "Remove…" for the selected profile.
@@ -113,7 +113,7 @@ The Delete key alone also starts "Remove…" for the selected profile.
 - A logo comes from a PNG file or from a website. See [Icons and logos](icons.md).
 - When data of an earlier profile with the same name is still there, the app offers "Use the data that is still there". Nothing inside that data is changed.
 - An icon can only change while the profile is closed. For an open profile named Work, the button reads "Quit and Reopen Brave Work". The app never quits a profile without that click.
-- "Restore Icon" also works while the profile is open. The Dock shows the icon after the profile is quit and opened again.
+- "Restore Icon" is greyed out while the profile is open. The row then says to quit it and open it again. That start puts the icon back.
 - "Restore Icon" is greyed out when no picture is stored for the profile, or when its app copy is missing.
 
 ### Chrome profiles
@@ -211,7 +211,7 @@ See [Updates](updates.md) for what is checked, and [Updates of this app](updates
 
 The app runs one change at a time. While one runs, a bar at the bottom names it. Buttons that would start another change are off until it has finished.
 
-"Refresh" in the View menu, Command-R, reads everything from the disk again. The Updates pane also reads the result of the last check again every few seconds while it is shown. The Profiles list reads the profiles again every second while it is shown.
+"Refresh" in the View menu, Command-R, reads everything from the disk again. The Updates pane also reads the result of the last check again every few seconds while it is shown. The Profiles list reads the profiles again every three seconds while it is shown.
 
 "Hide Sidebar" is in the View menu too.
 

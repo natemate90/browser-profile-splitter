@@ -28,7 +28,7 @@ There is no security guarantee. See [Security](disclaimer.md#security) in the di
 - A copy is checked when it is made, not at every start. The router does not check it either.
 - App copies sit in your home folder. Any program running as you can change them between checks.
 - Launchers, the router app and the background job file can be readable by other users of the Mac.
-- A custom icon is set on the app copy after its signature check. A lost icon is set again later without a new check. That changes no program file.
+- A custom icon is set on the app copy after its signature check. A lost icon is set on a fresh copy of the app copy. That fresh copy passes the same signature check before it takes the old one's place.
 - All Chrome copies share one "Chrome Safe Storage" item in the keychain, with the regular Chrome. Their data stays in separate folders.
 - Before it points Google's updater back, the tool only reads the name and the team in the signature of the Chrome in `/Applications`. It does not check every file of it then.
 - From version 0.2.9, the released app and its programs are signed with a Developer ID and notarized by Apple. For a short time after each merge, the release holds an ad hoc disk image until the notarized one replaces it. That release is not marked "latest" until then, so Sparkle never offers the ad hoc image.

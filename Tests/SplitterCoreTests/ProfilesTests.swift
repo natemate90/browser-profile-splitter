@@ -157,26 +157,33 @@ import Testing
         #expect(try profiles.list().map(\.iconIsLost) == [false])
     }
 
-    @Test func restoringAnIconSetsTheStoredPictureOnTheCopyEvenWhenItsIconIsThere() throws {
+    @Test func restoringAnIconSwapsInAFreshCopyThatCarriesTheStoredPictureEvenWhenTheIconIsThere() throws {
         defer { scene.remove() }
         try scene.makeProfileAsTheBashInstallerDid("Work")
         let copy = scene.locations.appCopy(of: work)
+        let fresh = scene.locations.incomingCopy(of: work, madeByProcess: ProcessInfo.processInfo.processIdentifier)
+        let versionBefore = try profiles.list().map(\.appVersion)
         try profiles.restoreIcon(work)
-        #expect(scene.icons.calls.map(\.target) == [copy] && scene.icons.calls.first?.picture == scene.locations.icon(of: work))
+        #expect(scene.icons.calls.map(\.target) == [fresh] && scene.icons.calls.first?.picture == scene.locations.icon(of: work))
+        #expect(scene.icons.hasIcon(copy) && !scene.exists(fresh))
         #expect(try profiles.list().map(\.iconIsLost) == [false])
+        #expect(try profiles.list().map(\.appVersion) == versionBefore && versionBefore != [nil])
         try profiles.restoreIcon(work)
-        #expect(scene.icons.calls.map(\.target) == [copy, copy])
+        #expect(scene.icons.calls.map(\.target) == [fresh, fresh])
+        #expect(scene.icons.calls.map(\.targetTopFolder) == [["Contents"], ["Contents"]])
+        #expect(scene.icons.hasIcon(copy) && !scene.exists(fresh))
         #expect(!scene.exists(scene.locations.profileCopyLock))
-        #expect(scene.log.contains("Set the stored icon on the app copy of \"Work\" again."))
+        #expect(scene.log.contains("Replaced the app copy of \"Work\" with a copy of itself that carries the stored icon."))
         #expect(scene.log.contains("Restoring the icon of \"Work\" finished."))
     }
 
-    @Test func restoringAnIconWorksWhileTheProfileRuns() throws {
+    @Test func restoringAnIconIsRefusedWhileTheProfileRuns() throws {
         defer { scene.remove() }
         try scene.makeProfileAsTheBashInstallerDid("Work")
         scene.apps.running = [scene.locations.appCopy(of: work)]
-        try profiles.restoreIcon(work)
-        #expect(scene.icons.calls.count == 1 && scene.apps.askedToQuit.isEmpty)
+        #expect(refusal { try profiles.restoreIcon(work) } == "quit Brave Work first, so its app copy can be replaced.")
+        #expect(scene.icons.calls.isEmpty && scene.apps.askedToQuit.isEmpty)
+        #expect(!scene.icons.hasIcon(scene.locations.appCopy(of: work)))
     }
 
     @Test func restoringAnIconIsRefusedWhenNoPictureIsStored() throws {
@@ -219,11 +226,14 @@ import Testing
     @Test func anIconThatMacOSRefusesStopsTheRestoreAndIsLogged() throws {
         defer { scene.remove() }
         try scene.makeProfileAsTheBashInstallerDid("Work")
+        let versionBefore = try profiles.list().map(\.appVersion)
         scene.icons.refuses = true
         #expect(refusal { try profiles.restoreIcon(work) }
             == "the icon of \"Work\" could not be set. See \(scene.locations.launcherLog.path).")
-        #expect(scene.log.contains("Could not set the custom icon on \"Work\": the fake icon was refused."))
-        #expect(!scene.log.contains("Set the stored icon") && !scene.exists(scene.locations.profileCopyLock))
+        #expect(scene.log.contains("Could not set the stored icon on \"Work\" again: the fake icon was refused."))
+        #expect(!scene.log.contains("Replaced the app copy") && !scene.exists(scene.locations.profileCopyLock))
+        #expect(try FileManager.default.contentsOfDirectory(atPath: scene.locations.appCopies.path) == ["Brave Work.app"])
+        #expect(try profiles.list().map(\.appVersion) == versionBefore && versionBefore != [nil])
     }
 
     @Test func aSummaryKnowsWhetherItsCopyIsNewerThanAnEarlierOne() {

@@ -2,7 +2,7 @@ import SplitterCore
 import SwiftUI
 
 struct ProfilesView: View {
-    static let timeBetweenLooks = Duration.seconds(1)
+    static let timeBetweenLooks = Duration.seconds(3)
 
     @ObservedObject var model: ProfilesModel
     @ObservedObject var longWork: LongWork
