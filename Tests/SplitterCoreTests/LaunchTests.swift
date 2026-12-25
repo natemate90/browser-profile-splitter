@@ -205,7 +205,7 @@ import Testing
         try storePicture()
         #expect(try launchAndShow().count == 1)
         #expect(home.copyVersion(of: work) == "158.1.100.59")
-        #expect(icons.calls.map(\.target) == [copy])
+        #expect(icons.calls.map(\.target) == [home.incomingCopy(of: work)] && icons.hasIcon(copy))
     }
 
     @Test func bringsARunningProfileForwardAndAsksOnceForARestart() throws {
