@@ -41,9 +41,30 @@ struct CopyUpdater {
         if onlyIfLost && icons.hasIcon(copy) { return .iconIsPresent }
         guard let lock = ProfileCopyLock.take(at: locations.profileCopyLock, now: time) else { return .anotherUpdateRuns }
         defer { lock.release() }
-        guard applyStoredIcon(of: profile, to: copy) else { return .failed }
-        log.record("Set the stored icon on the app copy of \"\(profile.text)\" again.")
-        return .set
+        removeLeftoverIncomingCopies(of: profile)
+        do {
+            try replaceCopyWithItsOwnCopyThatCarriesTheStoredIcon(of: profile, at: time)
+            log.record("Replaced the app copy of \"\(profile.text)\" with a copy of itself that carries the stored icon.")
+            return .set
+        } catch {
+            log.record("Could not set the stored icon on \"\(profile.text)\" again: \(error.localizedDescription)")
+            return .failed
+        }
+    }
+
+    private func replaceCopyWithItsOwnCopyThatCarriesTheStoredIcon(of profile: ProfileName, at time: Date) throws {
+        let browser = locations.browser(of: profile)
+        let fresh = locations.incomingCopy(of: profile, madeByProcess: ProcessInfo.processInfo.processIdentifier)
+        do {
+            try files.copyItem(at: locations.appCopy(of: profile, browser: browser), to: fresh)
+            try icons.remove(from: fresh)
+            try bundleCheck.requireGenuine(browser, at: fresh)
+            try icons.apply(locations.icon(of: profile), to: fresh)
+            try swap(fresh, intoPlaceOf: profile, browser, at: time)
+        } catch {
+            try? files.removeItem(at: fresh)
+            throw error
+        }
     }
 
     private func replaceCopy(of profile: ProfileName, _ browser: Browser, with source: CopySource, at time: Date) -> Bool {

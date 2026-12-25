@@ -105,8 +105,7 @@ final class ProfilesModel: ObservableObject {
     }
 
     static func notice(afterRestoringTheIconOf item: ProfileItem) -> String {
-        let done = "The icon of \(item.title) was set again."
-        return item.isRunning ? "\(done) The Dock shows it after the profile is quit and opened again." : done
+        "The icon of \(item.title) was set again."
     }
 
     nonisolated private static func pictures(of summaries: [ProfileSummary], keeping icons: [ProfileItem.ID: NSImage],

@@ -188,19 +188,20 @@ import Testing
         defer { app.remove() }
         try app.scene.makeProfileAsTheBashInstallerDid("Work")
         await model.restoreIcon(of: try app.item(named: "Work"))
-        #expect(app.scene.icons.calls.map(\.target) == [copyOfWork])
+        #expect(app.scene.icons.calls.count == 1 && app.scene.icons.hasIcon(copyOfWork))
         #expect(model.notice == "The icon of Brave Work was set again.")
         #expect(model.items.map(\.warning) == [nil] && model.activity.problem == nil && !app.longWork.isRunning)
     }
 
-    @Test func restoringTheIconOfARunningProfileSaysWhenTheDockShowsIt() async throws {
+    @Test func theLostIconOfARunningProfileIsNotRestoredAndTheRowSaysWhatToDo() async throws {
         defer { app.remove() }
         try app.scene.makeProfileAsTheBashInstallerDid("Work")
         app.scene.apps.running = [copyOfWork]
-        await model.restoreIcon(of: try app.item(named: "Work"))
-        #expect(app.scene.icons.calls.count == 1)
-        #expect(model.notice
-            == "The icon of Brave Work was set again. The Dock shows it after the profile is quit and opened again.")
+        let item = try app.item(named: "Work")
+        #expect(!item.canRestoreIcon)
+        #expect(item.warning == "Its icon is missing. Quit it and open it again to get it back.")
+        await model.restoreIcon(of: item)
+        #expect(app.scene.icons.calls.isEmpty && model.notice == nil && model.activity.problem == nil)
     }
 
     @Test func anIconThatCannotBeRestoredIsReportedInTheWindowWithoutANotice() async throws {

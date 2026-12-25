@@ -198,6 +198,11 @@ final class RecordingIcons: IconApplier {
         Files.isFile(iconFile(in: app))
     }
 
+    func remove(from app: URL) throws {
+        guard hasIcon(app) else { return }
+        try FileManager.default.removeItem(at: iconFile(in: app))
+    }
+
     func giveIcon(to app: URL) throws {
         try Data().write(to: iconFile(in: app))
     }

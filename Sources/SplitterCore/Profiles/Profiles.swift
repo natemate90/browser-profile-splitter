@@ -122,6 +122,9 @@ public struct Profiles {
     }
 
     private func setStoredIcon(of name: ProfileName) throws {
+        guard !mac.apps.isInUse(locations.appCopy(of: name)) else {
+            throw Problem("quit \(browser(of: name).title(of: name)) first, so its app copy can be replaced.")
+        }
         switch mac.copyUpdater.setStoredIcon(of: name, onlyIfLost: false, at: mac.now()) {
         case .set, .iconIsPresent:
             return

@@ -143,8 +143,10 @@ import Testing
         defer { home.remove() }
         try storePicture()
         #expect(try launchAndShow().isEmpty)
-        #expect(icons.calls.map(\.target) == [copy] && icons.calls.map(\.picture) == [home.locations.icon(of: work)])
-        #expect(home.launcherLog.contains("Set the stored icon on the app copy of \"Work\" again."))
+        #expect(icons.calls.map(\.target) == [home.incomingCopy(of: work)])
+        #expect(icons.calls.map(\.picture) == [home.locations.icon(of: work)])
+        #expect(icons.hasIcon(copy) && home.copyVersion(of: work) == "158.1.100.59")
+        #expect(home.launcherLog.contains("Replaced the app copy of \"Work\" with a copy of itself that carries the stored icon."))
         #expect(!home.exists(home.locations.profileCopyLock))
         #expect(apps.starts.count == 1)
         _ = try launchAndShow()
@@ -157,7 +159,7 @@ import Testing
         try icons.giveIcon(to: copy)
         #expect(try launchAndShow().isEmpty)
         #expect(icons.calls.isEmpty && apps.starts.count == 1)
-        #expect(!home.launcherLog.contains("Set the stored icon"))
+        #expect(!home.launcherLog.contains("Replaced the app copy"))
     }
 
     @Test func setsNoIconWhenNoPictureIsStored() throws {
