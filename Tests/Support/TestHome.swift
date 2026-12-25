@@ -203,6 +203,7 @@ final class RecordingApps: Apps {
 
     var running: [URL] = []
     var inUseByOtherProcesses: [URL] = []
+    var aliveProcesses: [pid_t] = []
     var refusesToStart = false
     var refusesToOpen = false
     var refusesToQuit = false
@@ -235,6 +236,10 @@ final class RecordingApps: Apps {
             inUseByOtherProcesses.removeAll { $0 == app }
         }
         return !isInUse(app)
+    }
+
+    func isAlive(_ process: pid_t) -> Bool {
+        aliveProcesses.contains(process)
     }
 }
 
