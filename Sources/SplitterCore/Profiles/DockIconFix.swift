@@ -9,6 +9,9 @@ struct DockIconFix {
         let browser = locations.browser(of: profile)
         let copy = locations.appCopy(of: profile, browser: browser)
         let launcher = locations.launcher(of: profile, browser: browser)
+        guard Files.isFolderNotLink(copy) else {
+            throw Problem("no \(browser.name) copy for \"\(profile.text)\". Add the profile first.")
+        }
         guard Files.isFolderNotLink(launcher) else {
             throw Problem("the launcher of \"\(profile.text)\" is missing. Add the profile again.")
         }

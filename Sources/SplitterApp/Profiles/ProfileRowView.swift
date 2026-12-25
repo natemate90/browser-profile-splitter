@@ -3,7 +3,7 @@ import SwiftUI
 struct ProfileRowView: View {
     let item: ProfileItem
     let icon: NSImage?
-    @Environment(\.backgroundProminence) private var backgroundProminence
+    let isOnSelection: Bool
 
     var body: some View {
         HStack(spacing: 10) {
@@ -34,8 +34,6 @@ struct ProfileRowView: View {
             Text(status.text).foregroundStyle(colour(of: status)).help(item.statusHelp ?? "")
         }
     }
-
-    private var isOnSelection: Bool { backgroundProminence == .increased }
 
     private func colour(of status: ProfileItem.Status) -> Color {
         switch status {

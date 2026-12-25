@@ -22,7 +22,7 @@ struct ProfilesView: View {
                 }
             } else {
                 List(model.items, selection: $model.selection) { item in
-                    ProfileRowView(item: item, icon: model.icons[item.id])
+                    ProfileRowView(item: item, icon: model.icons[item.id], isOnSelection: model.selection == item.id)
                 }
                 .contextMenu(forSelectionType: ProfileItem.ID.self) { chosen in
                     if let item = model.item(named: chosen.first) { actions(for: item) }

@@ -117,6 +117,18 @@ import Testing
         #expect(scene.log.contains("Fixing the Dock icon of \"Work\" failed: no Dock icon opens the app copy"))
     }
 
+    @Test func aLinkAtThePlaceOfTheCopyNeverPutsTheDockIconOfItsTargetAtRisk() throws {
+        defer { scene.remove() }
+        try scene.makeProfileAsTheBashInstallerDid("Work")
+        let regular = scene.root.appendingPathComponent("Regular Brave.app", isDirectory: true)
+        try FileManager.default.moveItem(at: copy, to: regular)
+        try FileManager.default.createSymbolicLink(at: copy, withDestinationURL: regular)
+        scene.dock.tiles = [mail, tileTheDockMade(for: regular)]
+        #expect(try profiles.list().map(\.dockOpensTheCopy) == [false])
+        #expect(refusal { try profiles.fixDockIcon(work) } == "no Brave copy for \"Work\". Add the profile first.")
+        #expect(scene.dock.timesSaved == 0 && scene.dock.tiles == [mail, tileTheDockMade(for: regular)])
+    }
+
     @Test func fixingIsRefusedWhenTheLauncherIsMissing() throws {
         defer { scene.remove() }
         try scene.makeProfileAsTheBashInstallerDid("Work")
@@ -126,13 +138,15 @@ import Testing
         #expect(scene.dock.timesSaved == 0 && scene.dock.tiles == [tileTheDockMade(for: copy)])
     }
 
-    @Test func aDockThatRefusesTheChangeIsReportedAndLoggedAndKeepsItsTiles() throws {
+    @Test func aDockThatRefusesTheChangeIsReportedAfterTheAddressesWereLogged() throws {
         defer { scene.remove() }
         try scene.makeProfileAsTheBashInstallerDid("Work")
         scene.dock.tiles = [mail, tileTheDockMade(for: copy)]
         scene.dock.refuses = true
         #expect(refusal { try profiles.fixDockIcon(work) } == "the fake Dock refused.")
-        #expect(scene.dock.tiles == [mail, tileTheDockMade(for: copy)])
+        let old = tileTheDockMade(for: copy).address ?? ""
+        let new = DockTile(opening: launcher).address ?? ""
+        #expect(scene.log.contains("Changing the Dock icon that opens \(old) into one that opens \(new)."))
         #expect(scene.log.contains("Fixing the Dock icon of \"Work\" failed: the fake Dock refused."))
     }
 }

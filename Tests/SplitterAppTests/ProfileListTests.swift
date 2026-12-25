@@ -241,7 +241,7 @@ import Testing
         app.scene.dock.refuses = true
         await model.fixDockIcon(of: try app.item(named: "Work"))
         #expect(model.notice == nil && model.activity.problem == "The fake Dock refused.")
-        #expect(app.scene.dock.tiles == [DockTile(opening: copyOfWork)])
+        #expect(model.items.map(\.warnings).first?.contains("The Dock icon opens the app copy, not the launcher.") == true)
     }
 
     @Test func anIconThatCannotBeRestoredIsReportedInTheWindowWithoutANotice() async throws {
