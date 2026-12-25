@@ -65,6 +65,18 @@ final class ProfilesModel: ObservableObject {
         iconEdit = IconEditModel(item: item, services: services, longWork: longWork)
     }
 
+    func restoreIcon(of item: ProfileItem) async {
+        guard item.canRestoreIcon else { return }
+        notice = nil
+        let (services, name) = (services, item.name)
+        let isRestored = await activity.run("Restoring the icon of \(item.title)") { messages, _ in
+            try services.profiles(messages).restoreIcon(name)
+            return true
+        } ?? false
+        await refresh()
+        if isRestored { notice = ProfilesModel.notice(afterRestoringTheIconOf: item) }
+    }
+
     func startRemoving(_ item: ProfileItem) {
         notice = nil
         removal = RemovalModel(of: .profile(item.name, item.browser), services: services, longWork: longWork)
@@ -90,6 +102,10 @@ final class ProfilesModel: ObservableObject {
             sentences.append("In the new Brave window, open Settings, then Sync, and join your sync chain.")
         }
         return sentences.joined(separator: " ")
+    }
+
+    static func notice(afterRestoringTheIconOf item: ProfileItem) -> String {
+        "The icon of \(item.title) was set again."
     }
 
     nonisolated private static func pictures(of summaries: [ProfileSummary], keeping icons: [ProfileItem.ID: NSImage],

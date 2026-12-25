@@ -66,11 +66,18 @@ struct ProfilesView: View {
         Button { model.startChangingIcon(of: item) } label: { Label("Change Icon…", systemImage: "paintpalette") }
             .disabled(!item.canChangeIcon)
             .help("Change the colour, the label or the logo")
+        Button { restoreIcon(of: item) } label: { Label("Restore Icon", systemImage: "arrow.counterclockwise") }
+            .disabled(!item.canRestoreIcon || longWork.isRunning)
+            .help(longWork.reasonToWait ?? "Set the icon of \(item.title) again")
         Button { model.startRemoving(item) } label: { Label("Remove…", systemImage: "trash") }
             .help("Remove \(item.title)")
     }
 
     private func open(_ item: ProfileItem) {
         Task { await model.open(item) }
+    }
+
+    private func restoreIcon(of item: ProfileItem) {
+        Task { await model.restoreIcon(of: item) }
     }
 }

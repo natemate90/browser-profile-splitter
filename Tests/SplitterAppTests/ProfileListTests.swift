@@ -161,6 +161,58 @@ import Testing
         #expect(app.scene.apps.broughtToFront.isEmpty && model.iconEdit == nil)
     }
 
+    @Test func aProfileWhoseCopyLostItsIconSaysSoUntilTheIconIsBack() async throws {
+        defer { app.remove() }
+        try app.scene.makeProfileAsTheBashInstallerDid("Work")
+        await model.refresh()
+        #expect(model.items.map(\.warning) == ["Its icon is missing."])
+        try app.scene.icons.giveIcon(to: copyOfWork)
+        await model.refresh()
+        #expect(model.items.map(\.warning) == [nil])
+    }
+
+    @Test func anIconCanBeRestoredWhenAPictureIsStoredAndTheCopyIsThere() async throws {
+        defer { app.remove() }
+        for name in ["Client A", "Personal", "Work"] { try app.scene.makeProfileAsTheBashInstallerDid(name) }
+        try FileManager.default.removeItem(at: app.locations.appCopy(of: try app.scene.name("Client A")))
+        try FileManager.default.removeItem(at: app.locations.icon(of: try app.scene.name("Personal")))
+        try app.scene.icons.giveIcon(to: copyOfWork)
+        await model.refresh()
+        #expect(model.items.map(\.title) == ["Brave Client A", "Brave Personal", "Brave Work"])
+        #expect(model.items.map(\.canRestoreIcon) == [false, false, true])
+        await model.restoreIcon(of: try #require(model.item(named: "Personal")))
+        #expect(app.scene.icons.calls.isEmpty && model.notice == nil && model.activity.problem == nil)
+    }
+
+    @Test func restoringAnIconSetsItAgainAndSaysSo() async throws {
+        defer { app.remove() }
+        try app.scene.makeProfileAsTheBashInstallerDid("Work")
+        await model.restoreIcon(of: try app.item(named: "Work"))
+        #expect(app.scene.icons.calls.count == 1 && app.scene.icons.hasIcon(copyOfWork))
+        #expect(model.notice == "The icon of Brave Work was set again.")
+        #expect(model.items.map(\.warning) == [nil] && model.activity.problem == nil && !app.longWork.isRunning)
+    }
+
+    @Test func theLostIconOfARunningProfileIsNotRestoredAndTheRowSaysWhatToDo() async throws {
+        defer { app.remove() }
+        try app.scene.makeProfileAsTheBashInstallerDid("Work")
+        app.scene.apps.running = [copyOfWork]
+        let item = try app.item(named: "Work")
+        #expect(!item.canRestoreIcon)
+        #expect(item.warning == "Its icon is missing. Quit it and open it again to get it back.")
+        await model.restoreIcon(of: item)
+        #expect(app.scene.icons.calls.isEmpty && model.notice == nil && model.activity.problem == nil)
+    }
+
+    @Test func anIconThatCannotBeRestoredIsReportedInTheWindowWithoutANotice() async throws {
+        defer { app.remove() }
+        try app.scene.makeProfileAsTheBashInstallerDid("Work")
+        app.scene.icons.refuses = true
+        await model.restoreIcon(of: try app.item(named: "Work"))
+        #expect(model.notice == nil)
+        #expect(model.activity.problem == "The icon of \"Work\" could not be set. See \(app.locations.launcherLog.path).")
+    }
+
     @Test func dataKeptAfterARemovalIsListedAsDataOnly() async throws {
         defer { app.remove() }
         try app.scene.write("bookmarks\n", to: app.scene.bookmarks(of: app.work))

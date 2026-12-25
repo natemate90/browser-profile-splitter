@@ -179,6 +179,7 @@ final class RecordingIcons: IconApplier {
     private let liveCopy: URL
     var refuses = false
     var destroysTheFreshCopy = false
+    var whenApplied: () -> Void = {}
     private(set) var calls: [Call] = []
 
     init(watching liveCopy: URL) {
@@ -191,7 +192,25 @@ final class RecordingIcons: IconApplier {
                           targetTopFolder: topFolder))
         if destroysTheFreshCopy { try FileManager.default.removeItem(at: app) }
         if refuses { throw Problem("the fake icon was refused.") }
-        try Data().write(to: app.appendingPathComponent("Icon\r"))
+        try giveIcon(to: app)
+        whenApplied()
+    }
+
+    func hasIcon(_ app: URL) -> Bool {
+        Files.isFile(iconFile(in: app))
+    }
+
+    func remove(from app: URL) throws {
+        guard hasIcon(app) else { return }
+        try FileManager.default.removeItem(at: iconFile(in: app))
+    }
+
+    func giveIcon(to app: URL) throws {
+        try Data().write(to: iconFile(in: app))
+    }
+
+    private func iconFile(in app: URL) -> URL {
+        app.appendingPathComponent("Icon\r")
     }
 }
 

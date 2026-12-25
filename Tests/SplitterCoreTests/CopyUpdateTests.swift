@@ -121,7 +121,8 @@ import Testing
 
     private func replaceCopy(with app: URL, verifier: TeamFileVerifier = TeamFileVerifier()) -> CopyUpdater.Outcome {
         let updater = CopyUpdater(locations: home.locations, bundleCheck: BrowserBundleCheck(verifier: verifier),
-                                  icons: icons, googleUpdater: home.mac.googleUpdater, log: LogFile(home.locations.launcherLog))
+                                  icons: icons, apps: home.mac.apps, googleUpdater: home.mac.googleUpdater,
+                                  log: LogFile(home.locations.launcherLog))
         let sources = Version.ofApp(at: app).map { [CopySource(app: app, version: $0)] } ?? []
         return updater.replaceCopy(of: work, withFirstUsableOf: sources, at: home.now)
     }
@@ -218,6 +219,28 @@ import Testing
         #expect(call.liveCopyVersion == "158.1.100.59")
         #expect(home.copyVersion(of: work) == "159.1.101.5")
         #expect(home.names(in: home.locations.appCopy(of: work)) == ["Contents", "Icon\r"])
+    }
+
+    @Test func anAppHasItsIconWhenItsFolderHoldsTheIconFileOfMacOS() throws {
+        defer { home.remove() }
+        let copy = home.locations.appCopy(of: work)
+        #expect(!WorkspaceIconApplier().hasIcon(copy))
+        try home.write("", to: copy.appendingPathComponent("Icon\r"))
+        #expect(WorkspaceIconApplier().hasIcon(copy))
+    }
+
+    @Test func anAppThatMacOSGaveAnIconHasItsIcon() throws {
+        defer { home.remove() }
+        let app = home.root.appendingPathComponent("Brave Work.app", isDirectory: true)
+        let picture = home.root.appendingPathComponent("picture.png")
+        try home.makeApp(at: app, version: "159.1.101.5")
+        try TestPicture.png(width: 64, height: 64).write(to: picture)
+        try WorkspaceIconApplier().apply(picture, to: app)
+        #expect(WorkspaceIconApplier().hasIcon(app))
+        try WorkspaceIconApplier().remove(from: app)
+        #expect(!WorkspaceIconApplier().hasIcon(app))
+        #expect(home.names(in: app) == ["Contents"])
+        try WorkspaceIconApplier().remove(from: app)
     }
 
     @Test func appliesNoIconWhenNoneIsStored() throws {

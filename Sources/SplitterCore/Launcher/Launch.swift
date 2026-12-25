@@ -60,7 +60,7 @@ struct Launch {
             return []
         case .startProfile:
             if copyIsInUse { log.record("Another process runs from the app copy of \(quotedName). Starting it as it is.") }
-            return try startProfile(updatingFrom: copyIsInUse ? [] : sources, replacing: current)
+            return try startProfile(updatingFrom: sources, replacing: current, copyIsInUse: copyIsInUse)
         }
     }
 
@@ -97,14 +97,16 @@ struct Launch {
         }
     }
 
-    private func startProfile(updatingFrom sources: [CopySource], replacing current: Version?) throws -> [Notice] {
-        let newer = sources.filter { Version.isNewer($0.version, than: current) }
+    private func startProfile(updatingFrom sources: [CopySource], replacing current: Version?,
+                              copyIsInUse: Bool) throws -> [Notice] {
+        let newer = copyIsInUse ? [] : sources.filter { Version.isNewer($0.version, than: current) }
         let update = newer.isEmpty ? nil : copyUpdater.replaceCopy(of: profile, withFirstUsableOf: newer, at: now)
         logWhatStarts(after: update)
+        let iconNotSet = update != .replaced && !copyIsInUse ? restoreLostIcon() : nil
         let updaterLeftAlone = update == .replaced ? nil : pointGoogleUpdaterAtInstalledChrome()
         try start()
         let failure = update == .failed ? copyUpdateFailed(to: newer.first?.version, stayingOn: current) : nil
-        return [failure, updaterLeftAlone].compactMap { $0 } + watchUpdates()
+        return [failure, iconNotSet, updaterLeftAlone].compactMap { $0 } + watchUpdates()
     }
 
     private func logWhatStarts(after update: CopyUpdater.Outcome?) {
@@ -115,6 +117,19 @@ struct Launch {
             log.record("Another update is running. Starting \(quotedName) as it is.")
         case .replaced, nil:
             break
+        }
+    }
+
+    private func restoreLostIcon() -> Notice? {
+        switch copyUpdater.setStoredIcon(of: profile, onlyIfLost: true, at: now) {
+        case .failed:
+            let text = "The icon of \(title) could not be set again. Details: \(locations.launcherLog.path)"
+            return oncePerDay(DailyNotice(text: text, stampName: "icon-\(profile.text)", identity: text))
+        case .anotherUpdateRuns:
+            log.record("Another update is running. The lost icon of \(quotedName) is not set again at this start.")
+            return nil
+        case .set, .noCopy, .noPictureStored, .iconIsPresent, .copyIsInUse:
+            return nil
         }
     }
 

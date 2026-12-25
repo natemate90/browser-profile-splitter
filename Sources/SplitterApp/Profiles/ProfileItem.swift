@@ -28,6 +28,7 @@ struct ProfileItem: Identifiable, Equatable {
     var isRunning: Bool { summary.isRunning }
     var canOpen: Bool { summary.isComplete }
     var canChangeIcon: Bool { !isMissing(.launcher) && !isMissing(.appCopy) }
+    var canRestoreIcon: Bool { summary.icon != nil && !isMissing(.appCopy) && !isRunning }
     var hasOnlyItsData: Bool { summary.missingParts == [.launcher, .appCopy] }
     var fullVersion: String? { summary.isComplete ? summary.appVersion.map { "App version \($0)" } : nil }
 
@@ -49,6 +50,11 @@ struct ProfileItem: Identifiable, Equatable {
         case (.updateReady, false): return .updateReady
         case (.current, false): return nil
         }
+    }
+
+    var warning: String? {
+        guard summary.iconIsLost else { return nil }
+        return isRunning ? "Its icon is missing. Quit it and open it again to get it back." : "Its icon is missing."
     }
 
     var statusHelp: String? {

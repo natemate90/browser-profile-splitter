@@ -13,6 +13,21 @@ The Profiles list in the app shows which profiles wait for a new version. A clos
 
 A profile's copy of Brave starts with `--disable-brave-update`. This turns off Brave's own updater in the copy. That updater would replace the copy without the tool's checks, and the replaced copy loses the profile's icon.
 
+A copy can also start without its launcher, for example from a Dock icon of the running app or for a Brave web app. Such a start has no switch, so Brave's own updater can replace the copy.
+
+The launcher puts a lost icon back at the next start of the profile.
+
+- It makes a fresh copy of the app copy, checks its signature, sets the stored picture on it and puts it in place of the old one. The version stays the same.
+- macOS was seen to refuse a write into an app copy that was opened before. So the icon is not set on the old copy.
+- It does this only when that start took no update and nothing else runs from the copy.
+- It looks again right before it swaps the copies. A profile that was started in between keeps its copy, and its icon comes back at a later start.
+- It writes one line to `launcher.log`.
+- A start by the link router puts no icon back. The router changes no app copy.
+
+The Profiles list in the app says "Its icon is missing." until then. "Restore Icon" there sets the icon at once for a profile that is closed. See [Profiles](app.md#profiles).
+
+When the icon cannot be set again, the launcher says so once a day, and the profile starts as it is.
+
 ## Update now
 
 In [the app](app.md#updates), open Updates. "Check Now" only asks for the latest version. "Update Now" downloads and checks it.

@@ -84,7 +84,7 @@ The list reads the disk again every three seconds while it is shown. A copy that
 
 | The row says | What it means |
 | --- | --- |
-| "Updating…" | The profile's app copy is being replaced, by an update or by a change of its icon. |
+| "Updating…" | The profile's app copy is being replaced: by an update, by a change of its icon, or to put a lost icon back. |
 | "Running. Restart to update." | The profile runs, and a newer version is ready. Quit it and open it again to take that version. |
 | "Running" | The profile runs. |
 | "Update ready" | A newer version is ready. The profile takes it at its next start. Hold the pointer over the text to see which version. |
@@ -94,11 +94,17 @@ An incomplete profile shows none of the update states, because it cannot be star
 
 A green tick and "Updated" stand in front of the state for one minute after the version of a profile rose. A profile that took an update at its start then reads "Updated" and "Running". The app does not store this. It is gone when the app quits.
 
+A row says "Its icon is missing." when the profile's app copy shows the browser's own icon. The picture of the profile's icon is still stored. Brave's own updater can cause this when it replaces the copy. See [Updates](updates.md).
+
+- The launcher sets the icon again at the next start of the profile.
+- "Restore Icon" sets it again at once. Quit the profile first.
+
 | Button | Menu and keys | What it does |
 | --- | --- | --- |
 | "Open" | Profile, Command-O | Opens the profile. A double click does the same. |
 | "New Profile…" | File, Command-N | Sets up a new profile and opens it. |
 | "Change Icon…" | Profile, Command-I | Changes the colour, the label and the logo. |
+| "Restore Icon" | Profile | Replaces the profile's app copy with a copy of itself that carries the stored icon. The version stays. |
 | "Remove…" | Profile, Command-Delete | Lists what goes and what is kept, then removes the profile. |
 
 The Delete key alone also starts "Remove…" for the selected profile.
@@ -107,6 +113,8 @@ The Delete key alone also starts "Remove…" for the selected profile.
 - A logo comes from a PNG file or from a website. See [Icons and logos](icons.md).
 - When data of an earlier profile with the same name is still there, the app offers "Use the data that is still there". Nothing inside that data is changed.
 - An icon can only change while the profile is closed. For an open profile named Work, the button reads "Quit and Reopen Brave Work". The app never quits a profile without that click.
+- "Restore Icon" is greyed out while the profile is open. The row then says to quit it and open it again. That start puts the icon back.
+- "Restore Icon" is greyed out when no picture is stored for the profile, or when its app copy is missing.
 
 ### Chrome profiles
 

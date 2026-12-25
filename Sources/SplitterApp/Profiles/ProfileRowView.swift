@@ -11,6 +11,10 @@ struct ProfileRowView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.title)
                 Text(item.detail).font(.callout).foregroundStyle(.secondary).help(item.fullVersion ?? "")
+                if let warning = item.warning {
+                    Label(warning, systemImage: "exclamationmark.triangle").font(.callout)
+                        .foregroundStyle(isOnSelection ? Color.primary : .orange)
+                }
             }
             Spacer()
             state.font(.callout)
