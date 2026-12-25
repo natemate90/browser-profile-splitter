@@ -30,8 +30,8 @@ struct Mac {
     var bundleCheck: BrowserBundleCheck { BrowserBundleCheck(verifier: verifier) }
     var googleUpdater: GoogleUpdater { GoogleUpdater(locations: locations, verifier: verifier, tools: tools) }
     var copyUpdater: CopyUpdater {
-        CopyUpdater(locations: locations, bundleCheck: bundleCheck, icons: icons, googleUpdater: googleUpdater,
-                    log: LogFile(locations.launcherLog))
+        CopyUpdater(locations: locations, bundleCheck: bundleCheck, icons: icons, apps: apps,
+                    googleUpdater: googleUpdater, log: LogFile(locations.launcherLog))
     }
     var defaultBrowser: DefaultBrowser { DefaultBrowser(locations: locations, openers: webLinkOpeners) }
     var operationLog: OperationLog { OperationLog(log: LogFile(locations.launcherLog), now: now) }

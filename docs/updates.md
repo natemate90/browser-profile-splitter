@@ -20,6 +20,7 @@ The launcher puts a lost icon back at the next start of the profile.
 - It makes a fresh copy of the app copy, checks its signature, sets the stored picture on it and puts it in place of the old one. The version stays the same.
 - macOS was seen to refuse a write into an app copy that was opened before. So the icon is not set on the old copy.
 - It does this only when that start took no update and nothing else runs from the copy.
+- It looks again right before it swaps the copies. A profile that was started in between keeps its copy, and its icon comes back at a later start.
 - It writes one line to `launcher.log`.
 - A start by the link router puts no icon back. The router changes no app copy.
 

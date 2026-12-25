@@ -179,6 +179,7 @@ final class RecordingIcons: IconApplier {
     private let liveCopy: URL
     var refuses = false
     var destroysTheFreshCopy = false
+    var whenApplied: () -> Void = {}
     private(set) var calls: [Call] = []
 
     init(watching liveCopy: URL) {
@@ -192,6 +193,7 @@ final class RecordingIcons: IconApplier {
         if destroysTheFreshCopy { try FileManager.default.removeItem(at: app) }
         if refuses { throw Problem("the fake icon was refused.") }
         try giveIcon(to: app)
+        whenApplied()
     }
 
     func hasIcon(_ app: URL) -> Bool {
