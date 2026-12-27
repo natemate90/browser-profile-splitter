@@ -94,6 +94,12 @@ An incomplete profile shows none of the update states, because it cannot be star
 
 A green tick and "Updated" stand in front of the state for one minute after the version of a profile rose. A profile that took an update at its start then reads "Updated" and "Running". The app does not store this. It is gone when the app quits.
 
+A row says "Brave was started from its app copy without the launcher. It uses other data. Quit it." while such a Brave runs. A Dock icon of the app copy can start one, and so can a Brave web app. That Brave does not use the profile's data, and its own updater is on. See [Updates](updates.md).
+
+- Quit that Brave. Then open the profile from the app or from its launcher.
+- The profile's own windows are not affected. The row can read "Running" at the same time.
+- For a Chrome profile the text names Chrome.
+
 A row says "Its icon is missing." when the profile's app copy shows the browser's own icon. The picture of the profile's icon is still stored. Brave's own updater can cause this when it replaces the copy. See [Updates](updates.md).
 
 - The launcher sets the icon again at the next start of the profile.

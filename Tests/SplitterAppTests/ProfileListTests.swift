@@ -204,6 +204,19 @@ import Testing
         #expect(app.scene.icons.calls.isEmpty && model.notice == nil && model.activity.problem == nil)
     }
 
+    @Test func aCopyStartedWithoutItsLauncherWarnsUntilItQuitsAndItsIconIsNotRestoredMeanwhile() throws {
+        defer { app.remove() }
+        try app.scene.makeProfileAsTheBashInstallerDid("Work")
+        app.scene.apps.inUseByOtherProcesses = [copyOfWork]
+        let item = try app.item(named: "Work")
+        #expect(item.warnings == ["Brave was started from its app copy without the launcher. It uses other data. Quit it.",
+                                  "Its icon is missing."])
+        #expect(!item.isRunning && item.status == nil && !item.canRestoreIcon)
+        app.scene.apps.inUseByOtherProcesses = []
+        let afterItQuit = try app.item(named: "Work")
+        #expect(afterItQuit.warnings == ["Its icon is missing."] && afterItQuit.canRestoreIcon)
+    }
+
     @Test func aProfileWhoseCopyIsInTheDockWarnsUntilTheDockIconIsFixed() async throws {
         defer { app.remove() }
         try app.scene.makeProfileAsTheBashInstallerDid("Work")

@@ -28,7 +28,9 @@ struct ProfileItem: Identifiable, Equatable {
     var isRunning: Bool { summary.isRunning }
     var canOpen: Bool { summary.isComplete }
     var canChangeIcon: Bool { !isMissing(.launcher) && !isMissing(.appCopy) }
-    var canRestoreIcon: Bool { summary.icon != nil && !isMissing(.appCopy) && !isRunning }
+    var canRestoreIcon: Bool {
+        summary.icon != nil && !isMissing(.appCopy) && !isRunning && !summary.runsWithoutItsLauncher
+    }
     var canFixDockIcon: Bool { summary.dockOpensTheCopy && !isMissing(.launcher) }
     var hasOnlyItsData: Bool { summary.missingParts == [.launcher, .appCopy] }
     var fullVersion: String? { summary.isComplete ? summary.appVersion.map { "App version \($0)" } : nil }
@@ -54,7 +56,12 @@ struct ProfileItem: Identifiable, Equatable {
     }
 
     var warnings: [String] {
-        [lostIconWarning, dockWarning].compactMap { $0 }
+        [launcherWarning, lostIconWarning, dockWarning].compactMap { $0 }
+    }
+
+    private var launcherWarning: String? {
+        guard summary.runsWithoutItsLauncher else { return nil }
+        return "\(browser.name) was started from its app copy without the launcher. It uses other data. Quit it."
     }
 
     private var lostIconWarning: String? {
