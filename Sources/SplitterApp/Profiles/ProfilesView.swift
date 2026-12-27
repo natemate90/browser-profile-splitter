@@ -66,14 +66,9 @@ struct ProfilesView: View {
         Button { model.startChangingIcon(of: item) } label: { Label("Change Icon…", systemImage: "paintpalette") }
             .disabled(!item.canChangeIcon)
             .help("Change the colour, the label or the logo")
-        Button { restoreIcon(of: item) } label: { Label("Restore Icon", systemImage: "arrow.counterclockwise") }
-            .disabled(!item.canRestoreIcon || longWork.isRunning)
-            .help(longWork.reasonToWait ?? "Set the icon of \(item.title) again")
-        if item.canFixDockIcon {
-            Button { fixDockIcon(of: item) } label: { Label("Fix Dock Icon", systemImage: "dock.rectangle") }
-                .disabled(longWork.isRunning)
-                .help(longWork.reasonToWait ?? "Make the Dock icon open the launcher of \(item.title)")
-        }
+        Button { repair(item) } label: { Label("Repair", systemImage: "wrench.and.screwdriver") }
+            .disabled(!item.canRepair || longWork.isRunning)
+            .help(longWork.reasonToWait ?? item.repairHelp)
         Button { model.startRemoving(item) } label: { Label("Remove…", systemImage: "trash") }
             .help("Remove \(item.title)")
     }
@@ -82,11 +77,7 @@ struct ProfilesView: View {
         Task { await model.open(item) }
     }
 
-    private func restoreIcon(of item: ProfileItem) {
-        Task { await model.restoreIcon(of: item) }
-    }
-
-    private func fixDockIcon(of item: ProfileItem) {
-        Task { await model.fixDockIcon(of: item) }
+    private func repair(_ item: ProfileItem) {
+        Task { await model.repair(item) }
     }
 }

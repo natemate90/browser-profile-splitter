@@ -180,14 +180,15 @@ import Testing
         await model.refresh()
         #expect(model.items.map(\.title) == ["Brave Client A", "Brave Personal", "Brave Work"])
         #expect(model.items.map(\.canRestoreIcon) == [false, false, true])
-        await model.restoreIcon(of: try #require(model.item(named: "Personal")))
+        #expect(model.items.map(\.canRepair) == [false, false, true])
+        await model.repair(try #require(model.item(named: "Personal")))
         #expect(app.scene.icons.calls.isEmpty && model.notice == nil && model.activity.problem == nil)
     }
 
-    @Test func restoringAnIconSetsItAgainAndSaysSo() async throws {
+    @Test func repairingAClosedProfileSetsItsIconAgainAndSaysSo() async throws {
         defer { app.remove() }
         try app.scene.makeProfileAsTheBashInstallerDid("Work")
-        await model.restoreIcon(of: try app.item(named: "Work"))
+        await model.repair(try app.item(named: "Work"))
         #expect(app.scene.icons.calls.count == 1 && app.scene.icons.hasIcon(copyOfWork))
         #expect(model.notice == "The icon of Brave Work was set again.")
         #expect(model.items.map(\.warnings) == [[]] && model.activity.problem == nil && !app.longWork.isRunning)
@@ -198,49 +199,106 @@ import Testing
         try app.scene.makeProfileAsTheBashInstallerDid("Work")
         app.scene.apps.running = [copyOfWork]
         let item = try app.item(named: "Work")
-        #expect(!item.canRestoreIcon)
+        #expect(!item.canRestoreIcon && !item.canRepair)
         #expect(item.warnings == ["Its icon is missing. Quit it and open it again to get it back."])
-        await model.restoreIcon(of: item)
+        await model.repair(item)
         #expect(app.scene.icons.calls.isEmpty && model.notice == nil && model.activity.problem == nil)
     }
 
-    @Test func aProfileWhoseCopyIsInTheDockWarnsUntilTheDockIconIsFixed() async throws {
+    @Test func aCopyStartedWithoutItsLauncherWarnsUntilItQuitsAndItsIconIsNotRestoredMeanwhile() throws {
+        defer { app.remove() }
+        try app.scene.makeProfileAsTheBashInstallerDid("Work")
+        app.scene.apps.inUseByOtherProcesses = [copyOfWork]
+        let item = try app.item(named: "Work")
+        #expect(item.warnings == ["Brave was started from its app copy without the launcher. It uses other data. Quit it.",
+                                  "Its icon is missing."])
+        #expect(!item.isRunning && item.status == nil && !item.canRestoreIcon)
+        app.scene.apps.inUseByOtherProcesses = []
+        let afterItQuit = try app.item(named: "Work")
+        #expect(afterItQuit.warnings == ["Its icon is missing."] && afterItQuit.canRestoreIcon)
+    }
+
+    @Test func repairingAClosedProfileWhoseCopyIsInTheDockFixesTheDockIconAndTheIcon() async throws {
         defer { app.remove() }
         try app.scene.makeProfileAsTheBashInstallerDid("Work")
         app.scene.dock.tiles = [DockTile(opening: copyOfWork)]
         await model.refresh()
         #expect(model.items.map(\.warnings)
             == [["Its icon is missing.", "The Dock icon opens the app copy, not the launcher."]])
-        #expect(model.items.map(\.canFixDockIcon) == [true])
-        await model.fixDockIcon(of: try app.item(named: "Work"))
+        #expect(model.items.map(\.canFixDockIcon) == [true] && model.items.map(\.canRepair) == [true])
+        await model.repair(try app.item(named: "Work"))
         #expect(app.scene.dock.tiles == [DockTile(opening: app.locations.launcher(of: app.work))])
-        #expect(model.notice == "The Dock icon of Brave Work now opens its launcher.")
-        #expect(model.items.map(\.warnings) == [["Its icon is missing."]] && model.items.map(\.canFixDockIcon) == [false])
+        #expect(app.scene.icons.hasIcon(copyOfWork))
+        #expect(model.notice == "The Dock icon of Brave Work now opens its launcher. The icon of Brave Work was set again.")
+        #expect(model.items.map(\.warnings) == [[]] && model.items.map(\.canFixDockIcon) == [false])
         #expect(model.activity.problem == nil && !app.longWork.isRunning)
     }
 
-    @Test func aDockIconIsNotFixedWhenNoTileOpensTheCopyOrTheLauncherIsGone() async throws {
+    @Test func repairingAClosedProfileWhoseIconIsThereFixesOnlyItsDockIconAndCanStillSetTheIconAgain() async throws {
         defer { app.remove() }
         try app.scene.makeProfileAsTheBashInstallerDid("Work")
+        try app.scene.icons.giveIcon(to: copyOfWork)
+        app.scene.dock.tiles = [DockTile(opening: copyOfWork)]
+        let item = try app.item(named: "Work")
+        #expect(item.canRestoreIcon && !item.repairSetsTheIcon)
+        #expect(item.repairHelp == "Make the Dock icon open the launcher of Brave Work")
+        await model.repair(item)
+        #expect(app.scene.dock.tiles == [DockTile(opening: app.locations.launcher(of: app.work))])
+        #expect(app.scene.icons.calls.isEmpty)
+        #expect(model.notice == "The Dock icon of Brave Work now opens its launcher.")
+        let afterwards = try app.item(named: "Work")
+        #expect(afterwards.canRepair && afterwards.repairSetsTheIcon)
+        #expect(afterwards.repairHelp == "Set the icon of Brave Work again")
+    }
+
+    @Test func theWarningAboutACopyWithoutItsLauncherNamesTheBrowserOfTheProfile() {
+        defer { app.remove() }
+        let chrome = ProfileItem(summary: ProfileSummary(name: app.work, browser: .chrome, appVersion: "158.0.1.2",
+                                                         isRunning: false, missingParts: [],
+                                                         runsWithoutItsLauncher: true))
+        #expect(chrome.warnings == ["Chrome was started from its app copy without the launcher. It uses other data. Quit it."])
+    }
+
+    @Test func repairingARunningProfileFixesOnlyItsDockIcon() async throws {
+        defer { app.remove() }
+        try app.scene.makeProfileAsTheBashInstallerDid("Work")
+        app.scene.apps.running = [copyOfWork]
+        app.scene.dock.tiles = [DockTile(opening: copyOfWork)]
+        let item = try app.item(named: "Work")
+        #expect(item.canRepair && !item.canRestoreIcon)
+        await model.repair(item)
+        #expect(app.scene.dock.tiles == [DockTile(opening: app.locations.launcher(of: app.work))])
+        #expect(app.scene.icons.calls.isEmpty)
+        #expect(model.notice == "The Dock icon of Brave Work now opens its launcher.")
+        #expect(model.items.map(\.warnings) == [["Its icon is missing. Quit it and open it again to get it back."]])
+        #expect(model.items.map(\.canRepair) == [false] && model.activity.problem == nil)
+    }
+
+    @Test func nothingIsRepairedWhenNoTileOpensTheCopyOrTheLauncherIsGoneWhileTheProfileRuns() async throws {
+        defer { app.remove() }
+        try app.scene.makeProfileAsTheBashInstallerDid("Work")
+        app.scene.apps.running = [copyOfWork]
         let untroubled = try app.item(named: "Work")
-        #expect(!untroubled.canFixDockIcon)
-        await model.fixDockIcon(of: untroubled)
+        #expect(!untroubled.canFixDockIcon && !untroubled.canRepair)
+        await model.repair(untroubled)
         app.scene.dock.tiles = [DockTile(opening: copyOfWork)]
         try FileManager.default.removeItem(at: app.locations.launcher(of: app.work))
         let withoutLauncher = try app.item(named: "Work")
-        #expect(!withoutLauncher.canFixDockIcon)
+        #expect(!withoutLauncher.canFixDockIcon && !withoutLauncher.canRepair)
         #expect(withoutLauncher.warnings.contains("The Dock icon opens the app copy, not the launcher."))
-        await model.fixDockIcon(of: withoutLauncher)
-        #expect(app.scene.dock.timesSaved == 0 && model.notice == nil && model.activity.problem == nil)
+        await model.repair(withoutLauncher)
+        #expect(app.scene.dock.timesSaved == 0 && app.scene.icons.calls.isEmpty)
+        #expect(model.notice == nil && model.activity.problem == nil)
     }
 
-    @Test func aDockIconThatCannotBeFixedIsReportedInTheWindowWithoutANotice() async throws {
+    @Test func aDockIconThatCannotBeFixedIsReportedInTheWindowAndTheIconIsLeftAlone() async throws {
         defer { app.remove() }
         try app.scene.makeProfileAsTheBashInstallerDid("Work")
         app.scene.dock.tiles = [DockTile(opening: copyOfWork)]
         app.scene.dock.refuses = true
-        await model.fixDockIcon(of: try app.item(named: "Work"))
+        await model.repair(try app.item(named: "Work"))
         #expect(model.notice == nil && model.activity.problem == "The fake Dock refused.")
+        #expect(app.scene.icons.calls.isEmpty)
         #expect(model.items.map(\.warnings).first?.contains("The Dock icon opens the app copy, not the launcher.") == true)
     }
 
@@ -248,9 +306,34 @@ import Testing
         defer { app.remove() }
         try app.scene.makeProfileAsTheBashInstallerDid("Work")
         app.scene.icons.refuses = true
-        await model.restoreIcon(of: try app.item(named: "Work"))
+        await model.repair(try app.item(named: "Work"))
         #expect(model.notice == nil)
         #expect(model.activity.problem == "The icon of \"Work\" could not be set. See \(app.locations.launcherLog.path).")
+    }
+
+    @Test func aRepairThatFixesTheDockIconButNotTheIconReportsTheIconAndShowsTheDockAsFixed() async throws {
+        defer { app.remove() }
+        try app.scene.makeProfileAsTheBashInstallerDid("Work")
+        app.scene.dock.tiles = [DockTile(opening: copyOfWork)]
+        app.scene.icons.refuses = true
+        await model.repair(try app.item(named: "Work"))
+        #expect(app.scene.dock.tiles == [DockTile(opening: app.locations.launcher(of: app.work))])
+        #expect(model.notice == nil)
+        #expect(model.activity.problem == "The icon of \"Work\" could not be set. See \(app.locations.launcherLog.path).")
+        #expect(model.items.map(\.warnings) == [["Its icon is missing."]])
+    }
+
+    @Test func theHelpOfRepairSaysWhatItWillDo() throws {
+        defer { app.remove() }
+        try app.scene.makeProfileAsTheBashInstallerDid("Work")
+        #expect(try app.item(named: "Work").repairHelp == "Set the icon of Brave Work again")
+        app.scene.dock.tiles = [DockTile(opening: copyOfWork)]
+        #expect(try app.item(named: "Work").repairHelp
+            == "Make the Dock icon open the launcher of Brave Work, and set its icon again")
+        app.scene.apps.running = [copyOfWork]
+        #expect(try app.item(named: "Work").repairHelp == "Make the Dock icon open the launcher of Brave Work")
+        app.scene.dock.tiles = []
+        #expect(try app.item(named: "Work").repairHelp == "Nothing of Brave Work can be repaired now")
     }
 
     @Test func dataKeptAfterARemovalIsListedAsDataOnly() async throws {

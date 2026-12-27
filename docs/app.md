@@ -94,14 +94,20 @@ An incomplete profile shows none of the update states, because it cannot be star
 
 A green tick and "Updated" stand in front of the state for one minute after the version of a profile rose. A profile that took an update at its start then reads "Updated" and "Running". The app does not store this. It is gone when the app quits.
 
+A row says "Brave was started from its app copy without the launcher. It uses other data. Quit it." while such a Brave runs. A Dock icon of the app copy can start one, and so can a Brave web app. That Brave does not use the profile's data, and its own updater is on. See [Updates](updates.md).
+
+- Quit that Brave. Then open the profile from the app or from its launcher.
+- The profile's own windows are not affected. The row can read "Running" at the same time.
+- For a Chrome profile the text names Chrome.
+
 A row says "Its icon is missing." when the profile's app copy shows the browser's own icon. The picture of the profile's icon is still stored. Brave's own updater can cause this when it replaces the copy. See [Updates](updates.md).
 
 - The launcher sets the icon again at the next start of the profile.
-- "Restore Icon" sets it again at once. Quit the profile first.
+- "Repair" sets it again at once. Quit the profile first.
 
 A row says "The Dock icon opens the app copy, not the launcher." when the Dock holds an icon of the profile's app copy. That happens when you keep the running profile in the Dock. Such an icon starts the copy with your regular Brave data, and Brave's own updater is on. See [Updates](updates.md).
 
-"Fix Dock Icon" then shows for that profile, in the toolbar and in the row's menu. It does not show when the launcher or the app copy is missing. It has three effects.
+"Repair" then fixes that icon, also while the profile is open. It does not when the launcher or the app copy is missing. It has three effects.
 
 - The Dock icon is swapped for one of the launcher, in the same place.
 - When the Dock already has the launcher, the icon of the copy is only removed.
@@ -114,8 +120,7 @@ The app writes the old and the new address of the icon to `launcher.log` first. 
 | "Open" | Profile, Command-O | Opens the profile. A double click does the same. |
 | "New Profile…" | File, Command-N | Sets up a new profile and opens it. |
 | "Change Icon…" | Profile, Command-I | Changes the colour, the label and the logo. |
-| "Restore Icon" | Profile | Replaces the profile's app copy with a copy of itself that carries the stored icon. The version stays. |
-| "Fix Dock Icon" | Profile | Makes the profile's Dock icon open the launcher and not the app copy. Greyed out unless the Dock holds an icon of the copy. |
+| "Repair" | Profile | Makes a Dock icon of the profile's app copy open the launcher. For a closed profile whose icon is missing, it also replaces the app copy with a copy of itself that carries the stored icon. It does the same when nothing is wrong. The version stays. |
 | "Remove…" | Profile, Command-Delete | Lists what goes and what is kept, then removes the profile. |
 
 The Delete key alone also starts "Remove…" for the selected profile.
@@ -124,8 +129,10 @@ The Delete key alone also starts "Remove…" for the selected profile.
 - A logo comes from a PNG file or from a website. See [Icons and logos](icons.md).
 - When data of an earlier profile with the same name is still there, the app offers "Use the data that is still there". Nothing inside that data is changed.
 - An icon can only change while the profile is closed. For an open profile named Work, the button reads "Quit and Reopen Brave Work". The app never quits a profile without that click.
-- "Restore Icon" is greyed out while the profile is open. The row then says to quit it and open it again. That start puts the icon back.
-- "Restore Icon" is greyed out when no picture is stored for the profile, or when its app copy is missing.
+- "Repair" does only what the row warns about. Without a warning it sets the icon of a closed profile again. Hold the pointer over it to read what it will do.
+- "Repair" sets no icon while the profile is open. The row then says to quit it and open it again. That start puts the icon back.
+- "Repair" sets no icon when no picture is stored for the profile, or while a browser runs from its app copy without the launcher.
+- "Repair" is greyed out when it can do nothing for the profile.
 
 ### Chrome profiles
 

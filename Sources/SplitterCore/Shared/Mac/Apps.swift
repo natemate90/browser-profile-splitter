@@ -3,6 +3,7 @@ import AppKit
 protocol Apps {
     func isRunning(_ app: URL) -> Bool
     func hasOtherProcesses(startedFrom app: URL) -> Bool
+    func isSeenToRunWithOtherData(_ app: URL) -> Bool
     func bringToFront(_ app: URL) throws
     func startNewInstance(of app: URL, arguments: [String]) throws
     func quitEveryProcess(startedFrom app: URL, waitingWith pause: (TimeInterval) -> Void) -> Bool
@@ -46,6 +47,12 @@ struct WorkspaceApps: Apps {
 
     func hasOtherProcesses(startedFrom app: URL) -> Bool {
         processesStarted(from: app).count > instances(of: app).count
+    }
+
+    func isSeenToRunWithOtherData(_ app: URL) -> Bool {
+        guard let folder = locations.data(ofAppCopy: app)?.path else { return false }
+        return processesStarted(from: app).map(\.processIdentifier)
+            .contains { processArguments.isSeenToRun($0, withOtherDataThan: folder) }
     }
 
     func quitEveryProcess(startedFrom app: URL, waitingWith pause: (TimeInterval) -> Void) -> Bool {

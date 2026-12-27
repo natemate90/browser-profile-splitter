@@ -15,6 +15,12 @@ extension ProcessArguments {
               let given = DataFolderSwitch.value(in: arguments) else { return false }
         return DataFolderSwitch.samePlace(given, folder)
     }
+
+    public func isSeenToRun(_ process: pid_t, withOtherDataThan folder: String) -> Bool {
+        guard let arguments = arguments(of: process) else { return false }
+        guard let given = DataFolderSwitch.value(in: arguments) else { return true }
+        return !DataFolderSwitch.samePlace(given, folder)
+    }
 }
 
 enum DataFolderSwitch {

@@ -41,14 +41,10 @@ struct AppCommands: Commands {
             }
             .keyboardShortcut("i")
             .disabled(selected?.canChangeIcon != true)
-            Button("Restore Icon") {
-                if let selected { Task { await profiles.restoreIcon(of: selected) } }
+            Button("Repair") {
+                if let selected { Task { await profiles.repair(selected) } }
             }
-            .disabled(selected?.canRestoreIcon != true || longWork.isRunning)
-            Button("Fix Dock Icon") {
-                if let selected { Task { await profiles.fixDockIcon(of: selected) } }
-            }
-            .disabled(selected?.canFixDockIcon != true || longWork.isRunning)
+            .disabled(selected?.canRepair != true || longWork.isRunning)
             Divider()
             Button("Remove…") {
                 if let selected { profiles.startRemoving(selected) }

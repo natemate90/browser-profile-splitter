@@ -157,6 +157,22 @@ import Testing
         #expect(try profiles.list().map(\.iconIsLost) == [false])
     }
 
+    @Test func aCopyStartedWithoutItsLauncherIsFlaggedWhileThatProcessRuns() throws {
+        defer { scene.remove() }
+        try scene.makeProfileAsTheBashInstallerDid("Work")
+        let copy = scene.locations.appCopy(of: work)
+        #expect(try profiles.list().map(\.runsWithoutItsLauncher) == [false])
+        scene.apps.running = [copy]
+        #expect(try profiles.list().map(\.runsWithoutItsLauncher) == [false])
+        scene.apps.inUseByOtherProcesses = [copy]
+        #expect(try profiles.list().map(\.runsWithoutItsLauncher) == [true])
+        scene.apps.running = []
+        #expect(try profiles.list().map(\.runsWithoutItsLauncher) == [true])
+        #expect(try profiles.list().map(\.isRunning) == [false])
+        try FileManager.default.removeItem(at: copy)
+        #expect(try profiles.list().map(\.runsWithoutItsLauncher) == [false])
+    }
+
     @Test func restoringAnIconSwapsInAFreshCopyThatCarriesTheStoredPictureEvenWhenTheIconIsThere() throws {
         defer { scene.remove() }
         try scene.makeProfileAsTheBashInstallerDid("Work")
