@@ -63,7 +63,7 @@ struct ProfileLister {
                               copyState: state,
                               iconIsLost: icon != nil && hasCopy && state != .beingReplaced && !icons.hasIcon(copy),
                               dockOpensTheCopy: hasCopy && seen.placesTheDockOpens.contains(copy.resolvingSymlinksInPath().path),
-                              runsWithoutItsLauncher: hasCopy && apps.hasOtherProcesses(startedFrom: copy))
+                              runsWithoutItsLauncher: hasCopy && apps.isSeenToRunWithOtherData(copy))
     }
 
     private func copyState(of profile: ProfileName, _ browser: Browser, on version: Version?,

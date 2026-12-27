@@ -238,6 +238,10 @@ final class RecordingApps: Apps {
         inUseByOtherProcesses.contains(app)
     }
 
+    func isSeenToRunWithOtherData(_ app: URL) -> Bool {
+        inUseByOtherProcesses.contains(app)
+    }
+
     func bringToFront(_ app: URL) throws {
         if refusesToOpen { throw CocoaError(.fileNoSuchFile) }
         broughtToFront.append(app)

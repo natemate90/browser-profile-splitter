@@ -234,6 +234,31 @@ import Testing
         #expect(model.activity.problem == nil && !app.longWork.isRunning)
     }
 
+    @Test func repairingAClosedProfileWhoseIconIsThereFixesOnlyItsDockIconAndCanStillSetTheIconAgain() async throws {
+        defer { app.remove() }
+        try app.scene.makeProfileAsTheBashInstallerDid("Work")
+        try app.scene.icons.giveIcon(to: copyOfWork)
+        app.scene.dock.tiles = [DockTile(opening: copyOfWork)]
+        let item = try app.item(named: "Work")
+        #expect(item.canRestoreIcon && !item.repairSetsTheIcon)
+        #expect(item.repairHelp == "Make the Dock icon open the launcher of Brave Work")
+        await model.repair(item)
+        #expect(app.scene.dock.tiles == [DockTile(opening: app.locations.launcher(of: app.work))])
+        #expect(app.scene.icons.calls.isEmpty)
+        #expect(model.notice == "The Dock icon of Brave Work now opens its launcher.")
+        let afterwards = try app.item(named: "Work")
+        #expect(afterwards.canRepair && afterwards.repairSetsTheIcon)
+        #expect(afterwards.repairHelp == "Set the icon of Brave Work again")
+    }
+
+    @Test func theWarningAboutACopyWithoutItsLauncherNamesTheBrowserOfTheProfile() {
+        defer { app.remove() }
+        let chrome = ProfileItem(summary: ProfileSummary(name: app.work, browser: .chrome, appVersion: "158.0.1.2",
+                                                         isRunning: false, missingParts: [],
+                                                         runsWithoutItsLauncher: true))
+        #expect(chrome.warnings == ["Chrome was started from its app copy without the launcher. It uses other data. Quit it."])
+    }
+
     @Test func repairingARunningProfileFixesOnlyItsDockIcon() async throws {
         defer { app.remove() }
         try app.scene.makeProfileAsTheBashInstallerDid("Work")

@@ -69,11 +69,11 @@ final class ProfilesModel: ObservableObject {
         guard item.canRepair else { return }
         notice = nil
         let (services, name) = (services, item.name)
-        let (fixesTheDockIcon, restoresTheIcon) = (item.canFixDockIcon, item.canRestoreIcon)
+        let (fixesTheDockIcon, setsTheIcon) = (item.canFixDockIcon, item.repairSetsTheIcon)
         let isRepaired = await activity.run("Repairing \(item.title)") { messages, _ in
             let profiles = services.profiles(messages)
             if fixesTheDockIcon { try profiles.fixDockIcon(name) }
-            if restoresTheIcon { try profiles.restoreIcon(name) }
+            if setsTheIcon { try profiles.restoreIcon(name) }
             return true
         } ?? false
         await refresh()
@@ -110,7 +110,7 @@ final class ProfilesModel: ObservableObject {
     static func notice(afterRepairing item: ProfileItem) -> String {
         let repairs = [
             item.canFixDockIcon ? "The Dock icon of \(item.title) now opens its launcher." : nil,
-            item.canRestoreIcon ? "The icon of \(item.title) was set again." : nil,
+            item.repairSetsTheIcon ? "The icon of \(item.title) was set again." : nil,
         ]
         return repairs.compactMap { $0 }.joined(separator: " ")
     }

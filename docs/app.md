@@ -120,7 +120,7 @@ The app writes the old and the new address of the icon to `launcher.log` first. 
 | "Open" | Profile, Command-O | Opens the profile. A double click does the same. |
 | "New Profile…" | File, Command-N | Sets up a new profile and opens it. |
 | "Change Icon…" | Profile, Command-I | Changes the colour, the label and the logo. |
-| "Repair" | Profile | Makes a Dock icon of the profile's app copy open the launcher. For a closed profile, it also replaces the app copy with a copy of itself that carries the stored icon. The version stays. |
+| "Repair" | Profile | Makes a Dock icon of the profile's app copy open the launcher. For a closed profile whose icon is missing, it also replaces the app copy with a copy of itself that carries the stored icon. It does the same when nothing is wrong. The version stays. |
 | "Remove…" | Profile, Command-Delete | Lists what goes and what is kept, then removes the profile. |
 
 The Delete key alone also starts "Remove…" for the selected profile.
@@ -129,7 +129,7 @@ The Delete key alone also starts "Remove…" for the selected profile.
 - A logo comes from a PNG file or from a website. See [Icons and logos](icons.md).
 - When data of an earlier profile with the same name is still there, the app offers "Use the data that is still there". Nothing inside that data is changed.
 - An icon can only change while the profile is closed. For an open profile named Work, the button reads "Quit and Reopen Brave Work". The app never quits a profile without that click.
-- "Repair" does only what applies. Hold the pointer over it to read what it will do.
+- "Repair" does only what the row warns about. Without a warning it sets the icon of a closed profile again. Hold the pointer over it to read what it will do.
 - "Repair" sets no icon while the profile is open. The row then says to quit it and open it again. That start puts the icon back.
 - "Repair" sets no icon when no picture is stored for the profile, or while a browser runs from its app copy without the launcher.
 - "Repair" is greyed out when it can do nothing for the profile.

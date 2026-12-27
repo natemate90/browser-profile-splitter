@@ -60,6 +60,18 @@ import Testing
         #expect(!FixedProcessArguments().runs(7, withDataFolder: ProcessArgumentsTests.work))
     }
 
+    @Test func aProcessIsSeenToRunWithOtherDataOnlyWhenItsArgumentsCanBeReadAndNameNoneOrAnother() {
+        let arguments = FixedProcessArguments(byProcess: [
+            11: ["Brave Browser", "--user-data-dir=/profiles/data/Work", "--disable-brave-update"],
+            12: ["Brave Browser", "--user-data-dir=/regular/Brave-Browser", "--no-startup-window"],
+            13: ["Brave Browser", "--no-startup-window"],
+        ])
+        #expect(!arguments.isSeenToRun(11, withOtherDataThan: ProcessArgumentsTests.work))
+        #expect(arguments.isSeenToRun(12, withOtherDataThan: ProcessArgumentsTests.work))
+        #expect(arguments.isSeenToRun(13, withOtherDataThan: ProcessArgumentsTests.work))
+        #expect(!arguments.isSeenToRun(14, withOtherDataThan: ProcessArgumentsTests.work))
+    }
+
     @Test func keepsOnlyTheInstancesThatRunTheDataFolder() {
         let arguments = FixedProcessArguments(byProcess: [
             11: ["Brave Browser", "--user-data-dir=/profiles/data/Work", "--disable-brave-update"],

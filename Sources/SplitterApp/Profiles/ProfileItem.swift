@@ -33,6 +33,7 @@ struct ProfileItem: Identifiable, Equatable {
     }
     var canFixDockIcon: Bool { summary.dockOpensTheCopy && !isMissing(.launcher) }
     var canRepair: Bool { canFixDockIcon || canRestoreIcon }
+    var repairSetsTheIcon: Bool { canRestoreIcon && (summary.iconIsLost || !canFixDockIcon) }
     var hasOnlyItsData: Bool { summary.missingParts == [.launcher, .appCopy] }
     var fullVersion: String? { summary.isComplete ? summary.appVersion.map { "App version \($0)" } : nil }
 
@@ -75,7 +76,7 @@ struct ProfileItem: Identifiable, Equatable {
     }
 
     var repairHelp: String {
-        switch (canFixDockIcon, canRestoreIcon) {
+        switch (canFixDockIcon, repairSetsTheIcon) {
         case (true, true): return "Make the Dock icon open the launcher of \(title), and set its icon again"
         case (true, false): return "Make the Dock icon open the launcher of \(title)"
         case (false, true): return "Set the icon of \(title) again"
