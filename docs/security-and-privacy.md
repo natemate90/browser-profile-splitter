@@ -73,7 +73,7 @@ The "Buy me a coffee" link in the switcher opens the author's donation page in y
 
 The app and `psplit` read the Dock's list of kept apps whenever they list the profiles. The Profiles list does that every three seconds while it shows. They only look for an icon that opens a profile's app copy.
 
-The app writes the Dock's settings only when you click "Fix Dock Icon". It changes that one icon, writes its old and new address to `launcher.log`, and restarts the Dock. Apple does not document the format of these settings. The change was tried on a test Mac with macOS 26.
+The app writes the Dock's settings only when you click "Repair" for a profile whose app copy has a Dock icon. It changes that one icon, writes its old and new address to `launcher.log`, and restarts the Dock. Apple does not document the format of these settings. The change was tried on a test Mac with macOS 26.
 
 The switcher writes to the clipboard only when you copy a link in it. See [Copy a link](link-router.md#copy-a-link). It never reads the clipboard.
 

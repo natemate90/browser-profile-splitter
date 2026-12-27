@@ -65,28 +65,19 @@ final class ProfilesModel: ObservableObject {
         iconEdit = IconEditModel(item: item, services: services, longWork: longWork)
     }
 
-    func restoreIcon(of item: ProfileItem) async {
-        guard item.canRestoreIcon else { return }
+    func repair(_ item: ProfileItem) async {
+        guard item.canRepair else { return }
         notice = nil
         let (services, name) = (services, item.name)
-        let isRestored = await activity.run("Restoring the icon of \(item.title)") { messages, _ in
-            try services.profiles(messages).restoreIcon(name)
+        let (fixesTheDockIcon, restoresTheIcon) = (item.canFixDockIcon, item.canRestoreIcon)
+        let isRepaired = await activity.run("Repairing \(item.title)") { messages, _ in
+            let profiles = services.profiles(messages)
+            if fixesTheDockIcon { try profiles.fixDockIcon(name) }
+            if restoresTheIcon { try profiles.restoreIcon(name) }
             return true
         } ?? false
         await refresh()
-        if isRestored { notice = ProfilesModel.notice(afterRestoringTheIconOf: item) }
-    }
-
-    func fixDockIcon(of item: ProfileItem) async {
-        guard item.canFixDockIcon else { return }
-        notice = nil
-        let (services, name) = (services, item.name)
-        let isFixed = await activity.run("Fixing the Dock icon of \(item.title)") { messages, _ in
-            try services.profiles(messages).fixDockIcon(name)
-            return true
-        } ?? false
-        await refresh()
-        if isFixed { notice = ProfilesModel.notice(afterFixingTheDockIconOf: item) }
+        if isRepaired { notice = ProfilesModel.notice(afterRepairing: item) }
     }
 
     func startRemoving(_ item: ProfileItem) {
@@ -116,12 +107,12 @@ final class ProfilesModel: ObservableObject {
         return sentences.joined(separator: " ")
     }
 
-    static func notice(afterRestoringTheIconOf item: ProfileItem) -> String {
-        "The icon of \(item.title) was set again."
-    }
-
-    static func notice(afterFixingTheDockIconOf item: ProfileItem) -> String {
-        "The Dock icon of \(item.title) now opens its launcher."
+    static func notice(afterRepairing item: ProfileItem) -> String {
+        let repairs = [
+            item.canFixDockIcon ? "The Dock icon of \(item.title) now opens its launcher." : nil,
+            item.canRestoreIcon ? "The icon of \(item.title) was set again." : nil,
+        ]
+        return repairs.compactMap { $0 }.joined(separator: " ")
     }
 
     nonisolated private static func pictures(of summaries: [ProfileSummary], keeping icons: [ProfileItem.ID: NSImage],
