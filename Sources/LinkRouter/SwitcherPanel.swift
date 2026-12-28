@@ -8,6 +8,7 @@ final class SwitcherPanel: NSPanel {
     private let answers: SwitcherAnswers
     private var countdown: SwitcherCountdown
     private var ticker: Timer?
+    private var escapeKey: EscapeKey?
     private var began: TimeInterval = 0
     private var lastTick: TimeInterval = 0
     private var pointerAtStart = NSPoint.zero
@@ -64,6 +65,9 @@ final class SwitcherPanel: NSPanel {
                           userInfo: nil, repeats: true)
         RunLoop.main.add(timer, forMode: .common)
         ticker = timer
+        let escape = EscapeKey { [weak self] in self?.take(SwitcherPick(index: nil, picked: "cancel")) }
+        escape.listen()
+        escapeKey = escape
     }
 
     private var acceptsClicks: Bool {
@@ -151,6 +155,8 @@ final class SwitcherPanel: NSPanel {
         finished = true
         ticker?.invalidate()
         ticker = nil
+        escapeKey?.stop()
+        escapeKey = nil
         orderOut(nil)
         answers.done(index, picked)
     }

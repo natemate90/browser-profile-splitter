@@ -81,6 +81,8 @@ A small panel appears when a link is clicked and more than one Brave is running.
 | `A` | Ticks the next "Always open …" checkbox. After the last one, none is ticked. |
 | Escape | The link is not opened. |
 
+Escape works while the panel is open, also when another app has the keyboard. That app does not get the key press. The router asks macOS for only that key, and gives it back when the panel closes. The other keys work only while the panel has the keyboard.
+
 ### Always open a site in one profile
 
 Tick "Always open …" and pick a profile. The link opens there, and the site gets a [rule](#rules) with that profile. The next link to that site skips the switcher.
