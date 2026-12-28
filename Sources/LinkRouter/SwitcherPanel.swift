@@ -80,6 +80,7 @@ final class SwitcherPanel: NSPanel {
     }
 
     private func tickNextSite() {
+        guard !sites.isEmpty else { return }
         let next = view.tickedSite.map { $0 + 1 } ?? 0
         setTicked(sites.indices.contains(next) ? next : nil)
     }

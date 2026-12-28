@@ -88,7 +88,7 @@ Tick "Always open …" and pick a profile. The link opens there, and the site ge
 - The checkbox names the exact site of the rule. For most links that is the whole host, without `www.`.
 - On `github.com`, `gitlab.com`, `bitbucket.org` and `linear.app`, the first part of the path names an organisation or a user. There you get two checkboxes: one with that part, and one for the whole site.
 - When a rule with several profiles showed the switcher, you can only choose the site of that rule or a narrower one.
-- A new rule comes last in the list, so it hides no other rule. A narrower one comes right above the rule that showed the switcher. A rule for the same site keeps its place and gets the one profile.
+- A new rule comes last in the list, so it hides no other rule. A narrower one comes right above the rule that showed the switcher. It replaces an earlier rule for the same site.
 - Ticking a checkbox stops the countdown.
 - The regular Brave is dimmed while a checkbox is ticked, because a rule can only name a profile.
 - With several links in one switcher, the checkboxes are about the first link.

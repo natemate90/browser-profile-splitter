@@ -59,9 +59,20 @@ import Testing
             == ["example.com\tWork", "github.com/acme-org\tLab", "github.com\tWork\tPersonal"])
     }
 
-    @Test func theSameSiteKeepsItsPlaceAndGetsTheOneProfile() throws {
+    @Test func theRuleThatTookTheLinkKeepsItsPlaceAndGetsTheOneProfile() throws {
         #expect(try rules(after: ["github.com\tWork\tPersonal", "example.com\tWork"], always: "github.com",
                           above: "github.com") == ["github.com\tLab", "example.com\tWork"])
+    }
+
+    @Test func theSameSiteBelowTheRuleThatTookTheLinkMovesRightAboveIt() throws {
+        #expect(try rules(after: ["example.com\tWork", "github.com\tWork\tPersonal", "github.com/acme-org\tWork"],
+                          always: "github.com/acme-org", above: "github.com")
+            == ["example.com\tWork", "github.com/acme-org\tLab", "github.com\tWork\tPersonal"])
+    }
+
+    @Test func aSkippedRuleForTheSameSiteMovesToTheEndSoItHidesNoOtherRule() throws {
+        #expect(try rules(after: ["example.com\tGone", "chat.example.com\tWork"], always: "example.com")
+            == ["chat.example.com\tWork", "example.com\tLab"])
     }
 
     @Test func aFileWithALineThatCannotBeReadIsLeftAlone() throws {

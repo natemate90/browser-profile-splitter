@@ -78,12 +78,8 @@ public struct RouterSettings {
     public func alwaysOpen(_ site: SitePattern, in profile: ProfileName, above ruled: SitePattern?) throws {
         let stored = rules
         let rule = try SiteRule(site: site, profiles: [profile])
-        var changed = stored
-        if let same = stored.firstIndex(where: { $0.site == site }) {
-            changed[same] = rule
-        } else {
-            changed.insert(rule, at: stored.firstIndex { $0.site == ruled } ?? stored.endIndex)
-        }
+        let place = stored.firstIndex { $0.site == ruled } ?? stored.endIndex
+        let changed = stored[..<place].filter { $0.site != site } + [rule] + stored[place...].filter { $0.site != site }
         try setRules(changed, replacing: stored)
     }
 
