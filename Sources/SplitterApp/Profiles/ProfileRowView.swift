@@ -4,6 +4,8 @@ struct ProfileRowView: View {
     let item: ProfileItem
     let icon: NSImage?
     let isOnSelection: Bool
+    let reasonToWait: String?
+    let repair: () -> Void
 
     var body: some View {
         HStack(spacing: 10) {
@@ -14,6 +16,11 @@ struct ProfileRowView: View {
                 ForEach(item.warnings, id: \.self) { warning in
                     Label(warning, systemImage: "exclamationmark.triangle").font(.callout)
                         .foregroundStyle(isOnSelection ? Color.primary : .orange)
+                }
+                if item.repairFixesAWarning {
+                    Button("Repair", action: repair).controlSize(.small).padding(.top, 2)
+                        .disabled(reasonToWait != nil)
+                        .help(reasonToWait ?? item.repairHelp)
                 }
             }
             Spacer()

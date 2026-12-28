@@ -34,6 +34,7 @@ struct ProfileItem: Identifiable, Equatable {
     var canFixDockIcon: Bool { summary.dockOpensTheCopy && !isMissing(.launcher) }
     var canRepair: Bool { canFixDockIcon || canRestoreIcon }
     var repairSetsTheIcon: Bool { canRestoreIcon && (summary.iconIsLost || !canFixDockIcon) }
+    var repairFixesAWarning: Bool { canFixDockIcon || (summary.iconIsLost && canRestoreIcon) }
     var hasOnlyItsData: Bool { summary.missingParts == [.launcher, .appCopy] }
     var fullVersion: String? { summary.isComplete ? summary.appVersion.map { "App version \($0)" } : nil }
 
