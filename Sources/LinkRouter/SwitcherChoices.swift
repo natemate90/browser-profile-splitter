@@ -4,6 +4,7 @@ struct SwitcherItem {
     let number: Int
     let name: String
     let isDefault: Bool
+    let canHaveARule: Bool
     let icon: NSImage?
 }
 
@@ -37,7 +38,7 @@ enum SwitcherChoices {
         choices.enumerated().map { index, entry in
             SwitcherItem(number: index + 1, name: entry.copy.shortName,
                          isDefault: entry.copy.appPath == fallback.copy.appPath,
-                         icon: icon(entry.copy))
+                         canHaveARule: entry.copy.profile != nil, icon: icon(entry.copy))
         }
     }
 }

@@ -10,6 +10,7 @@ struct RuleAnswer: Equatable {
 
     let target: LinkTarget
     let match: RuleMatch
+    var site: SitePattern?
 
     static func of(_ link: Link, following rules: [SiteRule], in places: RouterPlaces) -> RuleAnswer {
         guard let site = link.site else { return noRule }
@@ -23,7 +24,7 @@ struct RuleAnswer: Equatable {
                 return noRule
             case .yes:
                 let copies = rule.profiles.compactMap { profile in installed.first { $0.shortName == profile.text } }
-                if !copies.isEmpty { return RuleAnswer(target: .only(copies), match: .site) }
+                if !copies.isEmpty { return RuleAnswer(target: .only(copies), match: .site, site: rule.site) }
                 answer = RuleAnswer(target: .usual, match: .missingProfile)
             }
         }

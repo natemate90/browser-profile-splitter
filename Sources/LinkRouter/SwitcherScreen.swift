@@ -1,10 +1,16 @@
 import AppKit
 import SplitterCore
 
+struct SwitcherAnswers {
+    let copy: () -> Bool
+    let always: (Int?, SitePattern) -> Bool
+    let done: (Int?, String) -> Void
+}
+
 protocol SwitcherScreen {
     @MainActor func noteActivation(_ app: NSRunningApplication)
-    @MainActor func show(_ choices: [SwitcherChoice], fallback: SwitcherChoice, seconds: Double,
-                         copy: @escaping () -> Bool, done: @escaping (Int?, String) -> Void)
+    @MainActor func show(_ choices: [SwitcherChoice], fallback: SwitcherChoice, sites: [SitePattern],
+                         seconds: Double, answers: SwitcherAnswers)
 }
 
 final class MacSwitcherScreen: SwitcherScreen {
@@ -21,16 +27,17 @@ final class MacSwitcherScreen: SwitcherScreen {
         if app.processIdentifier != getpid() { lastOtherApp = app }
     }
 
-    @MainActor func show(_ choices: [SwitcherChoice], fallback: SwitcherChoice, seconds: Double,
-                         copy: @escaping () -> Bool, done: @escaping (Int?, String) -> Void) {
+    @MainActor func show(_ choices: [SwitcherChoice], fallback: SwitcherChoice, sites: [SitePattern],
+                         seconds: Double, answers: SwitcherAnswers) {
         let items = SwitcherChoices.items(showing: choices, fallback: fallback) {
             IconStore.icon(for: $0, in: places)
         }
-        let made = SwitcherPanel(items: items, defaultName: fallback.copy.shortName,
-                                 seconds: seconds, copy: copy) { [weak self] index, picked in
+        let closing = SwitcherAnswers(copy: answers.copy, always: answers.always) { [weak self] index, picked in
             self?.close(picked)
-            done(index, picked)
+            answers.done(index, picked)
         }
+        let made = SwitcherPanel(items: items, defaultName: fallback.copy.shortName, sites: sites,
+                                 seconds: seconds, answers: closing)
         panel = made
         let front = NSWorkspace.shared.frontmostApplication
         if let front, front.processIdentifier != getpid() {

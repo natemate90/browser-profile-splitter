@@ -39,6 +39,10 @@ public struct SitePattern: Equatable {
         return clicked.starts(with: path) ? .yes : .no
     }
 
+    func isWithin(_ wider: SitePattern) -> Bool {
+        (host == wider.host || host.hasSuffix("." + wider.host)) && path.starts(with: wider.path)
+    }
+
     private static func withoutScheme(_ address: String) -> String {
         let scheme = ["https://", "http://"].first { address.lowercased().hasPrefix($0) } ?? ""
         return String(address.dropFirst(scheme.count))

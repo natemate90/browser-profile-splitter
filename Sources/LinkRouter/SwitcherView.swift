@@ -11,20 +11,31 @@ final class SwitcherView: NSView {
     private let buttonHeight: CGFloat = 28
     private let keycapSize = NSSize(width: 20, height: 18)
     private let copyLabelInset: CGFloat = 30
+    private let sites: [String]
+    private let siteRowHeight: CGFloat = 24
+    private let siteLabelInset: CGFloat = 24
     var onClick: ((Int) -> Void)?
     var onCopy: (() -> Void)?
     var onCoffee: (() -> Void)?
+    var onSite: ((Int) -> Void)?
+    var tickedSite: Int? {
+        didSet { needsDisplay = true }
+    }
+    var ruleWasRefused = false {
+        didSet { needsDisplay = true }
+    }
     var proof: SwitcherProof? {
         didSet { needsDisplay = true }
     }
-    var isPaused = false {
-        didSet { if isPaused != oldValue { needsDisplay = true } }
+    var isStopped = false {
+        didSet { if isStopped != oldValue { needsDisplay = true } }
     }
     var fraction: CGFloat = 1 {
         didSet { setNeedsDisplay(barTrack.insetBy(dx: -2, dy: -2)) }
     }
 
-    init(items: [SwitcherItem], defaultName: String, maxWidth: CGFloat) {
+    init(items: [SwitcherItem], defaultName: String, sites: [String], maxWidth: CGFloat) {
+        self.sites = sites
         self.items = items
         self.defaultName = defaultName
         let count = CGFloat(max(items.count, 1))
@@ -32,18 +43,30 @@ final class SwitcherView: NSView {
         tileWidth = max(64, min(108, room.rounded(.down)))
         iconSide = min(60, tileWidth - 28)
         let width = 2 * edge + count * tileWidth + (count - 1) * gap
-        let height = edge + tileHeight + 10 + 16 + 8 + buttonHeight + 10 + 4 + edge
-        let widestHint = SwitcherView.hint(opening: defaultName, isPaused: true)
+        let siteRows = CGFloat(sites.count) * siteRowHeight + (sites.isEmpty ? 0 : 8)
+        let height = edge + tileHeight + 10 + 16 + 8 + siteRows + buttonHeight + 10 + 4 + edge
+        let widestHint = SwitcherView.hint(opening: defaultName, isStopped: true)
             .size(withAttributes: [.font: SwitcherView.hintFont]).width.rounded(.up)
-        let widthForHint = min(widestHint + 2 * edge, maxWidth)
-        super.init(frame: NSRect(x: 0, y: 0, width: max(width, widthForHint), height: height))
+        let widestSite = sites.map { SwitcherView.siteLabel($0).size().width.rounded(.up) + siteLabelInset }.max() ?? 0
+        let widthForText = min(max(widestHint, widestSite) + 2 * edge, maxWidth)
+        super.init(frame: NSRect(x: 0, y: 0, width: max(width, widthForText), height: height))
     }
 
     private static let hintFont = NSFont.systemFont(ofSize: 11)
 
-    private static func hint(opening name: String, isPaused: Bool) -> NSString {
-        let pause = isPaused ? "Paused  \u{00B7}  " : ""
+    private static func hint(opening name: String, isStopped: Bool) -> NSString {
+        let pause = isStopped ? "Timer off  \u{00B7}  " : ""
         return "\(pause)Return or Space opens \(name)  \u{00B7}  C copies  \u{00B7}  Esc cancels" as NSString
+    }
+
+    private static func siteLabel(_ site: String) -> NSAttributedString {
+        let cut = NSMutableParagraphStyle()
+        cut.lineBreakMode = .byTruncatingMiddle
+        return NSAttributedString(string: "Always open \(site) in the profile I pick", attributes: [
+            .font: NSFont.systemFont(ofSize: 12),
+            .foregroundColor: NSColor.labelColor,
+            .paragraphStyle: cut
+        ])
     }
 
     required init?(coder: NSCoder) {
@@ -82,10 +105,19 @@ final class SwitcherView: NSView {
         ])
     }
 
+    private var sitesTop: CGFloat { edge + tileHeight + 10 + 16 + 8 }
+
+    private func siteRect(_ index: Int) -> NSRect {
+        let widest = sites.map { SwitcherView.siteLabel($0).size().width.rounded(.up) + siteLabelInset }.max() ?? 0
+        let width = min(widest, bounds.width - 2 * edge)
+        return NSRect(x: ((bounds.width - width) / 2).rounded(), y: sitesTop + CGFloat(index) * siteRowHeight,
+                      width: width, height: siteRowHeight)
+    }
+
     private var copyRect: NSRect {
         let width = copyLabelInset + copyLabel.size().width.rounded(.up) + 8 + 2 * keycapSize.width + 3 + 8
         let row = width + 14 + coffeeText.size().width.rounded(.up)
-        return NSRect(x: ((bounds.width - row) / 2).rounded(), y: edge + tileHeight + 10 + 16 + 8,
+        return NSRect(x: ((bounds.width - row) / 2).rounded(), y: bounds.height - edge - 4 - 10 - buttonHeight,
                       width: width, height: buttonHeight)
     }
 
@@ -103,6 +135,10 @@ final class SwitcherView: NSView {
         }
         if coffeeRect.insetBy(dx: -6, dy: -3).contains(point) {
             onCoffee?()
+            return
+        }
+        for index in sites.indices where siteRect(index).contains(point) {
+            onSite?(index)
             return
         }
         for index in items.indices where tileRect(index).contains(point) {
@@ -128,8 +164,11 @@ final class SwitcherView: NSView {
     }
 
     private func drawChoices() {
-        for (index, item) in items.enumerated() { drawTile(item, in: tileRect(index)) }
+        for (index, item) in items.enumerated() {
+            faded(to: tickedSite == nil || item.canHaveARule ? 1 : 0.3) { drawTile(item, in: tileRect(index)) }
+        }
         drawHint()
+        for index in sites.indices { drawSite(index) }
         drawCopyButton()
         coffeeText.draw(in: coffeeRect)
         drawBar()
@@ -200,13 +239,45 @@ final class SwitcherView: NSView {
         centred.alignment = .center
         centred.lineBreakMode = .byTruncatingMiddle
         let text = NSAttributedString(
-            string: SwitcherView.hint(opening: defaultName, isPaused: isPaused) as String,
+            string: ruleWasRefused ? "The rule was not saved. Look under Links in the app."
+                : SwitcherView.hint(opening: defaultName, isStopped: isStopped) as String,
             attributes: [
                 .font: SwitcherView.hintFont,
-                .foregroundColor: NSColor.secondaryLabelColor,
+                .foregroundColor: ruleWasRefused ? NSColor.systemRed : .secondaryLabelColor,
                 .paragraphStyle: centred
             ])
         text.draw(in: NSRect(x: edge, y: edge + tileHeight + 10, width: bounds.width - 2 * edge, height: 16))
+    }
+
+    private func drawSite(_ index: Int) {
+        let row = siteRect(index)
+        let isTicked = tickedSite == index
+        let square = NSRect(x: row.minX + 0.5, y: row.midY - 7.5, width: 15, height: 15)
+        let box = NSBezierPath(roundedRect: square, xRadius: 4, yRadius: 4)
+        (isTicked ? NSColor.controlAccentColor : NSColor.labelColor.withAlphaComponent(0.10)).setFill()
+        box.fill()
+        if isTicked {
+            drawCheck(in: square)
+        } else {
+            NSColor.labelColor.withAlphaComponent(0.35).setStroke()
+            box.stroke()
+        }
+        let label = SwitcherView.siteLabel(sites[index])
+        let height = label.size().height
+        label.draw(in: NSRect(x: row.minX + siteLabelInset, y: (row.midY - height / 2).rounded(),
+                              width: row.width - siteLabelInset, height: height))
+    }
+
+    private func drawCheck(in square: NSRect) {
+        let check = NSBezierPath()
+        check.move(to: NSPoint(x: square.minX + 3.5, y: square.minY + 8))
+        check.line(to: NSPoint(x: square.minX + 6.5, y: square.minY + 11))
+        check.line(to: NSPoint(x: square.minX + 11.5, y: square.minY + 4.5))
+        check.lineWidth = 2
+        check.lineCapStyle = .round
+        check.lineJoinStyle = .round
+        NSColor.white.setStroke()
+        check.stroke()
     }
 
     private func drawCopyButton() {
@@ -295,7 +366,7 @@ final class SwitcherView: NSView {
         NSBezierPath(roundedRect: track, xRadius: 2, yRadius: 2).fill()
         let width = track.width * max(0, min(1, fraction))
         guard width > 0 else { return }
-        if isPaused {
+        if isStopped {
             NSColor.secondaryLabelColor.setFill()
         } else {
             NSColor.controlAccentColor.setFill()

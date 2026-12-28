@@ -121,7 +121,13 @@ import Testing
 
     @Test func aTypedDigitCountsOnAKeyboardWhereTheKeyCodeIsNotADigit() {
         #expect(pick(0, typed: "2") == SwitcherPick(index: 1, picked: "number"))
-        #expect(pick(0, typed: "0") == nil && pick(0, typed: "12") == nil && pick(0, typed: "a") == nil)
+        #expect(pick(0, typed: "0") == nil && pick(0, typed: "12") == nil && pick(0, typed: "b") == nil)
+    }
+
+    @Test func aTicksTheNextSiteAlsoWhereTheLetterSitsOnAnotherKey() {
+        #expect(pick(0, typed: "a") == SwitcherPick(index: nil, picked: "always"))
+        #expect(pick(12, typed: "A", modifiers: .shift) == SwitcherPick(index: nil, picked: "always"))
+        #expect(pick(0, typed: "a", isRepeat: true) == nil && pick(0, typed: "a", modifiers: .command) == nil)
     }
 
     @Test func aNumberWithoutAnEntryDoesNothing() {
@@ -135,6 +141,24 @@ import Testing
         }
         #expect(pick(18, modifiers: .shift) == SwitcherPick(index: 0, picked: "number"))
         #expect(pick(83, modifiers: .numericPad) == SwitcherPick(index: 0, picked: "number"))
+    }
+}
+
+@Suite struct SwitcherCountdownTests {
+    @Test func itRunsOutAfterItsSeconds() {
+        var countdown = SwitcherCountdown(seconds: 2)
+        countdown.pass(1)
+        #expect(countdown.fractionLeft == 0.5 && !countdown.isOver)
+        countdown.pass(1)
+        #expect(countdown.fractionLeft == 0 && countdown.isOver)
+    }
+
+    @Test func onceStoppedItNeverRunsAgain() {
+        var countdown = SwitcherCountdown(seconds: 2)
+        countdown.pass(1)
+        countdown.stop()
+        countdown.pass(60)
+        #expect(countdown.isStopped && countdown.fractionLeft == 0.5 && !countdown.isOver)
     }
 }
 
