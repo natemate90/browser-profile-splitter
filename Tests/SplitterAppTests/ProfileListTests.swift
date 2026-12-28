@@ -323,6 +323,24 @@ import Testing
         #expect(model.items.map(\.warnings) == [["Its icon is missing."]])
     }
 
+    @Test func aRowOffersRepairOnlyWhenRepairFixesWhatItWarnsAbout() throws {
+        defer { app.remove() }
+        try app.scene.makeProfileAsTheBashInstallerDid("Work")
+        #expect(try app.item(named: "Work").repairFixesAWarning)
+        app.scene.apps.running = [copyOfWork]
+        #expect(try !app.item(named: "Work").repairFixesAWarning)
+        app.scene.dock.tiles = [DockTile(opening: copyOfWork)]
+        #expect(try app.item(named: "Work").repairFixesAWarning)
+        app.scene.apps.running = []
+        app.scene.dock.tiles = []
+        app.scene.apps.inUseByOtherProcesses = [copyOfWork]
+        #expect(try !app.item(named: "Work").repairFixesAWarning)
+        app.scene.apps.inUseByOtherProcesses = []
+        try app.scene.icons.giveIcon(to: copyOfWork)
+        let untroubled = try app.item(named: "Work")
+        #expect(untroubled.warnings.isEmpty && untroubled.canRepair && !untroubled.repairFixesAWarning)
+    }
+
     @Test func theHelpOfRepairSaysWhatItWillDo() throws {
         defer { app.remove() }
         try app.scene.makeProfileAsTheBashInstallerDid("Work")

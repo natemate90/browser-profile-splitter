@@ -129,6 +129,7 @@ The Delete key alone also starts "Remove…" for the selected profile.
 - A logo comes from a PNG file or from a website. See [Icons and logos](icons.md).
 - When data of an earlier profile with the same name is still there, the app offers "Use the data that is still there". Nothing inside that data is changed.
 - An icon can only change while the profile is closed. For an open profile named Work, the button reads "Quit and Reopen Brave Work". The app never quits a profile without that click.
+- A row with a warning that "Repair" can fix has its own "Repair" button under the warning. It needs no selected row.
 - "Repair" does only what the row warns about. Without a warning it sets the icon of a closed profile again. Hold the pointer over it to read what it will do.
 - "Repair" sets no icon while the profile is open. The row then says to quit it and open it again. That start puts the icon back.
 - "Repair" sets no icon when no picture is stored for the profile, or while a browser runs from its app copy without the launcher.
