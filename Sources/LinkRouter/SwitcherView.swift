@@ -14,6 +14,7 @@ final class SwitcherView: NSView {
     private let sites: [String]
     private let siteRowHeight: CGFloat = 24
     private let siteLabelInset: CGFloat = 24
+    private let widestSiteRow: CGFloat
     var onClick: ((Int) -> Void)?
     var onCopy: (() -> Void)?
     var onCoffee: (() -> Void)?
@@ -47,8 +48,9 @@ final class SwitcherView: NSView {
         let height = edge + tileHeight + 10 + 16 + 8 + siteRows + buttonHeight + 10 + 4 + edge
         let widestHint = SwitcherView.hint(opening: defaultName, isStopped: true)
             .size(withAttributes: [.font: SwitcherView.hintFont]).width.rounded(.up)
-        let widestSite = sites.map { SwitcherView.siteLabel($0).size().width.rounded(.up) + siteLabelInset }.max() ?? 0
-        let widthForText = min(max(widestHint, widestSite) + 2 * edge, maxWidth)
+        let widestLabel = sites.map { SwitcherView.siteLabel($0).size().width.rounded(.up) }.max() ?? 0
+        widestSiteRow = widestLabel + siteLabelInset
+        let widthForText = min(max(widestHint, widestSiteRow) + 2 * edge, maxWidth)
         super.init(frame: NSRect(x: 0, y: 0, width: max(width, widthForText), height: height))
     }
 
@@ -108,8 +110,7 @@ final class SwitcherView: NSView {
     private var sitesTop: CGFloat { edge + tileHeight + 10 + 16 + 8 }
 
     private func siteRect(_ index: Int) -> NSRect {
-        let widest = sites.map { SwitcherView.siteLabel($0).size().width.rounded(.up) + siteLabelInset }.max() ?? 0
-        let width = min(widest, bounds.width - 2 * edge)
+        let width = min(widestSiteRow, bounds.width - 2 * edge)
         return NSRect(x: ((bounds.width - width) / 2).rounded(), y: sitesTop + CGFloat(index) * siteRowHeight,
                       width: width, height: siteRowHeight)
     }
