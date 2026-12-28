@@ -193,6 +193,31 @@ import Testing
         #expect(scene.log.contains("Restoring the icon of \"Work\" finished."))
     }
 
+    @Test func anUpdateIsRefusedWithoutACopyOrWhileTheProfileRuns() throws {
+        defer { scene.remove() }
+        try scene.makeProfileAsTheBashInstallerDid("Work")
+        try scene.makeMaster()
+        let copy = scene.locations.appCopy(of: work)
+        scene.apps.running = [copy]
+        #expect(refusal { try profiles.update(work) } == "quit Brave Work first, so its app copy can be replaced.")
+        scene.apps.running = []
+        try FileManager.default.removeItem(at: copy)
+        #expect(refusal { try profiles.update(work) } == "no Brave copy for \"Work\". Add the profile first.")
+    }
+
+    @Test func aProfileStartedWhileItIsBeingUpdatedKeepsItsAppCopy() throws {
+        defer { scene.remove() }
+        try scene.makeProfileAsTheBashInstallerDid("Work")
+        try scene.makeMaster()
+        let copy = scene.locations.appCopy(of: work)
+        let versionBefore = try profiles.list().map(\.appVersion)
+        scene.icons.whenApplied = { [scene] in scene.apps.running = [copy] }
+        #expect(refusal { try profiles.update(work) }?.contains("could not be replaced") == true)
+        #expect(try profiles.list().map(\.appVersion) == versionBefore)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: scene.locations.appCopies.path) == ["Brave Work.app"])
+        #expect(scene.log.contains("the profile was started meanwhile."))
+    }
+
     @Test func restoringAnIconIsRefusedWhileTheProfileRuns() throws {
         defer { scene.remove() }
         try scene.makeProfileAsTheBashInstallerDid("Work")

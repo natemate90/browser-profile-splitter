@@ -120,8 +120,8 @@ The app writes the old and the new address of the icon to `launcher.log` first. 
 | "Open" | Profile, Command-O | Opens the profile. A double click does the same. |
 | "New Profile…" | File, Command-N | Sets up a new profile and opens it. |
 | "Change Icon…" | Profile, Command-I | Changes the colour, the label and the logo. |
-| "Update" | Profile | Shows on a closed profile with "Update ready". Replaces its app copy with the newer version, without opening the profile. |
-| "Quit and Reopen" | Profile | Shows on an open profile that waits for an update or misses its icon. Quits it and opens it again. |
+| "Update" | Profile | Shows on a closed profile with "Update ready". Replaces its app copy with the newer version, without opening the profile. It first quits a browser that runs from the copy without the launcher. |
+| "Quit and Reopen" | Profile | Shows on an open profile that waits for an update or misses its icon. Quits it and opens it again. It also quits a browser that runs from the copy without the launcher. |
 | "Repair" | Profile | Quits a browser that runs from the app copy without the launcher. Makes a Dock icon of the profile's app copy open the launcher. For a closed profile whose icon is missing, it also replaces the app copy with a copy of itself that carries the stored icon. It does the same when nothing is wrong. The version stays. |
 | "Remove…" | Profile, Command-Delete | Lists what goes and what is kept, then removes the profile. |
 
@@ -130,7 +130,7 @@ The Delete key alone also starts "Remove…" for the selected profile.
 - The colour comes from the colour window of macOS.
 - A logo comes from a PNG file or from a website. See [Icons and logos](icons.md).
 - When data of an earlier profile with the same name is still there, the app offers "Use the data that is still there". Nothing inside that data is changed.
-- An icon can only change while the profile is closed. For an open profile named Work, the button reads "Quit and Reopen Brave Work". The app never quits a profile without that click.
+- An icon can only change while the profile is closed. For an open profile named Work, the button reads "Quit and Reopen Brave Work". The app never quits a profile without a click on such a button.
 - A row with a warning that "Repair" can fix has its own "Repair" button under the warning. It needs no selected row.
 - "Repair" does only what the row warns about. Without a warning it sets the icon of a closed profile again. Hold the pointer over it to read what it will do.
 - "Repair" sets no icon while the profile is open. The row then says to quit it and open it again. That start puts the icon back.

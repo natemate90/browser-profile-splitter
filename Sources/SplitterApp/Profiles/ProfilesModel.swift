@@ -93,7 +93,7 @@ final class ProfilesModel: ObservableObject {
             return true
         } ?? false
         await refresh()
-        if isUpdated { notice = "\(item.title) was updated." }
+        if isUpdated { notice = ProfilesModel.notice(afterUpdating: item) }
     }
 
     func restart(_ item: ProfileItem) async {
@@ -101,9 +101,7 @@ final class ProfilesModel: ObservableObject {
         notice = nil
         let (services, name) = (services, item.name)
         _ = await activity.run("Restarting \(item.title)") { messages, _ in
-            let profiles = services.profiles(messages)
-            try profiles.quit(name)
-            try profiles.open(name)
+            try services.profiles(messages).restart(name)
             return true
         }
         await refresh()
@@ -136,9 +134,17 @@ final class ProfilesModel: ObservableObject {
         return sentences.joined(separator: " ")
     }
 
+    static func notice(afterUpdating item: ProfileItem) -> String {
+        [noticeOfTheOtherQuit(for: item), "\(item.title) was updated."].compactMap { $0 }.joined(separator: " ")
+    }
+
+    private static func noticeOfTheOtherQuit(for item: ProfileItem) -> String? {
+        item.runsWithoutItsLauncher ? "The \(item.browser.name) without the launcher was quit." : nil
+    }
+
     static func notice(afterRepairing item: ProfileItem) -> String {
         let repairs = [
-            item.runsWithoutItsLauncher ? "The \(item.browser.name) without the launcher was quit." : nil,
+            noticeOfTheOtherQuit(for: item),
             item.canFixDockIcon ? "The Dock icon of \(item.title) now opens its launcher." : nil,
             item.repairSetsTheIcon ? "The icon of \(item.title) was set again." : nil,
         ]

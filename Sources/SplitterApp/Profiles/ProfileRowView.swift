@@ -50,7 +50,7 @@ struct ProfileRowView: View {
         if item.canUpdate {
             Button("Update", action: update).controlSize(.small)
                 .disabled(reasonToWait != nil)
-                .help(reasonToWait ?? "Update \(item.title) without opening it")
+                .help(reasonToWait ?? item.updateHelp)
         } else if item.needsRestart {
             Button("Quit and Reopen", action: restart).controlSize(.small)
                 .disabled(reasonToWait != nil)

@@ -87,6 +87,13 @@ public struct Profiles {
         }
     }
 
+    public func restart(_ name: ProfileName) throws {
+        try logged("Restarting \"\(name.text)\"") {
+            try quit(name)
+            try open(name)
+        }
+    }
+
     public func quitBrowserWithoutLauncher(_ name: ProfileName) throws {
         let browser = browser(of: name)
         try logged("Quitting the \(browser.name) that runs from the app copy of \"\(name.text)\" without the launcher") {

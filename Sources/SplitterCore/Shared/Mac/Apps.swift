@@ -89,7 +89,7 @@ struct WorkspaceApps: Apps {
     private func processesStarted(from app: URL) -> [NSRunningApplication] {
         let place = app.resolvingSymlinksInPath().path
         return NSWorkspace.shared.runningApplications.filter {
-            !$0.isTerminated && $0.bundleURL?.resolvingSymlinksInPath().path == place
+            !$0.isTerminated && isAlive($0.processIdentifier) && $0.bundleURL?.resolvingSymlinksInPath().path == place
         }
     }
 

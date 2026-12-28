@@ -91,9 +91,17 @@ struct ProfileItem: Identifiable, Equatable {
         return "Repair \(title): \(repairs.joined(separator: ", "))"
     }
 
+    var updateHelp: String {
+        "Update \(title) without opening it" + alsoQuits
+    }
+
     var restartHelp: String {
-        status == .runningWithUpdateReady
-            ? "Quit \(title) and open it again to update it" : "Quit \(title) and open it again to get its icon back"
+        let reason = status == .runningWithUpdateReady ? "to update it" : "to get its icon back"
+        return "Quit \(title) and open it again \(reason)" + alsoQuits
+    }
+
+    private var alsoQuits: String {
+        runsWithoutItsLauncher ? ". This also quits the \(browser.name) without the launcher" : ""
     }
 
     var statusHelp: String? {

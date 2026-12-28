@@ -246,8 +246,9 @@ import Testing
         app.scene.apps.inUseByOtherProcesses = [copyOfWork]
         let item = try app.item(named: "Work")
         #expect(item.canUpdate && !item.needsRestart)
+        #expect(item.updateHelp == "Update Brave Work without opening it. This also quits the Brave without the launcher")
         await model.update(item)
-        #expect(model.activity.problem == nil && model.notice == "Brave Work was updated.")
+        #expect(model.activity.problem == nil && model.notice == "The Brave without the launcher was quit. Brave Work was updated.")
         #expect(model.items.map(\.summary.appVersion) == [ProfileScene.masterVersion])
         #expect(model.items.map(\.canUpdate) == [false] && app.scene.apps.broughtToFront.isEmpty)
     }
@@ -265,6 +266,7 @@ import Testing
         app.scene.apps.refusesToQuit = true
         await model.restart(try app.item(named: "Work"))
         #expect(app.scene.apps.broughtToFront.count == 1 && model.activity.problem?.contains("did not quit") == true)
+        #expect(app.scene.log.contains("Restarting \"Work\"") && app.scene.log.contains("did not quit"))
     }
 
     @Test func repairingAClosedProfileWhoseCopyIsInTheDockFixesTheDockIconAndTheIcon() async throws {
