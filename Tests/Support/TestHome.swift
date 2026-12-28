@@ -229,6 +229,7 @@ final class RecordingApps: Apps {
     private(set) var starts: [Start] = []
     private(set) var broughtToFront: [URL] = []
     private(set) var askedToQuit: [URL] = []
+    private(set) var askedToQuitOtherData: [URL] = []
 
     func isRunning(_ app: URL) -> Bool {
         running.contains(app)
@@ -259,6 +260,12 @@ final class RecordingApps: Apps {
             inUseByOtherProcesses.removeAll { $0 == app }
         }
         return !isInUse(app)
+    }
+
+    func quitProcessesWithOtherData(startedFrom app: URL, waitingWith pause: (TimeInterval) -> Void) -> Bool {
+        askedToQuitOtherData.append(app)
+        if !refusesToQuit { inUseByOtherProcesses.removeAll { $0 == app } }
+        return !inUseByOtherProcesses.contains(app)
     }
 
     func isAlive(_ process: pid_t) -> Bool {

@@ -97,6 +97,9 @@ struct CopyUpdater {
             try bundleCheck.requireGenuine(browser, at: fresh)
             try refuseDowngrade(of: locations.appCopy(of: profile, browser: browser), to: fresh)
             if hasStoredIcon(profile) { _ = applyStoredIcon(of: profile, to: fresh) }
+            guard !apps.isInUse(locations.appCopy(of: profile, browser: browser)) else {
+                throw Problem("the profile was started meanwhile.")
+            }
             try swap(fresh, intoPlaceOf: profile, browser, at: time)
         } catch {
             try? files.removeItem(at: fresh)

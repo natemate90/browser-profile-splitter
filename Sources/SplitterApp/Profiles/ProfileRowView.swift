@@ -6,6 +6,8 @@ struct ProfileRowView: View {
     let isOnSelection: Bool
     let reasonToWait: String?
     let repair: () -> Void
+    let update: () -> Void
+    let restart: () -> Void
 
     var body: some View {
         HStack(spacing: 10) {
@@ -25,6 +27,7 @@ struct ProfileRowView: View {
             }
             Spacer()
             state.font(.callout)
+            renewal
         }
         .padding(.vertical, 4)
     }
@@ -39,6 +42,19 @@ struct ProfileRowView: View {
                 ProgressView().controlSize(.small).accessibilityHidden(true)
             }
             Text(status.text).foregroundStyle(colour(of: status)).help(item.statusHelp ?? "")
+        }
+    }
+
+    @ViewBuilder
+    private var renewal: some View {
+        if item.canUpdate {
+            Button("Update", action: update).controlSize(.small)
+                .disabled(reasonToWait != nil)
+                .help(reasonToWait ?? "Update \(item.title) without opening it")
+        } else if item.needsRestart {
+            Button("Quit and Reopen", action: restart).controlSize(.small)
+                .disabled(reasonToWait != nil)
+                .help(reasonToWait ?? item.restartHelp)
         }
     }
 

@@ -87,6 +87,31 @@ public struct Profiles {
         }
     }
 
+    public func quitBrowserWithoutLauncher(_ name: ProfileName) throws {
+        let browser = browser(of: name)
+        try logged("Quitting the \(browser.name) that runs from the app copy of \"\(name.text)\" without the launcher") {
+            let copy = locations.appCopy(of: name)
+            guard mac.apps.quitProcessesWithOtherData(startedFrom: copy, waitingWith: mac.pause) else {
+                throw Problem("the \(browser.name) without the launcher did not quit. Look for a question in its window, "
+                    + "then try again.")
+            }
+        }
+    }
+
+    public func update(_ name: ProfileName) throws {
+        try logged("Updating the app copy of \"\(name.text)\"") {
+            let browser = browser(of: name)
+            guard Files.isFolderNotLink(locations.appCopy(of: name)) else {
+                throw Problem("no \(browser.name) copy for \"\(name.text)\". Add the profile first.")
+            }
+            guard !mac.apps.isInUse(locations.appCopy(of: name)) else {
+                throw Problem("quit \(browser.title(of: name)) first, so its app copy can be replaced.")
+            }
+            try CopyRefresh(locations: locations, copyUpdater: mac.copyUpdater)
+                .replaceCopy(of: name, withNewestOf: CopySource.newestFirst(of: browser, in: locations), at: mac.now())
+        }
+    }
+
     public func fixDockIcon(_ name: ProfileName) throws {
         try logged("Fixing the Dock icon of \"\(name.text)\"") {
             try DockIconFix(locations: locations, dock: mac.dock, log: log).pointAtLauncher(name)

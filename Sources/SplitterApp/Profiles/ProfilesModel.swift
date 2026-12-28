@@ -70,14 +70,43 @@ final class ProfilesModel: ObservableObject {
         notice = nil
         let (services, name) = (services, item.name)
         let (fixesTheDockIcon, setsTheIcon) = (item.canFixDockIcon, item.repairSetsTheIcon)
+        let quitsTheOther = item.runsWithoutItsLauncher
         let isRepaired = await activity.run("Repairing \(item.title)") { messages, _ in
             let profiles = services.profiles(messages)
+            if quitsTheOther { try profiles.quitBrowserWithoutLauncher(name) }
             if fixesTheDockIcon { try profiles.fixDockIcon(name) }
             if setsTheIcon { try profiles.restoreIcon(name) }
             return true
         } ?? false
         await refresh()
         if isRepaired { notice = ProfilesModel.notice(afterRepairing: item) }
+    }
+
+    func update(_ item: ProfileItem) async {
+        guard item.canUpdate else { return }
+        notice = nil
+        let (services, name, quitsTheOther) = (services, item.name, item.runsWithoutItsLauncher)
+        let isUpdated = await activity.run("Updating \(item.title)") { messages, _ in
+            let profiles = services.profiles(messages)
+            if quitsTheOther { try profiles.quitBrowserWithoutLauncher(name) }
+            try profiles.update(name)
+            return true
+        } ?? false
+        await refresh()
+        if isUpdated { notice = "\(item.title) was updated." }
+    }
+
+    func restart(_ item: ProfileItem) async {
+        guard item.needsRestart else { return }
+        notice = nil
+        let (services, name) = (services, item.name)
+        _ = await activity.run("Restarting \(item.title)") { messages, _ in
+            let profiles = services.profiles(messages)
+            try profiles.quit(name)
+            try profiles.open(name)
+            return true
+        }
+        await refresh()
     }
 
     func startRemoving(_ item: ProfileItem) {
@@ -109,6 +138,7 @@ final class ProfilesModel: ObservableObject {
 
     static func notice(afterRepairing item: ProfileItem) -> String {
         let repairs = [
+            item.runsWithoutItsLauncher ? "The \(item.browser.name) without the launcher was quit." : nil,
             item.canFixDockIcon ? "The Dock icon of \(item.title) now opens its launcher." : nil,
             item.repairSetsTheIcon ? "The icon of \(item.title) was set again." : nil,
         ]

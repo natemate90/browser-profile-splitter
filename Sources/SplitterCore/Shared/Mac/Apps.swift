@@ -7,6 +7,7 @@ protocol Apps {
     func bringToFront(_ app: URL) throws
     func startNewInstance(of app: URL, arguments: [String]) throws
     func quitEveryProcess(startedFrom app: URL, waitingWith pause: (TimeInterval) -> Void) -> Bool
+    func quitProcessesWithOtherData(startedFrom app: URL, waitingWith pause: (TimeInterval) -> Void) -> Bool
     func isAlive(_ process: pid_t) -> Bool
 }
 
@@ -50,13 +51,18 @@ struct WorkspaceApps: Apps {
     }
 
     func isSeenToRunWithOtherData(_ app: URL) -> Bool {
-        guard let folder = locations.data(ofAppCopy: app)?.path else { return false }
-        return processesStarted(from: app).map(\.processIdentifier)
-            .contains { processArguments.isSeenToRun($0, withOtherDataThan: folder) }
+        !processesSeenWithOtherData(startedFrom: app).isEmpty
     }
 
     func quitEveryProcess(startedFrom app: URL, waitingWith pause: (TimeInterval) -> Void) -> Bool {
-        let started = processesStarted(from: app)
+        quit(processesStarted(from: app), waitingWith: pause)
+    }
+
+    func quitProcessesWithOtherData(startedFrom app: URL, waitingWith pause: (TimeInterval) -> Void) -> Bool {
+        quit(processesSeenWithOtherData(startedFrom: app), waitingWith: pause)
+    }
+
+    private func quit(_ started: [NSRunningApplication], waitingWith pause: (TimeInterval) -> Void) -> Bool {
         let processes = started.map(\.processIdentifier)
         started.forEach { $0.terminate() }
         var checks = 0
@@ -72,6 +78,12 @@ struct WorkspaceApps: Apps {
         let own = processArguments.instances(among: started.map(\.processIdentifier),
                                              withDataFolder: locations.data(ofAppCopy: app)?.path)
         return started.filter { own.contains($0.processIdentifier) }
+    }
+
+    private func processesSeenWithOtherData(startedFrom app: URL) -> [NSRunningApplication] {
+        guard let folder = locations.data(ofAppCopy: app)?.path else { return [] }
+        return processesStarted(from: app)
+            .filter { processArguments.isSeenToRun($0.processIdentifier, withOtherDataThan: folder) }
     }
 
     private func processesStarted(from app: URL) -> [NSRunningApplication] {
