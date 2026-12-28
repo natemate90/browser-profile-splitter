@@ -23,7 +23,8 @@ struct ProfilesView: View {
             } else {
                 List(model.items, selection: $model.selection) { item in
                     ProfileRowView(item: item, icon: model.icons[item.id], isOnSelection: model.selection == item.id,
-                                   reasonToWait: longWork.reasonToWait) { repair(item) }
+                                   reasonToWait: longWork.reasonToWait, repair: { repair(item) }, update: { update(item) },
+                                   restart: { restart(item) })
                 }
                 .contextMenu(forSelectionType: ProfileItem.ID.self) { chosen in
                     if let item = model.item(named: chosen.first) { actions(for: item) }
@@ -76,6 +77,14 @@ struct ProfilesView: View {
 
     private func open(_ item: ProfileItem) {
         Task { await model.open(item) }
+    }
+
+    private func update(_ item: ProfileItem) {
+        Task { await model.update(item) }
+    }
+
+    private func restart(_ item: ProfileItem) {
+        Task { await model.restart(item) }
     }
 
     private func repair(_ item: ProfileItem) {

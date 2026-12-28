@@ -28,13 +28,18 @@ struct ProfileItem: Identifiable, Equatable {
     var isRunning: Bool { summary.isRunning }
     var canOpen: Bool { summary.isComplete }
     var canChangeIcon: Bool { !isMissing(.launcher) && !isMissing(.appCopy) }
-    var canRestoreIcon: Bool {
-        summary.icon != nil && !isMissing(.appCopy) && !isRunning && !summary.runsWithoutItsLauncher
-    }
+    var canRestoreIcon: Bool { summary.icon != nil && !isMissing(.appCopy) && !isRunning }
     var canFixDockIcon: Bool { summary.dockOpensTheCopy && !isMissing(.launcher) }
-    var canRepair: Bool { canFixDockIcon || canRestoreIcon }
-    var repairSetsTheIcon: Bool { canRestoreIcon && (summary.iconIsLost || !canFixDockIcon) }
-    var repairFixesAWarning: Bool { canFixDockIcon || (summary.iconIsLost && canRestoreIcon) }
+    var canUpdate: Bool { canOpen && status == .updateReady }
+    var needsRestart: Bool {
+        canOpen && isRunning && status != .updating && (status == .runningWithUpdateReady || summary.iconIsLost)
+    }
+    var runsWithoutItsLauncher: Bool { summary.runsWithoutItsLauncher }
+    var canRepair: Bool { repairFixesAWarning || canRestoreIcon }
+    var repairSetsTheIcon: Bool { canRestoreIcon && (summary.iconIsLost || !repairFixesAWarning) }
+    var repairFixesAWarning: Bool {
+        runsWithoutItsLauncher || canFixDockIcon || (summary.iconIsLost && canRestoreIcon)
+    }
     var hasOnlyItsData: Bool { summary.missingParts == [.launcher, .appCopy] }
     var fullVersion: String? { summary.isComplete ? summary.appVersion.map { "App version \($0)" } : nil }
 
@@ -64,7 +69,7 @@ struct ProfileItem: Identifiable, Equatable {
 
     private var launcherWarning: String? {
         guard summary.runsWithoutItsLauncher else { return nil }
-        return "\(browser.name) was started from its app copy without the launcher. It uses other data. Quit it."
+        return "\(browser.name) was started from its app copy without the launcher. It uses other data."
     }
 
     private var lostIconWarning: String? {
@@ -77,12 +82,26 @@ struct ProfileItem: Identifiable, Equatable {
     }
 
     var repairHelp: String {
-        switch (canFixDockIcon, repairSetsTheIcon) {
-        case (true, true): return "Make the Dock icon open the launcher of \(title), and set its icon again"
-        case (true, false): return "Make the Dock icon open the launcher of \(title)"
-        case (false, true): return "Set the icon of \(title) again"
-        case (false, false): return "Nothing of \(title) can be repaired now"
-        }
+        let repairs = [
+            runsWithoutItsLauncher ? "quit the \(browser.name) without the launcher" : nil,
+            canFixDockIcon ? "make the Dock icon open the launcher" : nil,
+            repairSetsTheIcon ? "set the icon again" : nil,
+        ].compactMap { $0 }
+        guard !repairs.isEmpty else { return "Nothing of \(title) can be repaired now" }
+        return "Repair \(title): \(repairs.joined(separator: ", "))"
+    }
+
+    var updateHelp: String {
+        "Update \(title) without opening it" + alsoQuits
+    }
+
+    var restartHelp: String {
+        let reason = status == .runningWithUpdateReady ? "to update it" : "to get its icon back"
+        return "Quit \(title) and open it again \(reason)" + alsoQuits
+    }
+
+    private var alsoQuits: String {
+        runsWithoutItsLauncher ? ". This also quits the \(browser.name) without the launcher" : ""
     }
 
     var statusHelp: String? {

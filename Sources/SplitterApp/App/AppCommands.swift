@@ -41,6 +41,14 @@ struct AppCommands: Commands {
             }
             .keyboardShortcut("i")
             .disabled(selected?.canChangeIcon != true)
+            Button("Update") {
+                if let selected { Task { await profiles.update(selected) } }
+            }
+            .disabled(selected?.canUpdate != true || longWork.isRunning)
+            Button("Quit and Reopen") {
+                if let selected { Task { await profiles.restart(selected) } }
+            }
+            .disabled(selected?.needsRestart != true || longWork.isRunning)
             Button("Repair") {
                 if let selected { Task { await profiles.repair(selected) } }
             }
