@@ -1,4 +1,5 @@
 import AppKit
+@testable import SplitterCore
 @testable import LinkRouter
 
 final class FakeSwitcherScreen: SwitcherScreen {
@@ -6,7 +7,9 @@ final class FakeSwitcherScreen: SwitcherScreen {
         let names: [String]
         let defaultName: String
         let seconds: Double
+        let sites: [String]
         let copy: () -> Bool
+        let always: (Int?, SitePattern) -> Bool
         let close: (Int?, String) -> Void
     }
 
@@ -14,9 +17,10 @@ final class FakeSwitcherScreen: SwitcherScreen {
 
     @MainActor func noteActivation(_ app: NSRunningApplication) {}
 
-    @MainActor func show(_ choices: [SwitcherChoice], fallback: SwitcherChoice, seconds: Double,
-                         copy: @escaping () -> Bool, done: @escaping (Int?, String) -> Void) {
+    @MainActor func show(_ choices: [SwitcherChoice], fallback: SwitcherChoice, sites: [SitePattern],
+                         seconds: Double, answers: SwitcherAnswers) {
         shown.append(Shown(names: choices.map(\.copy.shortName), defaultName: fallback.copy.shortName,
-                           seconds: seconds, copy: copy, close: done))
+                           seconds: seconds, sites: sites.map(\.text), copy: answers.copy,
+                           always: answers.always, close: answers.done))
     }
 }

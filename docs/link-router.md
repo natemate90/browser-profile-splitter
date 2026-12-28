@@ -68,7 +68,8 @@ A small panel appears when a link is clicked and more than one Brave is running.
 - It lists your profiles by name, also those that are not running. The first nine get a number.
 - The Brave you used last has a coloured frame. It is the default.
 - A bar runs out in five seconds. Then the link opens in the default.
-- The countdown pauses while the pointer is over the panel.
+- The countdown stops for good when the pointer moves onto the panel. The panel then waits for your choice.
+- An "Always open …" checkbox makes a rule. See [Always open a site in one profile](#always-open-a-site-in-one-profile).
 - A "Copy Link" button copies the link and opens nothing.
 - A "Buy me a coffee" link opens your link in the default, and the author's donation page next to it.
 
@@ -77,9 +78,26 @@ A small panel appears when a link is clicked and more than one Brave is running.
 | `1` to `9`, or a click on an entry | The link opens in that profile. It is started if it is not running. |
 | Return, Enter or Space | The link opens in the default at once. |
 | `C`, Command-C, or a click on "Copy Link" | The link goes on the clipboard. It is not opened. |
+| `A` | Ticks the next "Always open …" checkbox. After the last one, none is ticked. |
 | Escape | The link is not opened. |
 
 Escape works while the panel is open, also when another app has the keyboard. That app does not get the key press. The router asks macOS for only that key, and gives it back when the panel closes. The other keys work only while the panel has the keyboard.
+
+### Always open a site in one profile
+
+Tick "Always open …" and pick a profile. The link opens there, and the site gets a [rule](#rules) with that profile. The next link to that site skips the switcher.
+
+- The checkbox names the exact site of the rule. For most links that is the whole host, without `www.`.
+- On `github.com`, `gitlab.com`, `bitbucket.org` and `linear.app`, the first part of the path names an organisation or a user. There you get two checkboxes: one with that part, and one for the whole site.
+- When a rule with several profiles showed the switcher, you can only choose the site of that rule or a narrower one.
+- A new rule comes last in the list, so it hides no other rule. A narrower one comes right above the rule that showed the switcher. It replaces an earlier rule for the same site.
+- Ticking a checkbox stops the countdown.
+- The regular Brave is dimmed while a checkbox is ticked, because a rule can only name a profile.
+- With several links in one switcher, the checkboxes are about the first link.
+- There is no checkbox for a link that no rule can match, such as a file or `localhost`.
+- If the rule cannot be stored, the panel says so and stays open. Pick a profile again to open the link without a rule.
+
+Change or remove the rule in the app, under Links.
 
 ### Copy a link
 

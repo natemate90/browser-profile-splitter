@@ -51,6 +51,7 @@ final class Router: @unchecked Sendable {
         }
         let answer = RuleAnswer.of(link, following: rules.current(in: places.settings), in: places)
         link.rule = answer.match
+        link.ruledSite = answer.site
         route(link, to: answer.target)
     }
 
@@ -89,11 +90,32 @@ final class Router: @unchecked Sendable {
             return openNextSwitcher(after: direct) { for link in links { self.delivery.deliver(link, to: target) } }
         }
         let choices = choices(for: target, fallback.choice)
-        screen.show(choices, fallback: fallback.choice, seconds: seconds,
-                    copy: { [weak self] in self?.copyWaitingLinks() ?? false },
-                    done: { [weak self] index, picked in
-                        self?.closeSwitcher(index.map { choices[$0] }, fallback, picked)
-                    })
+        let answers = SwitcherAnswers(
+            copy: { [weak self] in self?.copyWaitingLinks() ?? false },
+            always: { [weak self] index, site in
+                self?.alwaysOpen(site, in: index.map { choices[$0] } ?? fallback.choice) ?? false
+            },
+            done: { [weak self] index, picked in
+                self?.closeSwitcher(index.map { choices[$0] }, fallback, picked)
+            })
+        screen.show(choices, fallback: fallback.choice, sites: sitesToOffer, seconds: seconds, answers: answers)
+    }
+
+    @MainActor private var sitesToOffer: [SitePattern] {
+        guard let link = waiting.linksBeingChosen.first, let clicked = link.site else { return [] }
+        return SitesToOffer.list(for: clicked, under: link.ruledSite)
+    }
+
+    @MainActor private func alwaysOpen(_ site: SitePattern, in choice: SwitcherChoice) -> Bool {
+        guard let link = waiting.linksBeingChosen.first, let profile = choice.copy.profile else { return false }
+        do {
+            try places.settings.alwaysOpen(site, in: profile, above: link.ruledSite)
+            return true
+        } catch {
+            delivery.record(link, copy: choice.copy.label, found: "-", way: "none", outcome: "rule-not-stored",
+                            picked: "always")
+            return false
+        }
     }
 
     @MainActor private func copyWaitingLinks() -> Bool {

@@ -75,6 +75,14 @@ public struct RouterSettings {
         try store(text, in: rulesFile, atMost: RouterSettings.largestRulesFile)
     }
 
+    public func alwaysOpen(_ site: SitePattern, in profile: ProfileName, above ruled: SitePattern?) throws {
+        let stored = rules
+        let rule = try SiteRule(site: site, profiles: [profile])
+        let place = stored.firstIndex { $0.site == ruled } ?? stored.endIndex
+        let changed = stored[..<place].filter { $0.site != site } + [rule] + stored[place...].filter { $0.site != site }
+        try setRules(changed, replacing: stored)
+    }
+
     public func addRules(fromCSV file: URL, to shown: [SiteRule]) throws -> RulesAdded {
         let found = try RulesCSV.rules(inFile: file)
         let known = Set(shown.map(\.line))

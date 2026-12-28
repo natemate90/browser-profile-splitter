@@ -6,6 +6,7 @@ struct Link {
     let summary: String
     let site: ClickedSite?
     var rule = RuleMatch.none
+    var ruledSite: SitePattern?
 
     init?(_ raw: String) {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)

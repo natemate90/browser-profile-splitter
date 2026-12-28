@@ -13,6 +13,10 @@ struct BraveCopy: Equatable {
         dataPath == nil ? "Brave" : String(label.dropFirst(6))
     }
 
+    var profile: ProfileName? {
+        dataPath == nil ? nil : ProfileName(shortName)
+    }
+
     static func usable(_ path: String, in places: RouterPlaces) -> BraveCopy? {
         guard path.hasPrefix("/") else { return nil }
         let clean = URL(fileURLWithPath: path, isDirectory: true).standardizedFileURL.path

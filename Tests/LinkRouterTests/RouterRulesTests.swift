@@ -460,6 +460,53 @@ final class HeldWork {
         #expect(system.sent == ["103 https://other.example/1", "102 https://example.com/2"])
     }
 
+    @Test func anAlwaysAnswerStoresARuleThatTakesTheNextLink() async throws {
+        defer { scene.remove() }
+        try writeRules("example.com\tWork")
+        system.running = [work, personal]
+        router.noteUse(of: work)
+        await accept("https://github.com/acme-org/1")
+        let shown = try #require(screen.shown.first)
+        #expect(shown.sites == ["github.com/acme-org", "github.com"])
+        let index = try #require(shown.names.firstIndex(of: "Personal"))
+        #expect(shown.always(index, try SitePattern("github.com/acme-org")))
+        try await close(0, index, "always")
+        await accept("https://github.com/acme-org/2")
+        #expect(screen.shown.count == 1)
+        #expect(system.sent == ["102 https://github.com/acme-org/1", "102 https://github.com/acme-org/2"])
+        #expect(scene.places.settings.rules.map(\.site.text) == ["example.com", "github.com/acme-org"])
+    }
+
+    @Test func anAlwaysAnswerWithoutAnEntryMeansTheDefault() async throws {
+        defer { scene.remove() }
+        system.running = [work, personal]
+        router.noteUse(of: work)
+        await accept("https://example.com/1")
+        #expect(try #require(screen.shown.first).always(nil, try SitePattern("example.com")))
+        #expect(scene.places.settings.rules.first?.profiles.map(\.text) == ["Work"])
+    }
+
+    @Test func aRuleThatCannotBeStoredIsRefusedAndLogged() async throws {
+        defer { scene.remove() }
+        try scene.writeSetting("rules", "not a rule\n")
+        system.running = [work, personal]
+        await accept("https://example.com/1")
+        #expect(try !#require(screen.shown.first).always(0, try SitePattern("example.com")))
+        #expect(lastClick.contains(" outcome=rule-not-stored picked=always "))
+        #expect(scene.places.settings.rulesText == "not a rule\n" && system.sent.isEmpty)
+    }
+
+    @Test func theRegularBraveCannotGetARule() async throws {
+        defer { scene.remove() }
+        try scene.makePlainBrave()
+        let plain = RunningBrave(pid: 104, copy: scene.plainBrave)
+        system.running = [work, plain]
+        await accept("https://example.com/1")
+        let shown = try #require(screen.shown.first)
+        let index = try #require(shown.names.firstIndex(of: "Brave"))
+        #expect(!shown.always(index, try SitePattern("example.com")) && scene.places.settings.rules.isEmpty)
+    }
+
     @Test func theCoffeePageOpensNextToTheLinkInTheDefaultOfTheRule() async throws {
         defer { scene.remove() }
         try writeRules("example.com\tPersonal\tWork", "buymeacoffee.com\tClient A")

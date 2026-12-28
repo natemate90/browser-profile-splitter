@@ -12,6 +12,7 @@ enum SwitcherKey {
     ]
 
     static let copyKey: UInt16 = 8
+    static let alwaysLetter = "a"
 
     static func pick(keyCode: UInt16, typed: String?, isRepeat: Bool, modifiers: NSEvent.ModifierFlags,
                      numbers: [Int]) -> SwitcherPick? {
@@ -25,6 +26,7 @@ enum SwitcherKey {
         case 53:
             return SwitcherPick(index: nil, picked: "cancel")
         default:
+            if typed?.lowercased() == alwaysLetter { return SwitcherPick(index: nil, picked: "always") }
             var digit = digitKeys[keyCode]
             if digit == nil, let typed, typed.count == 1, let value = Int(typed), value >= 1 {
                 digit = value
