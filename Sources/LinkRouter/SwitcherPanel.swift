@@ -7,6 +7,7 @@ final class SwitcherPanel: NSPanel {
     private let copy: () -> Bool
     private let done: (Int?, String) -> Void
     private var ticker: Timer?
+    private var escapeKey: EscapeKey?
     private var began: TimeInterval = 0
     private var lastTick: TimeInterval = 0
     private var used: TimeInterval = 0
@@ -62,6 +63,9 @@ final class SwitcherPanel: NSPanel {
                           userInfo: nil, repeats: true)
         RunLoop.main.add(timer, forMode: .common)
         ticker = timer
+        let escape = EscapeKey { [weak self] in self?.take(SwitcherPick(index: nil, picked: "cancel")) }
+        escape.listen()
+        escapeKey = escape
     }
 
     private func clicked(_ pick: SwitcherPick) {
@@ -119,6 +123,8 @@ final class SwitcherPanel: NSPanel {
         finished = true
         ticker?.invalidate()
         ticker = nil
+        escapeKey?.stop()
+        escapeKey = nil
         orderOut(nil)
         done(index, picked)
     }

@@ -79,6 +79,8 @@ A small panel appears when a link is clicked and more than one Brave is running.
 | `C`, Command-C, or a click on "Copy Link" | The link goes on the clipboard. It is not opened. |
 | Escape | The link is not opened. |
 
+Escape works while the panel is open, also when another app has the keyboard. That app does not get the key press. The router asks macOS for only that key, and gives it back when the panel closes. The other keys work only while the panel has the keyboard.
+
 ### Copy a link
 
 After a copy, the panel shows a tick and "Link copied". Then it closes, and the app you were in gets the keyboard back. Keys and clicks do nothing while the tick shows.
