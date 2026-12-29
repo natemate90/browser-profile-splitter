@@ -127,7 +127,7 @@ public struct Profiles {
 
     public func renewLaunchers(with launcher: URL) throws -> RenewedLaunchers {
         try logged("Renewing the launchers") {
-            try LauncherRenewal(locations: locations).renew(with: launcher)
+            try mac.launcherRenewal.renew(with: launcher)
         }
     }
 
@@ -150,7 +150,7 @@ public struct Profiles {
     private var output: Output { given.alsoRecordingWarnings(in: log) }
     private var storedLogo: StoredLogo { StoredLogo(locations: locations, output: output) }
     private var installer: ProfileInstaller {
-        ProfileInstaller(locations: locations, bundleCheck: mac.bundleCheck, output: output)
+        ProfileInstaller(locations: locations, bundleCheck: mac.bundleCheck, signing: mac.adHocSigning, output: output)
     }
 
     private var iconChange: IconChange {

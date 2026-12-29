@@ -101,7 +101,7 @@ struct TeamFileVerifier: SignatureVerifier {
     var rejectsAdHocAppsIn: URL?
 
     func verify(_ code: URL, meeting requirement: SigningRequirement) throws {
-        if requirement == RouterApp.adHocSignature {
+        if requirement == RouterApp.adHocSignature || requirement.text.hasPrefix("identifier \"\(LauncherIdentifier.start)") {
             return try verifyAdHoc(code)
         }
         if Files.isFile(code) {

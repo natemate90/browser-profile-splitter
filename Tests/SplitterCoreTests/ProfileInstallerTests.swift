@@ -72,6 +72,31 @@ import Testing
         }
     }
 
+    @Test func theWholeLauncherIsSignedAlsoAfterItsIconAndProgramChange() throws {
+        defer { scene.remove() }
+        let program = try Data(contentsOf: URL(fileURLWithPath: "/usr/bin/true"))
+        let signing = AdHocSigning(tools: ProcessToolRunner())
+        let verifier = CodeSignatureVerifier()
+        try FileManager.default.createDirectory(at: locations.launchers, withIntermediateDirectories: true)
+        try launcher.create(for: work, .brave, program: program, icon: Data("icon".utf8), signing: signing)
+        #expect(launcher.isSigned(accordingTo: verifier))
+        try launcher.replaceIcon(with: Data("another icon".utf8))
+        #expect(!launcher.isSigned(accordingTo: verifier))
+        try launcher.replaceProgram(with: program, signing: signing)
+        #expect(launcher.isSigned(accordingTo: verifier))
+        try Files.replace(launcher.program, with: program, permissions: 0o755)
+        #expect(!launcher.isSigned(accordingTo: verifier))
+    }
+
+    @Test func aLauncherThatCannotBeSignedLeavesNothingBehind() throws {
+        defer { scene.remove() }
+        try scene.makeMaster()
+        scene.system.refusesToSign = true
+        #expect(stopMessage(installing: work)
+            == "the launcher could not be signed. codesign said: the fake tool refused. Nothing was set up.")
+        #expect(nothingIsLeftBehind)
+    }
+
     @Test func theInfoFileHoldsEveryKeyTheBashInstallerWroteWithTheSameIdentifier() throws {
         defer { scene.remove() }
         let clientA = try scene.name("Client A")

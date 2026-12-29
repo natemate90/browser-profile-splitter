@@ -37,16 +37,9 @@ struct RouterInstall {
         try Files.replace(InfoPlist.file(ofApp: staged), with: list, permissions: RouterApp.filePermissions)
         try Files.replace(RouterApp.sourceDigest(in: staged), with: Data(try FileDigest.sha256(of: program).utf8),
                           permissions: RouterApp.filePermissions)
-        try sign(staged)
+        try mac.adHocSigning.sign(staged, called: "the router")
         try requireValidSignature(of: staged, or: "the built app failed its signature check.")
         return staged
-    }
-
-    private func sign(_ app: URL) throws {
-        let result = try mac.tools.run(RouterApp.codesign, ["--force", "--sign", "-", app.path])
-        guard result.exitStatus == 0 else {
-            throw Problem("the router could not be signed. codesign said: \(PrintableText.cleaned(result.output))")
-        }
     }
 
     private func requireValidSignature(of app: URL, or complaint: String) throws {

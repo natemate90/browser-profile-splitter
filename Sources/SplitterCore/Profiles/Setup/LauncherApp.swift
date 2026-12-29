@@ -15,6 +15,7 @@ struct LauncherApp {
     var program: URL { programFolder.appendingPathComponent(LauncherApp.programName) }
     var nameFile: URL { resources.appendingPathComponent("profile-name") }
     var icon: URL { resources.appendingPathComponent(LauncherApp.iconName + ".icns") }
+    var sourceDigest: URL { resources.appendingPathComponent("built-from-sha256") }
     var facts: URL { InfoPlist.file(ofApp: app) }
 
     static func facts(about profile: ProfileName, _ browser: Browser) -> [String: Any] {
@@ -40,7 +41,14 @@ struct LauncherApp {
         return name
     }
 
-    func create(for profile: ProfileName, _ browser: Browser, program launcher: Data, icon browserIcon: Data) throws {
+    func isSigned(accordingTo verifier: SignatureVerifier) -> Bool {
+        guard let identifier else { return false }
+        let ownSignature = SigningRequirement(text: "identifier \"\(identifier)\"", isCheckedStrictly: false)
+        return (try? verifier.verify(app, meeting: ownSignature)) != nil
+    }
+
+    func create(for profile: ProfileName, _ browser: Browser, program launcher: Data, icon browserIcon: Data,
+                signing: AdHocSigning) throws {
         try makeFolder(app)
         do {
             try [contents, programFolder, resources].forEach(makeFolder)
@@ -49,15 +57,18 @@ struct LauncherApp {
             try Files.replace(facts, with: list, permissions: LauncherApp.filePermissions)
             try Files.replace(nameFile, with: Data(profile.text.utf8), permissions: LauncherApp.filePermissions)
             try replaceIcon(with: browserIcon)
-            try replaceProgram(with: launcher)
+            try replaceProgram(with: launcher, signing: signing)
         } catch {
             try? FileManager.default.removeItem(at: app)
             throw error
         }
     }
 
-    func replaceProgram(with launcher: Data) throws {
+    func replaceProgram(with launcher: Data, signing: AdHocSigning) throws {
+        try Files.replace(sourceDigest, with: Data(FileDigest.sha256(of: launcher).utf8),
+                          permissions: LauncherApp.filePermissions)
         try Files.replace(program, with: launcher, permissions: LauncherApp.programPermissions)
+        try signing.sign(app, called: "the launcher")
     }
 
     func replaceIcon(with icon: Data) throws {

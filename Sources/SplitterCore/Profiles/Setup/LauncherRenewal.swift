@@ -7,6 +7,8 @@ public struct RenewedLaunchers: Equatable {
 
 struct LauncherRenewal {
     let locations: Locations
+    let signing: AdHocSigning
+    let verifier: SignatureVerifier
 
     func renew(with program: URL) throws -> RenewedLaunchers {
         try OwnFolders(locations: locations).require()
@@ -25,12 +27,12 @@ struct LauncherRenewal {
     func launchers(differingFrom program: URL) -> [URL] {
         guard let shipped = try? FileDigest.sha256(of: program) else { return [] }
         return InstalledLaunchers(locations: locations).launchers
-            .filter { (try? FileDigest.sha256(of: $0.program)) != shipped }.map(\.app)
+            .filter { Files.firstLine(of: $0.sourceDigest) != shipped || !$0.isSigned(accordingTo: verifier) }.map(\.app)
     }
 
     private func renew(_ launcher: LauncherApp, with program: Data) throws {
         do {
-            try launcher.replaceProgram(with: program)
+            try launcher.replaceProgram(with: program, signing: signing)
         } catch {
             throw Problem("the launcher \(launcher.app.path) could not be renewed: \(error.localizedDescription)")
         }
