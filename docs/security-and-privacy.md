@@ -34,7 +34,7 @@ There is no security guarantee. See [Security](disclaimer.md#security) in the di
 - From version 0.2.9, the released app and its programs are signed with a Developer ID and notarized by Apple. For a short time after each merge, the release holds an ad hoc disk image until the notarized one replaces it. That release is not marked "latest" until then, so Sparkle never offers the ad hoc image.
 - Whoever holds the project's private Sparkle key can sign an update that the app accepts. The key stays in the maintainer's keychain, with one offline copy. If it is lost, users update by hand once, to a version with a new key.
 - Sparkle is third-party code inside the app. A security fix in Sparkle reaches the app only when the project raises its pinned version.
-- The router is signed ad hoc on your Mac, and so is an app you build yourself. That names no developer, so macOS cannot say who made them.
+- The router and the launchers are signed ad hoc on your Mac, and so is an app you build yourself. That names no developer, so macOS cannot say who made them.
 - When the router starts Brave with a link, the full address is on Brave's command line. Other programs can read that.
 - A wrong rule can open a private link in the wrong profile. Whole host names and whole path parts are compared, so a lookalike such as `evilgithub.com` does not match `github.com`.
 - A link that matches no rule can still open in any profile. So can a link with a path that cannot be worked out safely, when a rule with a path stops the search. No lower rule takes it.

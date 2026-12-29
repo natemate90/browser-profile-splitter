@@ -195,7 +195,7 @@ import Testing
         ])
         #expect(scene.text(of: launcher.appendingPathComponent("Contents/MacOS/launch")) == "the launcher program")
         #expect(scene.log.contains("Renewing the launchers finished."))
-        #expect(terminal.mac.calls.isEmpty)
+        #expect(terminal.mac.toolNames == ["codesign"])
     }
 
     @Test func saysSoWhenThereIsNoLauncher() throws {

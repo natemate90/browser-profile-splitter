@@ -27,7 +27,7 @@ struct IconChange {
         try storedLogo.apply(request.logo, for: profile)
         try store(picture, colour, label, for: profile)
         try launcher.replaceIcon(with: iconFile)
-        try launcher.replaceProgram(with: program)
+        try launcher.replaceProgram(with: program, signing: installer.signing)
         launcher.markAsChanged(at: now())
         output.line("Replacing the app copy with a fresh one that carries the new icon.")
         try copyRefresh.replaceCopy(of: profile, withNewestOf: sources, at: now())

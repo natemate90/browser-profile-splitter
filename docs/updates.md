@@ -52,12 +52,12 @@ psplit autoupdate off
 `psplit autoupdate on` does these things.
 
 - It copies `psplit`, `Launcher` and `LinkRouter` to `~/Library/Application Support/BraveProfiles/bin/`. Each copy is compared with its original by SHA-256.
-- It gives every launcher in `~/Applications` the `Launcher` program.
+- It gives every launcher in `~/Applications` the `Launcher` program and signs that launcher ad hoc, for your Mac only.
 - It writes `~/Library/LaunchAgents/local.brave-profiles.update.plist` and loads it.
 
 macOS then runs `psplit update` at once, at 11:17 each day and at login. It shows a "background item added" notice. Login Items shows the job as `psplit`.
 
-Run `psplit autoupdate on` again after you build a new `psplit`. `psplit profile renew` only gives the launchers the new `Launcher` program.
+Run `psplit autoupdate on` again after you build a new `psplit`. `psplit profile renew` only gives the launchers the new `Launcher` program and signs them again.
 
 `psplit autoupdate status` says if the daily check is on, and how the last check went. It also lists installed parts that differ from the `psplit` you run.
 

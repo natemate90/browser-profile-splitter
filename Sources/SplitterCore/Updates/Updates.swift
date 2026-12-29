@@ -71,7 +71,7 @@ public struct Updates {
     }
 
     private func launchersThatDiffer(from shipped: ShippedPrograms) -> [URL] {
-        LauncherRenewal(locations: locations).launchers(differingFrom: shipped.launcher)
+        mac.launcherRenewal.launchers(differingFrom: shipped.launcher)
     }
 
     private func date(_ seconds: Int) -> Date? {

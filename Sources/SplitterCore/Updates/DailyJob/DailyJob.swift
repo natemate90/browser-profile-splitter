@@ -23,7 +23,7 @@ struct DailyJob {
         let hadBashUpdater = Files.existsEvenAsLink(locations.bashUpdater)
         let programs = InstalledPrograms(locations: locations)
         try programs.install(shipped, at: mac.now())
-        let launchers = try LauncherRenewal(locations: locations).renew(with: locations.installedLauncher)
+        let launchers = try mac.launcherRenewal.renew(with: locations.installedLauncher)
         let jobFile = DailyJobFile(locations: locations)
         try jobFile.write(running: locations.installedPsplit)
         service.unload(waitingWith: mac.pause)

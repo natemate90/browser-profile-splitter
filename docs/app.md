@@ -244,7 +244,9 @@ So you can delete the app, and everything installed keeps working.
 
 Each copy is written as a new file and compared with its original by SHA-256. A new file carries no download mark of macOS, so a copy starts even when the app came from a downloaded disk image.
 
-When a copy differs from the one in the app, a bar offers "Finish Update". This happens after you get a newer app. It also happens for parts the older shell scripts installed. One click replaces them with the app's copies.
+The router and the launchers are then signed ad hoc on your Mac. Without that, macOS calls a launcher damaged when it first opens.
+
+When a copy differs from the one in the app, or a launcher lacks its signature, a bar offers "Finish Update". This happens after you get a newer app. It also happens for parts the older shell scripts installed. One click replaces them with the app's copies.
 
 ## Advanced: uninstall
 
