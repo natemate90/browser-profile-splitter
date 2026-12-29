@@ -21,6 +21,13 @@ enum TestPicture {
         try encoded(image(width: width, height: height, colour: colour), as: .png)
     }
 
+    static func svg(width: Int, height: Int) -> Data {
+        Data("""
+            <svg xmlns="http://www.w3.org/2000/svg" width="\(width)" height="\(height)">
+            <rect width="\(width)" height="\(height)" fill="#3366cc"/></svg>
+            """.utf8)
+    }
+
     static func bmp(width: Int, height: Int) throws -> Data {
         try encoded(image(width: width, height: height), as: .bmp)
     }

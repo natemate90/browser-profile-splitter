@@ -139,7 +139,7 @@ struct ProfileWizard {
 
     private func askedLogo() throws -> LogoChoice {
         while true {
-            let source = try answer(to: "Logo: a PNG file or a website address. Press Enter for none: ")
+            let source = try answer(to: "Logo: a PNG or SVG file, or a website address. Press Enter for none: ")
             guard !source.isEmpty else { return .none }
             do {
                 return choice(after: try profiles.findLogo(source))

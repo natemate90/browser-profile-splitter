@@ -68,7 +68,7 @@ psplit profile list
 | `<Name>` | The profile name. Leave it out and `psplit` asks for it. |
 | `--browser brave` or `--browser chrome` | The browser. Without it, `psplit` asks at a terminal when Chrome can be used, and takes Brave otherwise. |
 | `--colour <#hex>` | The icon colour. `--color` works too. |
-| `--logo <path or address>` | A PNG file or a website address. See [Icons and logos](icons.md#a-logo-from-a-website). |
+| `--logo <path or address>` | A PNG or SVG file, or a website address. See [Icons and logos](icons.md#a-logo-from-a-website). |
 | `--label <text>` | The label on the icon. The default is the first 12 characters of the name. |
 | `--yes` | Asks no question about the logo or the label, and skips the final `yes`. |
 

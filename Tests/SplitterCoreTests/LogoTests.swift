@@ -232,6 +232,50 @@ import Testing
     }
 }
 
+@Suite struct SVGPictureTests {
+    private func svg(_ content: String, attributes: String = "viewBox=\"0 0 100 50\"") -> Data {
+        Data("<svg xmlns=\"http://www.w3.org/2000/svg\" \(attributes)>\(content)</svg>".utf8)
+    }
+
+    private func pixels(of picture: PNGPicture) throws -> PixelCanvas {
+        let canvas = try PixelCanvas(width: picture.width, height: picture.height)
+        canvas.draw(picture.image)
+        return canvas
+    }
+
+    @Test func drawsAtFullSizeWhateverSizeTheFileNames() throws {
+        for (width, height) in [(10, 5), (100, 50), (20_000, 10_000)] {
+            let picture = try #require(SVGPicture.drawn(from: TestPicture.svg(width: width, height: height)))
+            #expect(picture.width == 1024 && picture.height == 512)
+        }
+    }
+
+    @Test func keepsTheTopAtTheTopAndTheRestTransparent() throws {
+        let topHalf = svg("<rect width=\"100\" height=\"25\" fill=\"#ff0000\"/>")
+        let canvas = try pixels(of: #require(SVGPicture.drawn(from: topHalf)))
+        let top = canvas.pixel(column: 512, row: 100)
+        #expect(top.red > 200 && top.alpha == 255)
+        #expect(canvas.pixel(column: 512, row: 400).alpha == 0)
+    }
+
+    @Test func aPictureItLinksToIsNotLoaded() throws {
+        let linked = FileManager.default.temporaryDirectory.appendingPathComponent("linked-\(UUID().uuidString).png")
+        try TestPicture.png(width: 64, height: 64, colour: TestPicture.white).write(to: linked)
+        defer { try? FileManager.default.removeItem(at: linked) }
+        let drawn = SVGPicture.drawn(from: svg("<image width=\"100\" height=\"50\" href=\"\(linked.absoluteString)\"/>"))
+        let centre = try drawn.map { try pixels(of: $0).pixel(column: 512, row: 256) }
+        #expect(centre?.green ?? 0 == 0)
+    }
+
+    @Test func refusesEverythingThatIsNoSVG() throws {
+        #expect(SVGPicture.drawn(from: Data()) == nil)
+        #expect(SVGPicture.drawn(from: Data("<html>not a picture</html>".utf8)) == nil)
+        #expect(SVGPicture.drawn(from: Data("words about <svg".utf8)) == nil)
+        #expect(SVGPicture.drawn(from: svg("").dropLast(6)) == nil)
+        #expect(SVGPicture.drawn(from: try TestPicture.bmp(width: 64, height: 64) + Data("<svg".utf8)) == nil)
+    }
+}
+
 @Suite struct LogoSourceTests {
     let scene: ProfileScene
 
@@ -265,6 +309,17 @@ import Testing
         #expect(PNGPicture(logo.png)?.width == 300)
     }
 
+    @Test func takesAnSVGFileAndStoresItAsAPNG() throws {
+        defer { scene.remove() }
+        let path = try file("mine.svg", holding: TestPicture.svg(width: 100, height: 50))
+        guard case .found(let logo) = try scene.profiles.findLogo(path) else {
+            Issue.record("the SVG file was not taken")
+            return
+        }
+        #expect(logo.note == "1024 x 512 pixels, from the file \(path)")
+        #expect(PNGPicture(logo.png)?.width == 1024)
+    }
+
     @Test func takesAFileUnderTheHomeFolderWrittenWithATilde() throws {
         defer { scene.remove() }
         try scene.write(try TestPicture.png(width: 300, height: 300), to: scene.locations.home.appendingPathComponent("mine.png"))
@@ -275,9 +330,9 @@ import Testing
         defer { scene.remove() }
         #expect(refusal(of: try file("empty.png", holding: Data())) == "that file is empty or larger than 20 MB.")
         #expect(refusal(of: try file("photo.jpg", holding: TestPicture.bmp(width: 300, height: 300)))
-            == "that file is not a PNG picture of 4096 pixels a side at most.")
+            == "that file is not an SVG picture or a PNG picture of 4096 pixels a side at most.")
         #expect(refusal(of: try file("text.png", holding: Data("text".utf8)))
-            == "that file is not a PNG picture of 4096 pixels a side at most.")
+            == "that file is not an SVG picture or a PNG picture of 4096 pixels a side at most.")
         let large = try TestPicture.png(width: 64, height: 64) + Data(count: LogoSource.largestFile)
         #expect(refusal(of: try file("large.png", holding: large)) == "that file is empty or larger than 20 MB.")
     }

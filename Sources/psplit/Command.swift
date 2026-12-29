@@ -15,8 +15,8 @@ enum Command: Equatable {
         usage: psplit update [--check]
                psplit autoupdate on | off | status
                psplit profile add [<Name>] [--browser brave | chrome] [--colour <#RRGGBB>] [--label <text>]
-                                  [--logo <PNG file or site>] [--use-existing-data] [--yes]
-               psplit profile icon <Name> [--colour <#RRGGBB>] [--label <text>] [--logo <PNG file or site>]
+                                  [--logo <PNG or SVG file, or site>] [--use-existing-data] [--yes]
+               psplit profile icon <Name> [--colour <#RRGGBB>] [--label <text>] [--logo <PNG or SVG file, or site>]
                psplit profile remove <Name> [--delete-data] [--dry-run] [--yes]
                psplit profile list
                psplit profile renew
@@ -66,7 +66,7 @@ enum Command: Equatable {
 
         --colour is six hex digits, for example "#3366CC". --color works too.
         --label is the text on the icon, 12 characters at most. The default is the start of the name.
-        --logo is a PNG file, or a website whose icon is fetched over https.
+        --logo is a PNG or SVG file, or a website whose icon is fetched over https.
         An option and its value may be written as --colour=#3366CC. Put -- before a name that starts with a dash.
 
         Exit status: 0 success, 1 failure, 2 wrong usage or refused start, 128 plus the signal number when stopped.
