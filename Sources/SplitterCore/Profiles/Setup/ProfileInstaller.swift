@@ -3,6 +3,7 @@ import Foundation
 struct ProfileInstaller {
     let locations: Locations
     let bundleCheck: BrowserBundleCheck
+    let signing: AdHocSigning
     let output: Output
     private let files = FileManager.default
 
@@ -78,7 +79,7 @@ struct ProfileInstaller {
         } else {
             try makeEmptyDataFolder(of: profile, noting: &made)
         }
-        try launcher.create(for: profile, browser, program: program, icon: icon)
+        try launcher.create(for: profile, browser, program: program, icon: icon, signing: signing)
         made.append(.app(launcher.app))
         try files.moveItem(at: fresh, to: locations.appCopy(of: profile, browser: browser))
     }

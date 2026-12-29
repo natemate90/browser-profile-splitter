@@ -257,6 +257,7 @@ import Testing
         #expect(try Data(contentsOf: launcher.program) == ProfileScene.launcherProgramBytes)
         #expect(scene.permissions(of: launcher.program) == 0o755)
         #expect(scene.permissions(of: launcher.icon) == 0o644)
+        #expect(launcher.isSigned(accordingTo: scene.verifier))
         #expect(Files.lastChange(of: launcher.app) == scene.now)
         #expect(scene.log.contains("Changing the icon of \"Work\" finished."))
     }

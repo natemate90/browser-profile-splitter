@@ -11,7 +11,6 @@ enum RouterApp {
 
     static let adHocSignature = SigningRequirement(text: "identifier \"\(bundleIdentifier)\"", isCheckedStrictly: true)
 
-    static let codesign = URL(fileURLWithPath: "/usr/bin/codesign")
     static let launchServicesRegister = URL(fileURLWithPath: "/System/Library/Frameworks/CoreServices.framework"
         + "/Versions/A/Frameworks/LaunchServices.framework/Versions/A/Support/lsregister")
 

@@ -32,6 +32,7 @@ Launchers and the link router are in `~/Applications`. Everything else is in `~/
 | Message box: "The daily check for a new Brave is off" | Turn the daily check on, in the app or with `psplit autoupdate on`. |
 | "Brave was started from its app copy without the launcher." in the Profiles list | Click "Repair" on the row. It quits that Brave, which does not use the profile's data. Then open the profile from the app or from its launcher. |
 | "The Dock icon opens the app copy, not the launcher." in the Profiles list | Select the profile and click "Repair". Or drag the icon out of the Dock and add the launcher from `~/Applications`. |
+| macOS says that a new profile's app "is damaged and can't be opened" | Versions 0.2.9 to 0.3.11 made launchers that macOS refuses. Click "Cancel". Update the app, then click "Finish Update" if a bar offers it. If the launcher is in the Trash already, remove the profile and add it again. |
 | Links open in the wrong profile | Read `router/last-click`. The `found` field says how the profile was chosen. The `rule` field says if a [rule](link-router.md#rules) was used. |
 | `outcome=failed-no-brave-found` | No Brave was running and none was named. Choose a profile to start in the Links pane of the app. |
 

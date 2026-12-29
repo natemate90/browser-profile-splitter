@@ -30,6 +30,8 @@ struct Mac {
     var ordinaryUser: OrdinaryUser { OrdinaryUser(userID: userID, home: locations.home) }
     var ownFolders: OwnFolders { OwnFolders(locations: locations) }
     var bundleCheck: BrowserBundleCheck { BrowserBundleCheck(verifier: verifier) }
+    var adHocSigning: AdHocSigning { AdHocSigning(tools: tools, verifier: verifier) }
+    var launcherRenewal: LauncherRenewal { LauncherRenewal(locations: locations, signing: adHocSigning) }
     var googleUpdater: GoogleUpdater { GoogleUpdater(locations: locations, verifier: verifier, tools: tools) }
     var copyUpdater: CopyUpdater {
         CopyUpdater(locations: locations, bundleCheck: bundleCheck, icons: icons, apps: apps,
