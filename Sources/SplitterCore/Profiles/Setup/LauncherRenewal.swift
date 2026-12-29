@@ -8,7 +8,6 @@ public struct RenewedLaunchers: Equatable {
 struct LauncherRenewal {
     let locations: Locations
     let signing: AdHocSigning
-    let verifier: SignatureVerifier
 
     func renew(with program: URL) throws -> RenewedLaunchers {
         try OwnFolders(locations: locations).require()
@@ -27,7 +26,7 @@ struct LauncherRenewal {
     func launchers(differingFrom program: URL) -> [URL] {
         guard let shipped = try? FileDigest.sha256(of: program) else { return [] }
         return InstalledLaunchers(locations: locations).launchers
-            .filter { Files.firstLine(of: $0.sourceDigest) != shipped || !$0.isSigned(accordingTo: verifier) }.map(\.app)
+            .filter { Files.firstLine(of: $0.sourceDigest) != shipped || !$0.isSigned(accordingTo: signing.verifier) }.map(\.app)
     }
 
     private func renew(_ launcher: LauncherApp, with program: Data) throws {

@@ -127,7 +127,7 @@ import Testing
         try scene.makeProfileAsTheBashInstallerDid("Work")
         try LauncherApp(app: locations.launcher(of: personal))
             .create(for: personal, .brave, program: Data("an older launcher".utf8), icon: Data("icon".utf8),
-                    signing: AdHocSigning(tools: system))
+                    signing: AdHocSigning(tools: system, verifier: scene.verifier))
         let stranger = locations.launchers.appendingPathComponent("Brave Lab (old shortcut).app", isDirectory: true)
         try scene.makeLauncher(at: stranger, identifier: "local.brave-profile.Profile-1", name: nil)
         try scene.makeApp(at: locations.routerApp, identifier: "local.brave-profiles.link-router")
@@ -147,7 +147,7 @@ import Testing
         #expect(differing() == [launcher])
         _ = try scene.profiles.renewLaunchers(with: scene.launcherProgram)
         #expect(differing().isEmpty)
-        try FileManager.default.removeItem(at: launcher.appendingPathComponent("Contents/signed-ad-hoc"))
+        try FileManager.default.removeItem(at: FakeSignature.file(in: launcher))
         #expect(differing() == [launcher])
         system.refusesToSign = true
         #expect(refusal { _ = try scene.profiles.renewLaunchers(with: scene.launcherProgram) }
@@ -157,6 +157,18 @@ import Testing
         system.refusesToSign = false
         _ = try scene.profiles.renewLaunchers(with: scene.launcherProgram)
         #expect(differing().isEmpty)
+    }
+
+    @Test func aGoodLauncherStaysGoodWhenItsNewProgramCannotBeSigned() throws {
+        defer { scene.remove() }
+        try scene.makeProfileAsTheBashInstallerDid("Work")
+        _ = try scene.profiles.renewLaunchers(with: scene.launcherProgram)
+        try scene.write("a newer launcher", to: scene.launcherProgram)
+        system.refusesToSign = true
+        #expect(refusal { _ = try scene.profiles.renewLaunchers(with: scene.launcherProgram) } != nil)
+        #expect(program(of: work) == "the launcher program")
+        #expect(LauncherApp(app: locations.launcher(of: work)).isSigned(accordingTo: scene.verifier))
+        #expect(scene.mac.launcherRenewal.launchers(differingFrom: scene.launcherProgram) == [locations.launcher(of: work)])
     }
 
     @Test func aLinkWhereTheLaunchersBelongStopsItBeforeAnyLauncherProgramIsRewritten() throws {

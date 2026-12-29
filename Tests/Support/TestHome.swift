@@ -121,7 +121,7 @@ struct TeamFileVerifier: SignatureVerifier {
     }
 
     private func verifyAdHoc(_ app: URL) throws {
-        let isSigned = Files.isFile(app.appendingPathComponent("Contents/signed-ad-hoc"))
+        let isSigned = (try? Data(contentsOf: FakeSignature.file(in: app))) == FakeSignature.seal(of: app)
         let isInRefusedPlace = app.deletingLastPathComponent().path == rejectsAdHocAppsIn?.path
         guard isSigned, !rejectsAdHocApps, !isInRefusedPlace else {
             throw Problem("the fake ad hoc signature is missing.")
@@ -154,6 +154,21 @@ struct TeamFileVerifier: SignatureVerifier {
 
     private func isMarked(_ app: URL, _ marker: String) -> Bool {
         Files.isFile(app.appendingPathComponent("Contents/\(marker)"))
+    }
+}
+
+enum FakeSignature {
+    static func file(in app: URL) -> URL {
+        app.appendingPathComponent("Contents/signed-ad-hoc")
+    }
+
+    static func seal(of app: URL) -> Data {
+        let contents = app.appendingPathComponent("Contents", isDirectory: true)
+        let paths = (FileManager.default.enumerator(atPath: contents.path)?.allObjects as? [String] ?? []).sorted()
+        let lines = paths.filter { $0 != file(in: app).lastPathComponent }.map { path in
+            path + " " + ((try? FileDigest.sha256(of: contents.appendingPathComponent(path))) ?? "folder")
+        }
+        return Data(lines.joined(separator: "\n").utf8)
     }
 }
 

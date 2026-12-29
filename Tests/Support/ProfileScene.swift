@@ -66,7 +66,7 @@ final class ProfileScene {
 
     var installer: ProfileInstaller {
         ProfileInstaller(locations: locations, bundleCheck: BrowserBundleCheck(verifier: verifier),
-                         signing: AdHocSigning(tools: system), output: output)
+                         signing: AdHocSigning(tools: system, verifier: verifier), output: output)
     }
     var log: String { text(of: locations.launcherLog) ?? "" }
 

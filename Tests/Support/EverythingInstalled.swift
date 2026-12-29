@@ -32,7 +32,7 @@ extension ProfileScene {
         let personal = try name("Personal 2")
         try LauncherApp(app: locations.launcher(of: personal))
             .create(for: personal, .brave, program: ProfileScene.launcherProgramBytes, icon: Data("icon".utf8),
-                    signing: AdHocSigning(tools: system))
+                    signing: AdHocSigning(tools: FakeLaunchdAndRouter(), verifier: verifier))
         try makeBrave(at: locations.appCopy(of: personal), version: ProfileScene.masterVersion)
         try write("bookmarks of Personal 2\n", to: bookmarks(of: personal))
     }

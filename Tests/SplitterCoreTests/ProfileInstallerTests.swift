@@ -75,8 +75,8 @@ import Testing
     @Test func theWholeLauncherIsSignedAlsoAfterItsIconAndProgramChange() throws {
         defer { scene.remove() }
         let program = try Data(contentsOf: URL(fileURLWithPath: "/usr/bin/true"))
-        let signing = AdHocSigning(tools: ProcessToolRunner())
         let verifier = CodeSignatureVerifier()
+        let signing = AdHocSigning(tools: ProcessToolRunner(), verifier: verifier)
         try FileManager.default.createDirectory(at: locations.launchers, withIntermediateDirectories: true)
         try launcher.create(for: work, .brave, program: program, icon: Data("icon".utf8), signing: signing)
         #expect(launcher.isSigned(accordingTo: verifier))

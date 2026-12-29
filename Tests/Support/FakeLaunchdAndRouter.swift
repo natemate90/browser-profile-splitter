@@ -80,8 +80,8 @@ final class FakeLaunchdAndRouter: ToolRunner, RouterProcesses, WebLinkOpeners {
 
     private func sign(_ app: String) -> Bool {
         guard !refusesToSign else { return false }
-        let marker = URL(fileURLWithPath: app, isDirectory: true).appendingPathComponent("Contents/signed-ad-hoc")
-        return (try? Data().write(to: marker)) != nil
+        let app = URL(fileURLWithPath: app, isDirectory: true)
+        return (try? FakeSignature.seal(of: app).write(to: FakeSignature.file(in: app))) != nil
     }
 }
 
