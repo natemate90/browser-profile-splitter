@@ -31,7 +31,7 @@ struct LogoPickerView: View {
                 HStack {
                     Text("From a file")
                     Spacer()
-                    Button("Choose PNG File…") { isChoosingFile = true }
+                    Button("Choose PNG or SVG File…") { isChoosingFile = true }
                 }
                 HStack {
                     TextField("From a website", text: $model.website, prompt: Text("example.com"))
@@ -43,7 +43,7 @@ struct LogoPickerView: View {
                 Text(problem).font(.callout).foregroundStyle(.red)
             }
         }
-        .fileImporter(isPresented: $isChoosingFile, allowedContentTypes: [.png]) { chosen in
+        .fileImporter(isPresented: $isChoosingFile, allowedContentTypes: [.png, .svg]) { chosen in
             Task { await model.useFile(chosen) }
         }
         .onDisappear(perform: model.stopSearch)

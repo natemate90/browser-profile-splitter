@@ -26,8 +26,8 @@ struct LogoSource {
         guard let bytes = bytes(of: file), !bytes.isEmpty, bytes.count <= LogoSource.largestFile else {
             throw Problem("that file is empty or larger than 20 MB.")
         }
-        guard let picture = PNGPicture(bytes) else {
-            throw Problem("that file is not a PNG picture of \(PNGPicture.longestSide) pixels a side at most.")
+        guard let picture = PNGPicture(bytes) ?? SVGPicture.drawn(from: bytes) else {
+            throw Problem("that file is not an SVG picture or a PNG picture of \(PNGPicture.longestSide) pixels a side at most.")
         }
         guard let png = picture.bytes else {
             throw Problem("that file could not be read as a picture.")

@@ -17,11 +17,12 @@ psplit profile icon <Name> [--colour <#hex>] [--label <text>] [--logo <path or a
 
 The app copy is replaced with a fresh one that carries the new icon. The profile data is not touched.
 
-## A logo from a PNG file
+## A logo from a PNG or SVG file
 
-Choose "Choose PNG File…" in the app, or give the file to `--logo`.
+Choose "Choose PNG or SVG File…" in the app, or give the file to `--logo`.
 
-- The file must be a PNG of 20 MB at most. Each side may be 4096 pixels at most.
+- The file must be a PNG or an SVG of 20 MB at most. Each side of a PNG may be 4096 pixels at most.
+- An SVG is drawn by macOS as a PNG with a longest side of 1024 pixels. Pictures it links to are not loaded.
 - The logo is drawn on the icon, and the label is left out.
 - It is stored at the path below.
 

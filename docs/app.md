@@ -128,7 +128,7 @@ The app writes the old and the new address of the icon to `launcher.log` first. 
 The Delete key alone also starts "Remove…" for the selected profile.
 
 - The colour comes from the colour window of macOS.
-- A logo comes from a PNG file or from a website. See [Icons and logos](icons.md).
+- A logo comes from a PNG or SVG file, or from a website. See [Icons and logos](icons.md).
 - When data of an earlier profile with the same name is still there, the app offers "Use the data that is still there". Nothing inside that data is changed.
 - An icon can only change while the profile is closed. For an open profile named Work, the button reads "Quit and Reopen Brave Work". The app never quits a profile without a click on such a button.
 - A row with a warning that "Repair" can fix has its own "Repair" button under the warning. It needs no selected row.

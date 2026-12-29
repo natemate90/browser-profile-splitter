@@ -160,7 +160,7 @@ import Testing
         try app.scene.write("text", to: file)
         await picker.useFile(.success(file))
         #expect(picker.logo == nil)
-        #expect(picker.search.problem?.hasPrefix("That cannot be used. That file is not a PNG picture") == true)
+        #expect(picker.search.problem?.hasPrefix("That cannot be used. That file is not an SVG picture or a PNG picture") == true)
         picker.website = "  example.com "
         #expect(picker.canSearchWebsite)
         await picker.searchWebsite()
